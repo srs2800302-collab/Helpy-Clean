@@ -3,6 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
+import { stripVTControlCharacters } from 'node:util';
 import { languages, uiText, text, languageName } from '@helpy/contracts';
 
 const root = path.resolve(import.meta.dirname, '..'), output = path.join(root, 'docs/f4/evidence/browser');
@@ -17,7 +18,7 @@ function launch(command, args, env = {}) {
 function waitOutput(child, pattern) {
   return new Promise((resolve, reject) => {
     let output = ''; const timer = setTimeout(() => reject(new Error(`Process startup timeout: ${output}`)), 20000);
-    const receive = chunk => { output += chunk; const match = pattern.exec(output); if (match) { clearTimeout(timer); resolve(match); } };
+    const receive = chunk => { output += chunk; const match = pattern.exec(stripVTControlCharacters(output)); if (match) { clearTimeout(timer); resolve(match); } };
     child.stdout.on('data', receive); child.stderr.on('data', receive); child.once('exit', code => { clearTimeout(timer); reject(new Error(`Process exited ${code}: ${output}`)); });
   });
 }
