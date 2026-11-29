@@ -28,7 +28,7 @@ test('F3 all 55 commands and five methods reach their application entry with no 
    const r=await handleHttp(request('/api/v1/account/access',{method,proof:'opaque',operationId:method}),app);assert.equal(r.status,200);assert.ok(!JSON.stringify(r.body).includes('identities'));assert.ok(!JSON.stringify(r.body).includes('@'));
  }
  for(const [path,body] of [['/api/v1/translations/message',{messageId:'m',target:'ru'}],['/api/v1/translations/draft',{original:'synthetic',source:'en',target:'ru'}],['/api/v1/notifications/dispatch',{eventId:'e',recipientId:'u',channel:'c',operationId:'o'}]])assert.equal((await handleHttp(request(path,body),app)).status,200);
- assert.equal(calls.length,60);assert.equal(new Set(calls).size,60);assert.equal(Object.keys(commandFields).length+Object.keys(queryFields).length+Object.keys(methodRoutes).length,75);
+  assert.equal(calls.length,60);assert.equal(new Set(calls).size,60);assert.equal(Object.keys(commandFields).length+Object.keys(queryFields).length+Object.keys(methodRoutes).length,78);
 });
 test('F3 all 15 queries execute accepted Application views over materialized D1; privacy follows F2',async()=>{
  const h=harness();await h.completed('card');await h.completed('cash','cash-job');

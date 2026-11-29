@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {harness} from '../../backend/test/f2-harness.mjs';
+import {createNodeServer} from '../../backend/dist/infrastructure/node-server.js';
+import {CatalogWorkspace} from '../src/application/catalog-workspace.ts';
+import {BrowserApi} from '../src/infrastructure/browser-api.ts';
+import {mountAdmin} from '../src/presentation/mount-admin.ts';
+import {LanguageSettings} from '../src/application/language-settings.ts';
+import {JSDOM} from 'jsdom';
+
+test('Concurrent first draft creation must not silently overwrite another administrator after refresh',async t=>{
+ const h=harness(), server=createNodeServer({ports:h.ports,core:h.core,photos:{}});
+ server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>{server.closeAllConnections();server.close()});
+ const url='http://127.0.0.1:'+server.address().port;
+ const make=()=>new CatalogWorkspace(new BrowserApi((path,o)=>fetch(url+path,o)));
+ const a=make(),b=make();await Promise.all([a.connect('admin'),b.connect('admin')]);
+ const first=a.candidate(),second=b.candidate();
+ first.texts[0].editions.en.text='first administrator edit';
+ second.texts[0].editions.en.text='second administrator edit';
+ await a.save(first,first);assert.equal(a.status,'saved');
+ await b.refresh();assert.equal(b.drafts[0].sequence,1);
+ await b.save(second,second);
+ await a.refresh();
+ console.log('status',b.status,'sequence',a.drafts[0].sequence,'text',a.drafts[0].texts[0].editions.en.text);
+ assert.equal(a.drafts[0].texts[0].editions.en.text,'first administrator edit');
+ assert.equal(b.status,'conflict');assert.equal(a.drafts[0].sequence,1);
+ await b.save({...b.drafts[0]},b.drafts[0]);assert.equal(b.status,'saved');assert.equal(b.drafts[0].sequence,2);
+});
+test('Translation candidate must not remain visible after source or target language changes',async t=>{
+ const h=harness(),w=new CatalogWorkspace({open(){},async query(){return {type:'admin_catalog',current:h.fixture,drafts:[]}},async translate(){return 'OLD THAI CANDIDATE'}});
+ await w.connect('admin'); const d=new JSDOM('<div id="app"></div>');t.after(()=>d.window.close());
+ const root=d.window.document.getElementById('app');t.after(mountAdmin(root,new LanguageSettings({read:()=> 'en',write(){}}),w));
+ root.querySelector('[data-action=createDraft]').click();
+ const helper=[...root.querySelectorAll('fieldset')].at(-1);
+ const original=helper.querySelector('textarea');original.value='source';original.dispatchEvent(new d.window.Event('input'));
+ helper.querySelector('[data-action=translate]').click();await new Promise(r=>setImmediate(r));
+ assert.ok(root.textContent.includes('OLD THAI CANDIDATE'));
+ const target=[...root.querySelectorAll('fieldset')].at(-1).querySelectorAll('select')[1];target.value='ru';target.dispatchEvent(new d.window.Event('change'));
+ console.log('candidate remains',root.textContent.includes('OLD THAI CANDIDATE'));
+ assert.ok(!root.textContent.includes('OLD THAI CANDIDATE'));
+ assert.equal([...root.querySelectorAll('fieldset')].at(-1).querySelector('textarea').value,'source');
+ const current=[...root.querySelectorAll('fieldset')].at(-1);current.querySelector('[data-action=translate]').click();await new Promise(r=>setImmediate(r));
+ assert.ok(root.textContent.includes('OLD THAI CANDIDATE'));
+ const changed=[...root.querySelectorAll('fieldset')].at(-1).querySelector('textarea');changed.value='changed';changed.dispatchEvent(new d.window.Event('input'));
+ assert.ok(!root.textContent.includes('OLD THAI CANDIDATE'));
+});

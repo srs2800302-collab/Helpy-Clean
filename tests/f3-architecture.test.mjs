@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';import test from 'node:test';import {exe
 import {apiFailureCodes} from '@helpy/contracts';import {failureCodes} from '../apps/backend/dist/domain/core.js';
 test('F3 accepted F2 semantics outside the R9.4 allowlist remain byte-identical to baseline',()=>{
  const paths=['apps/backend/src/domain',':(exclude)apps/backend/src/domain/marketplace.ts','apps/backend/src/application/invariants.ts',
-  'apps/backend/src/application/authorization.ts','apps/backend/src/application/ports.ts','apps/backend/test/http.test.mjs','apps/admin','apps/mobile'];
+  'apps/backend/src/application/authorization.ts','apps/backend/src/application/ports.ts','apps/backend/test/http.test.mjs'];
  assert.equal(execFileSync('git',['diff','5eb1e095f77d63e9dbb0f08077ba4681e37d5f0c','--',...paths],{encoding:'utf8'}),'');
 });
 test('F3 Worker types are isolated from Node and generated configuration is pinned',async()=>{

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:helpy_contracts/helpy_contracts.dart';
@@ -20,6 +20,10 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.runAsync(entrypoint.main);
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(HelpyApp), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -47,6 +51,8 @@ void main() {
             find.text(dependencies.catalog.text(source, TextKey.foundation)),
             findsOneWidget,
           );
+          await tester.tap(find.byKey(const ValueKey('language-menu')));
+          await tester.pumpAndSettle();
           final chip = find.byKey(ValueKey(target.name));
           await tester.ensureVisible(chip);
           await tester.tap(chip);

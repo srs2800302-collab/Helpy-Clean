@@ -13,10 +13,11 @@ void main() {
       ) as Map<String, dynamic>;
       expect(fixture['commandFields'], commandFields);
       expect(fixture['queryFields'], queryFields);
+      expect(fixture['modelFields'], modelFields);
       expect(fixture['methodRoutes'], methodRoutes);
       expect(
         commandFields.length + queryFields.length + methodRoutes.length,
-        75,
+        78,
       );
       for (final input in fixture['commands'] as List<dynamic>) {
         expect(ApiCommand.fromJson(input).toJson(), input);

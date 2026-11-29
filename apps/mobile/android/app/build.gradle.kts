@@ -8,6 +8,15 @@ android {
     namespace = "org.helpy.helpy_mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
+    flavorDimensions += "environment"
+    productFlavors {
+        create("production") { dimension = "environment" }
+        create("localTest") {
+            dimension = "environment"
+            applicationIdSuffix = ".localtest"
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

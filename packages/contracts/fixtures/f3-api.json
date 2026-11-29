@@ -260,6 +260,9 @@
     }
   },
   "queryFields": {
+    "public_catalog": {},
+    "public_jobs": {},
+    "admin_catalog": {},
     "feed": {},
     "job": {
       "jobId": "string"
@@ -321,6 +324,16 @@
     "cash_availability": {
       "mode": "string"
     },
+    "public_catalog": {
+      "catalog": "@CatalogProjection?"
+    },
+    "public_jobs": {
+      "jobs": "list:@JobCard"
+    },
+    "admin_catalog": {
+      "current": "@CatalogRevision?",
+      "drafts": "list:@CatalogRevision"
+    },
     "information": {
       "blocks": "array"
     },
@@ -360,6 +373,165 @@
       "messages": "array"
     }
   },
+  "modelFields": {
+    "LocalizedStrings": {
+      "th": "string",
+      "ru": "string",
+      "en": "string"
+    },
+    "CatalogCondition": {
+      "questionId": "string",
+      "equals": "scalar"
+    },
+    "CatalogChoice": {
+      "id": "string",
+      "textId": "string"
+    },
+    "CatalogQuestion": {
+      "id": "string",
+      "textId": "string",
+      "required": "boolean",
+      "kind": "enum:text|boolean|integer|choice|dimensions",
+      "choices": "optional:list:@CatalogChoice",
+      "when": "optional:list:@CatalogCondition"
+    },
+    "CatalogPhoto": {
+      "id": "string",
+      "textId": "string",
+      "minimum": "number",
+      "maximum": "optional:number",
+      "formats": "list:string",
+      "when": "optional:list:@CatalogCondition"
+    },
+    "CatalogTable": {
+      "id": "string",
+      "textId": "string",
+      "initialRows": "number",
+      "fixedRows": "optional:number",
+      "minimumRows": "number",
+      "columns": "list:@CatalogQuestion"
+    },
+    "CatalogTarget": {
+      "categoryId": "string",
+      "entityId": "string",
+      "scenarioId": "string"
+    },
+    "CatalogRoute": {
+      "id": "string",
+      "when": "list:@CatalogCondition",
+      "target": "@CatalogTarget"
+    },
+    "CatalogStop": {
+      "id": "string",
+      "when": "list:@CatalogCondition",
+      "textId": "string"
+    },
+    "CatalogForm": {
+      "id": "string",
+      "questions": "list:@CatalogQuestion",
+      "photos": "list:@CatalogPhoto",
+      "tables": "list:@CatalogTable",
+      "routes": "list:@CatalogRoute",
+      "stops": "list:@CatalogStop",
+      "linkedCategories": "list:string"
+    },
+    "CatalogCategory": {
+      "id": "string",
+      "title": "string",
+      "description": "string",
+      "architecture": "enum:scenario_first|terminal|equipment|repeatable_points|structured|equipment_list",
+      "enabled": "boolean",
+      "order": "number"
+    },
+    "CatalogEntity": {
+      "id": "string",
+      "categoryId": "string",
+      "title": "string",
+      "description": "string",
+      "enabled": "boolean",
+      "order": "number",
+      "scenarioIds": "list:string"
+    },
+    "CatalogScenario": {
+      "id": "string",
+      "entityId": "string",
+      "action": "string",
+      "title": "string",
+      "form": "@CatalogForm"
+    },
+    "CatalogBlock": {
+      "id": "string",
+      "revision": "number",
+      "textId": "string",
+      "roles": "list:enum:client|master",
+      "enabled": "boolean"
+    },
+    "CatalogBinding": {
+      "id": "string",
+      "blockId": "string",
+      "blockRevision": "number",
+      "role": "enum:client|master",
+      "categoryId": "optional:string",
+      "entityId": "optional:string",
+      "scenarioId": "optional:string",
+      "order": "number"
+    },
+    "CatalogEdition": {
+      "text": "string",
+      "revision": "number",
+      "approvedBy": "string?"
+    },
+    "CatalogText": {
+      "id": "string",
+      "revision": "number",
+      "meaning": "number",
+      "editions": "map:@CatalogEdition"
+    },
+    "PublishedText": {
+      "id": "string",
+      "editions": "@LocalizedStrings"
+    },
+    "CatalogRevision": {
+      "id": "string",
+      "version": "number",
+      "sequence": "number",
+      "status": "enum:draft|published",
+      "texts": "list:@CatalogText",
+      "categories": "list:@CatalogCategory",
+      "entities": "list:@CatalogEntity",
+      "scenarios": "list:@CatalogScenario",
+      "blocks": "list:@CatalogBlock",
+      "bindings": "list:@CatalogBinding"
+    },
+    "CatalogProjection": {
+      "key": "string",
+      "id": "string",
+      "version": "number",
+      "sequence": "number",
+      "texts": "list:@PublishedText",
+      "categories": "list:@CatalogCategory",
+      "entities": "list:@CatalogEntity",
+      "scenarios": "list:@CatalogScenario",
+      "blocks": "list:@CatalogBlock",
+      "bindings": "list:@CatalogBinding"
+    },
+    "JobService": {
+      "categoryId": "string",
+      "entityId": "string",
+      "scenarioId": "string",
+      "category": "@LocalizedStrings",
+      "service": "@LocalizedStrings",
+      "scenario": "@LocalizedStrings"
+    },
+    "JobCard": {
+      "id": "string",
+      "publishedAt": "number",
+      "catalogKey": "string",
+      "cep": "money",
+      "publicAddress": "string",
+      "services": "list:@JobService"
+    }
+  },
   "methodRoutes": {
     "login": "/api/v1/account/access",
     "recover": "/api/v1/account/access",
@@ -379,7 +551,18 @@
     },
     {
       "type": "save_catalog",
-      "draft": {},
+      "draft": {
+        "id": "synthetic",
+        "version": 1,
+        "sequence": 1,
+        "status": "draft",
+        "texts": [],
+        "categories": [],
+        "entities": [],
+        "scenarios": [],
+        "blocks": [],
+        "bindings": []
+      },
       "expectedSequence": null
     },
     {
@@ -682,6 +865,15 @@
   ],
   "queries": [
     {
+      "type": "public_catalog"
+    },
+    {
+      "type": "public_jobs"
+    },
+    {
+      "type": "admin_catalog"
+    },
+    {
       "type": "feed"
     },
     {
@@ -762,6 +954,19 @@
     {
       "type": "cash_availability",
       "mode": "synthetic"
+    },
+    {
+      "type": "public_catalog",
+      "catalog": null
+    },
+    {
+      "type": "public_jobs",
+      "jobs": []
+    },
+    {
+      "type": "admin_catalog",
+      "current": null,
+      "drafts": []
     },
     {
       "type": "information",

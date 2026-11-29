@@ -42,6 +42,7 @@ build/
 # Временные файлы
 tmp/
 temp/
+.f4-checkout-*/
 
 # Local toolchain state
 **/android/local.properties
@@ -53,3 +54,7 @@ temp/
 apps/backend/.wrangler/
 apps/backend/.dev.vars
 apps/backend/.dev.vars.*
+apps/admin/public/preview/
+
+# Read-only independent acceptance input, not product delivery
+/docs/F4r1/

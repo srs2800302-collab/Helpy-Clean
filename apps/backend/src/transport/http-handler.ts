@@ -48,7 +48,7 @@ export function handleHttp(request:HttpRequest,app?:HttpApplication):HttpRespons
 async function executeHttp(request:HttpRequest,app:HttpApplication|undefined,photoSegment?:string):Promise<HttpResponse> {
   const headers=request.headers??{};
   const bearer=/^Bearer ([^\s]+)$/i.exec(headers.authorization??'')?.[1];
-  if(request.path!=='/api/v1/account/access'&&!bearer)return error('Unauthorized');
+   if(!['/api/v1/account/access','/api/v1/queries'].includes(request.path)&&!bearer)return error('Unauthorized');
   if(!app)return error('InfrastructureUnavailable');
   if(photoSegment!==undefined) {
     let id:string;try{id=decodeURIComponent(photoSegment);}catch{return error('BadRequest');}
@@ -74,9 +74,10 @@ async function executeHttp(request:HttpRequest,app:HttpApplication|undefined,pho
       for(const [key,value] of Object.entries(outcome))if(key==='id'&&typeof value==='string')id=value;else if(isRecord(value)&&typeof value.id==='string')id=value.id;
       return result({ok:true,value:{kind:outcome.kind,id}});
     }
-    case '/api/v1/queries':
-      if(!exactFields(body,['query'])||!isApiQuery(body.query))return error('BadRequest');
-      return result(await query(app.ports.repository,app.ports.auth,app.ports.clock,bearer!,body.query as Query));
+     case '/api/v1/queries':
+       if(!exactFields(body,['query'])||!isApiQuery(body.query))return error('BadRequest');
+       if(!['public_catalog','public_jobs'].includes(body.query.type)&&!bearer)return error('Unauthorized');
+       return result(await query(app.ports.repository,app.ports.auth,app.ports.clock,bearer!,body.query as Query));
     case '/api/v1/account/access': {
       if(!exactFields(body,['method','proof','operationId'])||!strings(body,['proof','operationId'])||!['login','recover'].includes(String(body.method)))return error('BadRequest');
       const account=await app.accountAccess(body.proof as string,body.operationId as string,body.method==='recover');

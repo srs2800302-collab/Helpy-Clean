@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
-import { languages, text } from '@helpy/contracts';
+import { languages, text, uiText } from '@helpy/contracts';
 import { LanguageSettings } from '../src/application/language-settings.ts';
 import { browserLanguagePreference } from '../src/infrastructure/browser-language-preference.ts';
+import { CatalogWorkspace } from '../src/application/catalog-workspace.ts';
 import { mountAdmin } from '../src/presentation/mount-admin.ts';
 
 for (const source of languages) {
@@ -23,7 +24,7 @@ for (const source of languages) {
         assert.equal(document.documentElement.lang, target);
         assert.equal(document.title, text(target, 'adminTitle'));
         assert.equal(root.querySelector('h1').textContent, text(target, 'foundation'));
-        assert.equal(root.querySelector('label').textContent, text(target, 'language'));
+        assert.equal(select.getAttribute('aria-label'), text(target, 'language'));
         assert.equal(new LanguageSettings(store).language, target);
         assert.equal(root.querySelector('select'), select);
         dispose();
@@ -52,4 +53,22 @@ test('invalid persisted language is rejected rather than injected into UI', () =
   assert.equal(settings.storageUnavailable, true);
   settings.select('ru');
   assert.equal(settings.storageUnavailable, false);
+});
+
+test('Admin workspace has a localized two-line header and no duplicate subtitle', () => {
+  const dom = new JSDOM('<div id="app"></div>', { url: 'https://helpy.invalid' });
+  const root = dom.window.document.getElementById('app');
+  const settings = new LanguageSettings(browserLanguagePreference(dom.window));
+  const dispose = mountAdmin(root, settings, new CatalogWorkspace({}));
+  try {
+    const select = root.querySelector('#interface-language');
+    for (const language of languages) {
+      select.value = language;
+      select.dispatchEvent(new dom.window.Event('change'));
+      assert.equal(root.querySelector('.brand').hidden, false);
+      assert.equal(root.querySelector('.brand').textContent, text(language, 'adminTitle'));
+      assert.equal(root.querySelector('h1').textContent, uiText(language, 'catalogTitle'));
+      assert.equal(root.querySelector('.description').hidden, true);
+    }
+  } finally { dispose(); dom.window.close(); }
 });

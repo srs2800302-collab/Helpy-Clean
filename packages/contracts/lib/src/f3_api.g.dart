@@ -237,6 +237,9 @@ const Map<String, Map<String, String>> commandFields = {
   "evaluate_retention": {"factId": "string"},
 };
 const Map<String, Map<String, String>> queryFields = {
+  "public_catalog": {},
+  "public_jobs": {},
+  "admin_catalog": {},
   "feed": {},
   "job": {"jobId": "string"},
   "payment": {"jobId": "string"},
@@ -270,6 +273,12 @@ const Map<String, Map<String, String>> queryViewFields = {
   "payment": {"view": "object"},
   "debt": {"view": "object"},
   "cash_availability": {"mode": "string"},
+  "public_catalog": {"catalog": "@CatalogProjection?"},
+  "public_jobs": {"jobs": "list:@JobCard"},
+  "admin_catalog": {
+    "current": "@CatalogRevision?",
+    "drafts": "list:@CatalogRevision",
+  },
   "information": {"blocks": "array"},
   "published_text": {"text": "string"},
   "chat_history": {"messages": "array"},
@@ -289,6 +298,152 @@ const Map<String, Map<String, String>> queryViewFields = {
     "failureReason": "string?",
   },
   "inbox": {"messages": "array"},
+};
+const Map<String, Map<String, String>> modelFields = {
+  "LocalizedStrings": {"th": "string", "ru": "string", "en": "string"},
+  "CatalogCondition": {"questionId": "string", "equals": "scalar"},
+  "CatalogChoice": {"id": "string", "textId": "string"},
+  "CatalogQuestion": {
+    "id": "string",
+    "textId": "string",
+    "required": "boolean",
+    "kind": "enum:text|boolean|integer|choice|dimensions",
+    "choices": "optional:list:@CatalogChoice",
+    "when": "optional:list:@CatalogCondition",
+  },
+  "CatalogPhoto": {
+    "id": "string",
+    "textId": "string",
+    "minimum": "number",
+    "maximum": "optional:number",
+    "formats": "list:string",
+    "when": "optional:list:@CatalogCondition",
+  },
+  "CatalogTable": {
+    "id": "string",
+    "textId": "string",
+    "initialRows": "number",
+    "fixedRows": "optional:number",
+    "minimumRows": "number",
+    "columns": "list:@CatalogQuestion",
+  },
+  "CatalogTarget": {
+    "categoryId": "string",
+    "entityId": "string",
+    "scenarioId": "string",
+  },
+  "CatalogRoute": {
+    "id": "string",
+    "when": "list:@CatalogCondition",
+    "target": "@CatalogTarget",
+  },
+  "CatalogStop": {
+    "id": "string",
+    "when": "list:@CatalogCondition",
+    "textId": "string",
+  },
+  "CatalogForm": {
+    "id": "string",
+    "questions": "list:@CatalogQuestion",
+    "photos": "list:@CatalogPhoto",
+    "tables": "list:@CatalogTable",
+    "routes": "list:@CatalogRoute",
+    "stops": "list:@CatalogStop",
+    "linkedCategories": "list:string",
+  },
+  "CatalogCategory": {
+    "id": "string",
+    "title": "string",
+    "description": "string",
+    "architecture": "enum:scenario_first|terminal|equipment|repeatable_points|structured|equipment_list",
+    "enabled": "boolean",
+    "order": "number",
+  },
+  "CatalogEntity": {
+    "id": "string",
+    "categoryId": "string",
+    "title": "string",
+    "description": "string",
+    "enabled": "boolean",
+    "order": "number",
+    "scenarioIds": "list:string",
+  },
+  "CatalogScenario": {
+    "id": "string",
+    "entityId": "string",
+    "action": "string",
+    "title": "string",
+    "form": "@CatalogForm",
+  },
+  "CatalogBlock": {
+    "id": "string",
+    "revision": "number",
+    "textId": "string",
+    "roles": "list:enum:client|master",
+    "enabled": "boolean",
+  },
+  "CatalogBinding": {
+    "id": "string",
+    "blockId": "string",
+    "blockRevision": "number",
+    "role": "enum:client|master",
+    "categoryId": "optional:string",
+    "entityId": "optional:string",
+    "scenarioId": "optional:string",
+    "order": "number",
+  },
+  "CatalogEdition": {
+    "text": "string",
+    "revision": "number",
+    "approvedBy": "string?",
+  },
+  "CatalogText": {
+    "id": "string",
+    "revision": "number",
+    "meaning": "number",
+    "editions": "map:@CatalogEdition",
+  },
+  "PublishedText": {"id": "string", "editions": "@LocalizedStrings"},
+  "CatalogRevision": {
+    "id": "string",
+    "version": "number",
+    "sequence": "number",
+    "status": "enum:draft|published",
+    "texts": "list:@CatalogText",
+    "categories": "list:@CatalogCategory",
+    "entities": "list:@CatalogEntity",
+    "scenarios": "list:@CatalogScenario",
+    "blocks": "list:@CatalogBlock",
+    "bindings": "list:@CatalogBinding",
+  },
+  "CatalogProjection": {
+    "key": "string",
+    "id": "string",
+    "version": "number",
+    "sequence": "number",
+    "texts": "list:@PublishedText",
+    "categories": "list:@CatalogCategory",
+    "entities": "list:@CatalogEntity",
+    "scenarios": "list:@CatalogScenario",
+    "blocks": "list:@CatalogBlock",
+    "bindings": "list:@CatalogBinding",
+  },
+  "JobService": {
+    "categoryId": "string",
+    "entityId": "string",
+    "scenarioId": "string",
+    "category": "@LocalizedStrings",
+    "service": "@LocalizedStrings",
+    "scenario": "@LocalizedStrings",
+  },
+  "JobCard": {
+    "id": "string",
+    "publishedAt": "number",
+    "catalogKey": "string",
+    "cep": "money",
+    "publicAddress": "string",
+    "services": "list:@JobService",
+  },
 };
 Map<String, Object?> _record(Object? value) {
   if (value is! Map<String, Object?> || !_wireJson(value))
@@ -315,6 +470,17 @@ bool _matches(Object? value, String kind) {
   if (kind.startsWith('optional:')) return _matches(value, kind.substring(9));
   if (kind.endsWith('?'))
     return value == null || _matches(value, kind.substring(0, kind.length - 1));
+  if (kind.startsWith('list:'))
+    return value is List<Object?> &&
+        value.every((item) => _matches(item, kind.substring(5)));
+  if (kind.startsWith('map:'))
+    return value is Map<String, Object?> &&
+        value.values.every((item) => _matches(item, kind.substring(4)));
+  if (kind.startsWith('enum:'))
+    return value is String && kind.substring(5).split('|').contains(value);
+  if (kind.startsWith('@')) return _modelValid(value, kind.substring(1));
+  if (kind == 'scalar')
+    return value is String || value is bool || value is num && value.isFinite;
   return switch (kind) {
     'string' => value is String,
     'number' => value is int && value.abs() <= 9007199254740991,
@@ -325,6 +491,42 @@ bool _matches(Object? value, String kind) {
       value is String && RegExp(r'^(?:0|[1-9][0-9]*)$').hasMatch(value),
     _ => false,
   };
+}
+
+bool _modelValid(Object? value, String name) {
+  final fields = modelFields[name];
+  if (value is! Map<String, Object?> ||
+      fields == null ||
+      !_wireJson(value) ||
+      !value.keys.every(fields.containsKey) ||
+      !fields.entries.every(
+        (entry) =>
+            entry.value.startsWith('optional:') &&
+                !value.containsKey(entry.key) ||
+            value.containsKey(entry.key) &&
+                _matches(value[entry.key], entry.value),
+      ))
+    return false;
+  if (name == 'CatalogTable')
+    return (value['minimumRows'] as int) >= 0 &&
+        (value['initialRows'] as int) >= (value['minimumRows'] as int) &&
+        (!value.containsKey('fixedRows') ||
+            value['fixedRows'] == value['initialRows']);
+  if (name == 'CatalogPhoto')
+    return (value['minimum'] as int) >= 0 &&
+        (!value.containsKey('maximum') ||
+            (value['maximum'] as int) >= (value['minimum'] as int));
+  if (name == 'CatalogProjection' || name == 'CatalogRevision')
+    return (value['version'] as int) > 0 && (value['sequence'] as int) > 0;
+  if (name == 'CatalogText')
+    return (value['revision'] as int) > 0 && (value['meaning'] as int) > 0;
+  if (name == 'CatalogEdition' || name == 'CatalogBlock')
+    return (value['revision'] as int) > 0;
+  if (name == 'CatalogCategory' ||
+      name == 'CatalogEntity' ||
+      name == 'CatalogBinding')
+    return (value['order'] as int) >= 0;
+  return true;
 }
 
 Map<String, Object?> _variant(
@@ -341,6 +543,9 @@ Map<String, Object?> _variant(
       )) {
     throw const FormatException('Invalid API variant');
   }
+  if (data['type'] == 'save_catalog' &&
+      !_modelValid(data['draft'], 'CatalogRevision'))
+    throw const FormatException('Invalid catalog');
   return data;
 }
 
@@ -447,7 +652,7 @@ final class ThresholdCommand extends ApiCommand {
   Map<String, Object?> toJson() => {
     'type': type,
     "masterId": masterId,
-    "amount": amount?.value,
+    "amount": amount == null ? null : amount!.value,
   };
 }
 
@@ -475,7 +680,7 @@ final class SaveCatalogCommand extends ApiCommand {
   Map<String, Object?> toJson() => {
     'type': type,
     "draft": draft,
-    "expectedSequence": expectedSequence,
+    "expectedSequence": expectedSequence == null ? null : expectedSequence!,
   };
 }
 
@@ -633,7 +838,7 @@ final class ProfileCommand extends ApiCommand {
   Map<String, Object?> toJson() => {
     'type': type,
     "displayName": displayName,
-    "photoId": photoId,
+    "photoId": photoId == null ? null : photoId!,
     "specialization": specialization,
   };
 }
@@ -1324,8 +1529,9 @@ final class CancellationResponseCommand extends ApiCommand {
     "workStopped": workStopped,
     "financialConsent": financialConsent,
     "explanation": explanation,
-    if (remainingWork != null) "remainingWork": remainingWork,
-    if (evidence != null) "evidence": evidence,
+    if (remainingWork != null)
+      "remainingWork": remainingWork == null ? null : remainingWork!,
+    if (evidence != null) "evidence": evidence == null ? null : evidence!,
   };
 }
 
@@ -1863,6 +2069,9 @@ sealed class ApiQuery {
   factory ApiQuery.fromJson(Object? value) {
     final data = _variant(value, queryFields);
     return switch (data['type']) {
+      "public_catalog" => PublicCatalogQuery.fromJson(data),
+      "public_jobs" => PublicJobsQuery.fromJson(data),
+      "admin_catalog" => AdminCatalogQuery.fromJson(data),
       "feed" => FeedQuery.fromJson(data),
       "job" => JobQuery.fromJson(data),
       "payment" => PaymentQuery.fromJson(data),
@@ -1881,6 +2090,51 @@ sealed class ApiQuery {
       _ => throw const FormatException('Unknown operation'),
     };
   }
+}
+
+final class PublicCatalogQuery extends ApiQuery {
+  const PublicCatalogQuery();
+  factory PublicCatalogQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "public_catalog")
+      throw const FormatException('Wrong operation');
+    return PublicCatalogQuery();
+  }
+
+  @override
+  String get type => "public_catalog";
+  @override
+  Map<String, Object?> toJson() => {'type': type};
+}
+
+final class PublicJobsQuery extends ApiQuery {
+  const PublicJobsQuery();
+  factory PublicJobsQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "public_jobs")
+      throw const FormatException('Wrong operation');
+    return PublicJobsQuery();
+  }
+
+  @override
+  String get type => "public_jobs";
+  @override
+  Map<String, Object?> toJson() => {'type': type};
+}
+
+final class AdminCatalogQuery extends ApiQuery {
+  const AdminCatalogQuery();
+  factory AdminCatalogQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "admin_catalog")
+      throw const FormatException('Wrong operation');
+    return AdminCatalogQuery();
+  }
+
+  @override
+  String get type => "admin_catalog";
+  @override
+  Map<String, Object?> toJson() => {'type': type};
 }
 
 final class FeedQuery extends ApiQuery {
@@ -1985,7 +2239,7 @@ final class InformationQuery extends ApiQuery {
     "catalogKey": catalogKey,
     "targets": targets,
     "locale": locale,
-    if (jobId != null) "jobId": jobId,
+    if (jobId != null) "jobId": jobId == null ? null : jobId!,
   };
 }
 
@@ -2022,8 +2276,8 @@ final class PublishedTextQuery extends ApiQuery {
     "catalogKey": catalogKey,
     "textId": textId,
     "locale": locale,
-    if (corrected != null) "corrected": corrected,
-    if (jobId != null) "jobId": jobId,
+    if (corrected != null) "corrected": corrected == null ? null : corrected!,
+    if (jobId != null) "jobId": jobId == null ? null : jobId!,
   };
 }
 
@@ -2158,6 +2412,9 @@ sealed class ApiQueryValue {
       "payment" => PaymentQueryView.fromJson(data),
       "debt" => DebtQueryView.fromJson(data),
       "cash_availability" => CashAvailabilityQueryView.fromJson(data),
+      "public_catalog" => PublicCatalogQueryView.fromJson(data),
+      "public_jobs" => PublicJobsQueryView.fromJson(data),
+      "admin_catalog" => AdminCatalogQueryView.fromJson(data),
       "information" => InformationQueryView.fromJson(data),
       "published_text" => PublishedTextQueryView.fromJson(data),
       "chat_history" => ChatHistoryQueryView.fromJson(data),
@@ -2243,6 +2500,77 @@ final class CashAvailabilityQueryView extends ApiQueryValue {
   String get type => "cash_availability";
   @override
   Map<String, Object?> toJson() => {'type': type, "mode": mode};
+}
+
+final class PublicCatalogQueryView extends ApiQueryValue {
+  const PublicCatalogQueryView({required this.catalog});
+  factory PublicCatalogQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "public_catalog")
+      throw const FormatException('Wrong operation');
+    return PublicCatalogQueryView(
+      catalog: data["catalog"] == null
+          ? null
+          : CatalogProjection.fromJson(data["catalog"]),
+    );
+  }
+  final CatalogProjection? catalog;
+  @override
+  String get type => "public_catalog";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "catalog": catalog == null ? null : catalog!.toJson(),
+  };
+}
+
+final class PublicJobsQueryView extends ApiQueryValue {
+  const PublicJobsQueryView({required this.jobs});
+  factory PublicJobsQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "public_jobs")
+      throw const FormatException('Wrong operation');
+    return PublicJobsQueryView(
+      jobs: (data["jobs"] as List<Object?>)
+          .map((item) => JobCard.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final List<JobCard> jobs;
+  @override
+  String get type => "public_jobs";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "jobs": jobs.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class AdminCatalogQueryView extends ApiQueryValue {
+  const AdminCatalogQueryView({required this.current, required this.drafts});
+  factory AdminCatalogQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "admin_catalog")
+      throw const FormatException('Wrong operation');
+    return AdminCatalogQueryView(
+      current: data["current"] == null
+          ? null
+          : CatalogRevision.fromJson(data["current"]),
+      drafts: (data["drafts"] as List<Object?>)
+          .map((item) => CatalogRevision.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final CatalogRevision? current;
+  final List<CatalogRevision> drafts;
+  @override
+  String get type => "admin_catalog";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "current": current == null ? null : current!.toJson(),
+    "drafts": drafts.map((item) => item.toJson()).toList(growable: false),
+  };
 }
 
 final class InformationQueryView extends ApiQueryValue {
@@ -2428,11 +2756,11 @@ final class PayoutQueryView extends ApiQueryValue {
     "amount": amount.value,
     "settled": settled,
     "state": state,
-    "providerStatus": providerStatus,
-    "operationId": operationId,
-    "deadline": deadline,
-    "reason": reason,
-    "failureReason": failureReason,
+    "providerStatus": providerStatus == null ? null : providerStatus!,
+    "operationId": operationId == null ? null : operationId!,
+    "deadline": deadline == null ? null : deadline!,
+    "reason": reason == null ? null : reason!,
+    "failureReason": failureReason == null ? null : failureReason!,
   };
 }
 
@@ -2448,6 +2776,831 @@ final class InboxQueryView extends ApiQueryValue {
   String get type => "inbox";
   @override
   Map<String, Object?> toJson() => {'type': type, "messages": messages};
+}
+
+final class LocalizedStrings {
+  const LocalizedStrings({
+    required this.th,
+    required this.ru,
+    required this.en,
+  });
+  factory LocalizedStrings.fromJson(Object? value) {
+    if (!_modelValid(value, "LocalizedStrings"))
+      throw const FormatException('Invalid LocalizedStrings');
+    final data = _record(value);
+    return LocalizedStrings(
+      th: data["th"] as String,
+      ru: data["ru"] as String,
+      en: data["en"] as String,
+    );
+  }
+  final String th;
+  final String ru;
+  final String en;
+  Map<String, Object?> toJson() => {"th": th, "ru": ru, "en": en};
+}
+
+final class CatalogCondition {
+  const CatalogCondition({required this.questionId, required this.equals});
+  factory CatalogCondition.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogCondition"))
+      throw const FormatException('Invalid CatalogCondition');
+    final data = _record(value);
+    return CatalogCondition(
+      questionId: data["questionId"] as String,
+      equals: data["equals"] as Object,
+    );
+  }
+  final String questionId;
+  final Object equals;
+  Map<String, Object?> toJson() => {"questionId": questionId, "equals": equals};
+}
+
+final class CatalogChoice {
+  const CatalogChoice({required this.id, required this.textId});
+  factory CatalogChoice.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogChoice"))
+      throw const FormatException('Invalid CatalogChoice');
+    final data = _record(value);
+    return CatalogChoice(
+      id: data["id"] as String,
+      textId: data["textId"] as String,
+    );
+  }
+  final String id;
+  final String textId;
+  Map<String, Object?> toJson() => {"id": id, "textId": textId};
+}
+
+final class CatalogQuestion {
+  const CatalogQuestion({
+    required this.id,
+    required this.textId,
+    required this.required,
+    required this.kind,
+    this.choices,
+    this.when,
+  });
+  factory CatalogQuestion.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogQuestion"))
+      throw const FormatException('Invalid CatalogQuestion');
+    final data = _record(value);
+    return CatalogQuestion(
+      id: data["id"] as String,
+      textId: data["textId"] as String,
+      required: data["required"] as bool,
+      kind: data["kind"] as String,
+      choices: data["choices"] == null
+          ? null
+          : (data["choices"] as List<Object?>)
+                .map((item) => CatalogChoice.fromJson(item))
+                .toList(growable: false),
+      when: data["when"] == null
+          ? null
+          : (data["when"] as List<Object?>)
+                .map((item) => CatalogCondition.fromJson(item))
+                .toList(growable: false),
+    );
+  }
+  final String id;
+  final String textId;
+  final bool required;
+  final String kind;
+  final List<CatalogChoice>? choices;
+  final List<CatalogCondition>? when;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "textId": textId,
+    "required": required,
+    "kind": kind,
+    if (choices != null)
+      "choices": choices == null
+          ? null
+          : choices!.map((item) => item.toJson()).toList(growable: false),
+    if (when != null)
+      "when": when == null
+          ? null
+          : when!.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class CatalogPhoto {
+  const CatalogPhoto({
+    required this.id,
+    required this.textId,
+    required this.minimum,
+    this.maximum,
+    required this.formats,
+    this.when,
+  });
+  factory CatalogPhoto.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogPhoto"))
+      throw const FormatException('Invalid CatalogPhoto');
+    final data = _record(value);
+    return CatalogPhoto(
+      id: data["id"] as String,
+      textId: data["textId"] as String,
+      minimum: data["minimum"] as int,
+      maximum: data["maximum"] == null ? null : data["maximum"] as int,
+      formats: (data["formats"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      when: data["when"] == null
+          ? null
+          : (data["when"] as List<Object?>)
+                .map((item) => CatalogCondition.fromJson(item))
+                .toList(growable: false),
+    );
+  }
+  final String id;
+  final String textId;
+  final int minimum;
+  final int? maximum;
+  final List<String> formats;
+  final List<CatalogCondition>? when;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "textId": textId,
+    "minimum": minimum,
+    if (maximum != null) "maximum": maximum == null ? null : maximum!,
+    "formats": formats.map((item) => item).toList(growable: false),
+    if (when != null)
+      "when": when == null
+          ? null
+          : when!.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class CatalogTable {
+  const CatalogTable({
+    required this.id,
+    required this.textId,
+    required this.initialRows,
+    this.fixedRows,
+    required this.minimumRows,
+    required this.columns,
+  });
+  factory CatalogTable.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogTable"))
+      throw const FormatException('Invalid CatalogTable');
+    final data = _record(value);
+    return CatalogTable(
+      id: data["id"] as String,
+      textId: data["textId"] as String,
+      initialRows: data["initialRows"] as int,
+      fixedRows: data["fixedRows"] == null ? null : data["fixedRows"] as int,
+      minimumRows: data["minimumRows"] as int,
+      columns: (data["columns"] as List<Object?>)
+          .map((item) => CatalogQuestion.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final String id;
+  final String textId;
+  final int initialRows;
+  final int? fixedRows;
+  final int minimumRows;
+  final List<CatalogQuestion> columns;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "textId": textId,
+    "initialRows": initialRows,
+    if (fixedRows != null) "fixedRows": fixedRows == null ? null : fixedRows!,
+    "minimumRows": minimumRows,
+    "columns": columns.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class CatalogTarget {
+  const CatalogTarget({
+    required this.categoryId,
+    required this.entityId,
+    required this.scenarioId,
+  });
+  factory CatalogTarget.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogTarget"))
+      throw const FormatException('Invalid CatalogTarget');
+    final data = _record(value);
+    return CatalogTarget(
+      categoryId: data["categoryId"] as String,
+      entityId: data["entityId"] as String,
+      scenarioId: data["scenarioId"] as String,
+    );
+  }
+  final String categoryId;
+  final String entityId;
+  final String scenarioId;
+  Map<String, Object?> toJson() => {
+    "categoryId": categoryId,
+    "entityId": entityId,
+    "scenarioId": scenarioId,
+  };
+}
+
+final class CatalogRoute {
+  const CatalogRoute({
+    required this.id,
+    required this.when,
+    required this.target,
+  });
+  factory CatalogRoute.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogRoute"))
+      throw const FormatException('Invalid CatalogRoute');
+    final data = _record(value);
+    return CatalogRoute(
+      id: data["id"] as String,
+      when: (data["when"] as List<Object?>)
+          .map((item) => CatalogCondition.fromJson(item))
+          .toList(growable: false),
+      target: CatalogTarget.fromJson(data["target"]),
+    );
+  }
+  final String id;
+  final List<CatalogCondition> when;
+  final CatalogTarget target;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "when": when.map((item) => item.toJson()).toList(growable: false),
+    "target": target.toJson(),
+  };
+}
+
+final class CatalogStop {
+  const CatalogStop({
+    required this.id,
+    required this.when,
+    required this.textId,
+  });
+  factory CatalogStop.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogStop"))
+      throw const FormatException('Invalid CatalogStop');
+    final data = _record(value);
+    return CatalogStop(
+      id: data["id"] as String,
+      when: (data["when"] as List<Object?>)
+          .map((item) => CatalogCondition.fromJson(item))
+          .toList(growable: false),
+      textId: data["textId"] as String,
+    );
+  }
+  final String id;
+  final List<CatalogCondition> when;
+  final String textId;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "when": when.map((item) => item.toJson()).toList(growable: false),
+    "textId": textId,
+  };
+}
+
+final class CatalogForm {
+  const CatalogForm({
+    required this.id,
+    required this.questions,
+    required this.photos,
+    required this.tables,
+    required this.routes,
+    required this.stops,
+    required this.linkedCategories,
+  });
+  factory CatalogForm.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogForm"))
+      throw const FormatException('Invalid CatalogForm');
+    final data = _record(value);
+    return CatalogForm(
+      id: data["id"] as String,
+      questions: (data["questions"] as List<Object?>)
+          .map((item) => CatalogQuestion.fromJson(item))
+          .toList(growable: false),
+      photos: (data["photos"] as List<Object?>)
+          .map((item) => CatalogPhoto.fromJson(item))
+          .toList(growable: false),
+      tables: (data["tables"] as List<Object?>)
+          .map((item) => CatalogTable.fromJson(item))
+          .toList(growable: false),
+      routes: (data["routes"] as List<Object?>)
+          .map((item) => CatalogRoute.fromJson(item))
+          .toList(growable: false),
+      stops: (data["stops"] as List<Object?>)
+          .map((item) => CatalogStop.fromJson(item))
+          .toList(growable: false),
+      linkedCategories: (data["linkedCategories"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+    );
+  }
+  final String id;
+  final List<CatalogQuestion> questions;
+  final List<CatalogPhoto> photos;
+  final List<CatalogTable> tables;
+  final List<CatalogRoute> routes;
+  final List<CatalogStop> stops;
+  final List<String> linkedCategories;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "questions": questions.map((item) => item.toJson()).toList(growable: false),
+    "photos": photos.map((item) => item.toJson()).toList(growable: false),
+    "tables": tables.map((item) => item.toJson()).toList(growable: false),
+    "routes": routes.map((item) => item.toJson()).toList(growable: false),
+    "stops": stops.map((item) => item.toJson()).toList(growable: false),
+    "linkedCategories": linkedCategories
+        .map((item) => item)
+        .toList(growable: false),
+  };
+}
+
+final class CatalogCategory {
+  const CatalogCategory({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.architecture,
+    required this.enabled,
+    required this.order,
+  });
+  factory CatalogCategory.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogCategory"))
+      throw const FormatException('Invalid CatalogCategory');
+    final data = _record(value);
+    return CatalogCategory(
+      id: data["id"] as String,
+      title: data["title"] as String,
+      description: data["description"] as String,
+      architecture: data["architecture"] as String,
+      enabled: data["enabled"] as bool,
+      order: data["order"] as int,
+    );
+  }
+  final String id;
+  final String title;
+  final String description;
+  final String architecture;
+  final bool enabled;
+  final int order;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "title": title,
+    "description": description,
+    "architecture": architecture,
+    "enabled": enabled,
+    "order": order,
+  };
+}
+
+final class CatalogEntity {
+  const CatalogEntity({
+    required this.id,
+    required this.categoryId,
+    required this.title,
+    required this.description,
+    required this.enabled,
+    required this.order,
+    required this.scenarioIds,
+  });
+  factory CatalogEntity.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogEntity"))
+      throw const FormatException('Invalid CatalogEntity');
+    final data = _record(value);
+    return CatalogEntity(
+      id: data["id"] as String,
+      categoryId: data["categoryId"] as String,
+      title: data["title"] as String,
+      description: data["description"] as String,
+      enabled: data["enabled"] as bool,
+      order: data["order"] as int,
+      scenarioIds: (data["scenarioIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+    );
+  }
+  final String id;
+  final String categoryId;
+  final String title;
+  final String description;
+  final bool enabled;
+  final int order;
+  final List<String> scenarioIds;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "categoryId": categoryId,
+    "title": title,
+    "description": description,
+    "enabled": enabled,
+    "order": order,
+    "scenarioIds": scenarioIds.map((item) => item).toList(growable: false),
+  };
+}
+
+final class CatalogScenario {
+  const CatalogScenario({
+    required this.id,
+    required this.entityId,
+    required this.action,
+    required this.title,
+    required this.form,
+  });
+  factory CatalogScenario.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogScenario"))
+      throw const FormatException('Invalid CatalogScenario');
+    final data = _record(value);
+    return CatalogScenario(
+      id: data["id"] as String,
+      entityId: data["entityId"] as String,
+      action: data["action"] as String,
+      title: data["title"] as String,
+      form: CatalogForm.fromJson(data["form"]),
+    );
+  }
+  final String id;
+  final String entityId;
+  final String action;
+  final String title;
+  final CatalogForm form;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "entityId": entityId,
+    "action": action,
+    "title": title,
+    "form": form.toJson(),
+  };
+}
+
+final class CatalogBlock {
+  const CatalogBlock({
+    required this.id,
+    required this.revision,
+    required this.textId,
+    required this.roles,
+    required this.enabled,
+  });
+  factory CatalogBlock.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogBlock"))
+      throw const FormatException('Invalid CatalogBlock');
+    final data = _record(value);
+    return CatalogBlock(
+      id: data["id"] as String,
+      revision: data["revision"] as int,
+      textId: data["textId"] as String,
+      roles: (data["roles"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      enabled: data["enabled"] as bool,
+    );
+  }
+  final String id;
+  final int revision;
+  final String textId;
+  final List<String> roles;
+  final bool enabled;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "revision": revision,
+    "textId": textId,
+    "roles": roles.map((item) => item).toList(growable: false),
+    "enabled": enabled,
+  };
+}
+
+final class CatalogBinding {
+  const CatalogBinding({
+    required this.id,
+    required this.blockId,
+    required this.blockRevision,
+    required this.role,
+    this.categoryId,
+    this.entityId,
+    this.scenarioId,
+    required this.order,
+  });
+  factory CatalogBinding.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogBinding"))
+      throw const FormatException('Invalid CatalogBinding');
+    final data = _record(value);
+    return CatalogBinding(
+      id: data["id"] as String,
+      blockId: data["blockId"] as String,
+      blockRevision: data["blockRevision"] as int,
+      role: data["role"] as String,
+      categoryId: data["categoryId"] == null
+          ? null
+          : data["categoryId"] as String,
+      entityId: data["entityId"] == null ? null : data["entityId"] as String,
+      scenarioId: data["scenarioId"] == null
+          ? null
+          : data["scenarioId"] as String,
+      order: data["order"] as int,
+    );
+  }
+  final String id;
+  final String blockId;
+  final int blockRevision;
+  final String role;
+  final String? categoryId;
+  final String? entityId;
+  final String? scenarioId;
+  final int order;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "blockId": blockId,
+    "blockRevision": blockRevision,
+    "role": role,
+    if (categoryId != null)
+      "categoryId": categoryId == null ? null : categoryId!,
+    if (entityId != null) "entityId": entityId == null ? null : entityId!,
+    if (scenarioId != null)
+      "scenarioId": scenarioId == null ? null : scenarioId!,
+    "order": order,
+  };
+}
+
+final class CatalogEdition {
+  const CatalogEdition({
+    required this.text,
+    required this.revision,
+    required this.approvedBy,
+  });
+  factory CatalogEdition.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogEdition"))
+      throw const FormatException('Invalid CatalogEdition');
+    final data = _record(value);
+    return CatalogEdition(
+      text: data["text"] as String,
+      revision: data["revision"] as int,
+      approvedBy: data["approvedBy"] == null
+          ? null
+          : data["approvedBy"] as String,
+    );
+  }
+  final String text;
+  final int revision;
+  final String? approvedBy;
+  Map<String, Object?> toJson() => {
+    "text": text,
+    "revision": revision,
+    "approvedBy": approvedBy == null ? null : approvedBy!,
+  };
+}
+
+final class CatalogText {
+  const CatalogText({
+    required this.id,
+    required this.revision,
+    required this.meaning,
+    required this.editions,
+  });
+  factory CatalogText.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogText"))
+      throw const FormatException('Invalid CatalogText');
+    final data = _record(value);
+    return CatalogText(
+      id: data["id"] as String,
+      revision: data["revision"] as int,
+      meaning: data["meaning"] as int,
+      editions: (data["editions"] as Map<String, Object?>).map(
+        (key, item) => MapEntry(key, CatalogEdition.fromJson(item)),
+      ),
+    );
+  }
+  final String id;
+  final int revision;
+  final int meaning;
+  final Map<String, CatalogEdition> editions;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "revision": revision,
+    "meaning": meaning,
+    "editions": editions.map((key, item) => MapEntry(key, item.toJson())),
+  };
+}
+
+final class PublishedText {
+  const PublishedText({required this.id, required this.editions});
+  factory PublishedText.fromJson(Object? value) {
+    if (!_modelValid(value, "PublishedText"))
+      throw const FormatException('Invalid PublishedText');
+    final data = _record(value);
+    return PublishedText(
+      id: data["id"] as String,
+      editions: LocalizedStrings.fromJson(data["editions"]),
+    );
+  }
+  final String id;
+  final LocalizedStrings editions;
+  Map<String, Object?> toJson() => {"id": id, "editions": editions.toJson()};
+}
+
+final class CatalogRevision {
+  const CatalogRevision({
+    required this.id,
+    required this.version,
+    required this.sequence,
+    required this.status,
+    required this.texts,
+    required this.categories,
+    required this.entities,
+    required this.scenarios,
+    required this.blocks,
+    required this.bindings,
+  });
+  factory CatalogRevision.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogRevision"))
+      throw const FormatException('Invalid CatalogRevision');
+    final data = _record(value);
+    return CatalogRevision(
+      id: data["id"] as String,
+      version: data["version"] as int,
+      sequence: data["sequence"] as int,
+      status: data["status"] as String,
+      texts: (data["texts"] as List<Object?>)
+          .map((item) => CatalogText.fromJson(item))
+          .toList(growable: false),
+      categories: (data["categories"] as List<Object?>)
+          .map((item) => CatalogCategory.fromJson(item))
+          .toList(growable: false),
+      entities: (data["entities"] as List<Object?>)
+          .map((item) => CatalogEntity.fromJson(item))
+          .toList(growable: false),
+      scenarios: (data["scenarios"] as List<Object?>)
+          .map((item) => CatalogScenario.fromJson(item))
+          .toList(growable: false),
+      blocks: (data["blocks"] as List<Object?>)
+          .map((item) => CatalogBlock.fromJson(item))
+          .toList(growable: false),
+      bindings: (data["bindings"] as List<Object?>)
+          .map((item) => CatalogBinding.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final String id;
+  final int version;
+  final int sequence;
+  final String status;
+  final List<CatalogText> texts;
+  final List<CatalogCategory> categories;
+  final List<CatalogEntity> entities;
+  final List<CatalogScenario> scenarios;
+  final List<CatalogBlock> blocks;
+  final List<CatalogBinding> bindings;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "version": version,
+    "sequence": sequence,
+    "status": status,
+    "texts": texts.map((item) => item.toJson()).toList(growable: false),
+    "categories": categories
+        .map((item) => item.toJson())
+        .toList(growable: false),
+    "entities": entities.map((item) => item.toJson()).toList(growable: false),
+    "scenarios": scenarios.map((item) => item.toJson()).toList(growable: false),
+    "blocks": blocks.map((item) => item.toJson()).toList(growable: false),
+    "bindings": bindings.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class CatalogProjection {
+  const CatalogProjection({
+    required this.key,
+    required this.id,
+    required this.version,
+    required this.sequence,
+    required this.texts,
+    required this.categories,
+    required this.entities,
+    required this.scenarios,
+    required this.blocks,
+    required this.bindings,
+  });
+  factory CatalogProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "CatalogProjection"))
+      throw const FormatException('Invalid CatalogProjection');
+    final data = _record(value);
+    return CatalogProjection(
+      key: data["key"] as String,
+      id: data["id"] as String,
+      version: data["version"] as int,
+      sequence: data["sequence"] as int,
+      texts: (data["texts"] as List<Object?>)
+          .map((item) => PublishedText.fromJson(item))
+          .toList(growable: false),
+      categories: (data["categories"] as List<Object?>)
+          .map((item) => CatalogCategory.fromJson(item))
+          .toList(growable: false),
+      entities: (data["entities"] as List<Object?>)
+          .map((item) => CatalogEntity.fromJson(item))
+          .toList(growable: false),
+      scenarios: (data["scenarios"] as List<Object?>)
+          .map((item) => CatalogScenario.fromJson(item))
+          .toList(growable: false),
+      blocks: (data["blocks"] as List<Object?>)
+          .map((item) => CatalogBlock.fromJson(item))
+          .toList(growable: false),
+      bindings: (data["bindings"] as List<Object?>)
+          .map((item) => CatalogBinding.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final String key;
+  final String id;
+  final int version;
+  final int sequence;
+  final List<PublishedText> texts;
+  final List<CatalogCategory> categories;
+  final List<CatalogEntity> entities;
+  final List<CatalogScenario> scenarios;
+  final List<CatalogBlock> blocks;
+  final List<CatalogBinding> bindings;
+  Map<String, Object?> toJson() => {
+    "key": key,
+    "id": id,
+    "version": version,
+    "sequence": sequence,
+    "texts": texts.map((item) => item.toJson()).toList(growable: false),
+    "categories": categories
+        .map((item) => item.toJson())
+        .toList(growable: false),
+    "entities": entities.map((item) => item.toJson()).toList(growable: false),
+    "scenarios": scenarios.map((item) => item.toJson()).toList(growable: false),
+    "blocks": blocks.map((item) => item.toJson()).toList(growable: false),
+    "bindings": bindings.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class JobService {
+  const JobService({
+    required this.categoryId,
+    required this.entityId,
+    required this.scenarioId,
+    required this.category,
+    required this.service,
+    required this.scenario,
+  });
+  factory JobService.fromJson(Object? value) {
+    if (!_modelValid(value, "JobService"))
+      throw const FormatException('Invalid JobService');
+    final data = _record(value);
+    return JobService(
+      categoryId: data["categoryId"] as String,
+      entityId: data["entityId"] as String,
+      scenarioId: data["scenarioId"] as String,
+      category: LocalizedStrings.fromJson(data["category"]),
+      service: LocalizedStrings.fromJson(data["service"]),
+      scenario: LocalizedStrings.fromJson(data["scenario"]),
+    );
+  }
+  final String categoryId;
+  final String entityId;
+  final String scenarioId;
+  final LocalizedStrings category;
+  final LocalizedStrings service;
+  final LocalizedStrings scenario;
+  Map<String, Object?> toJson() => {
+    "categoryId": categoryId,
+    "entityId": entityId,
+    "scenarioId": scenarioId,
+    "category": category.toJson(),
+    "service": service.toJson(),
+    "scenario": scenario.toJson(),
+  };
+}
+
+final class JobCard {
+  const JobCard({
+    required this.id,
+    required this.publishedAt,
+    required this.catalogKey,
+    required this.cep,
+    required this.publicAddress,
+    required this.services,
+  });
+  factory JobCard.fromJson(Object? value) {
+    if (!_modelValid(value, "JobCard"))
+      throw const FormatException('Invalid JobCard');
+    final data = _record(value);
+    return JobCard(
+      id: data["id"] as String,
+      publishedAt: data["publishedAt"] as int,
+      catalogKey: data["catalogKey"] as String,
+      cep: DecimalMoney(data["cep"] as String),
+      publicAddress: data["publicAddress"] as String,
+      services: (data["services"] as List<Object?>)
+          .map((item) => JobService.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final String id;
+  final int publishedAt;
+  final String catalogKey;
+  final DecimalMoney cep;
+  final String publicAddress;
+  final List<JobService> services;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "publishedAt": publishedAt,
+    "catalogKey": catalogKey,
+    "cep": cep.value,
+    "publicAddress": publicAddress,
+    "services": services.map((item) => item.toJson()).toList(growable: false),
+  };
 }
 
 final class PublicJobView {

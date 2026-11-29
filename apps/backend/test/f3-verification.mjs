@@ -49,9 +49,9 @@ try {
   const contracts=path.join(snapshot,'packages/contracts'),mobile=path.join(snapshot,'apps/mobile');
   const flutterRuntime=await run('flutter-runtime',flutter,['--version','--machine'],mobile,env);
   const flutterVersion=JSON.parse(flutterRuntime.stdout);
-  if(flutterVersion.flutterVersion!=='3.47.2'||flutterVersion.dartSdkVersion!=='3.13.2')throw new Error('Flutter 3.47.2 / Dart 3.13.2 required by accepted F1');
+   if(flutterVersion.flutterVersion!=='3.50.0'||flutterVersion.dartSdkVersion!=='3.14.0')throw new Error('Flutter 3.50.0 / Dart 3.14.0 required by current toolchain');
   const dartRuntime=await run('dart-runtime',dart,['--version'],contracts,env);
-  if(!`${dartRuntime.stdout}${dartRuntime.stderr}`.includes('Dart SDK version: 3.13.2'))throw new Error('Dart 3.13.2 required by accepted F1');
+   if(!`${dartRuntime.stdout}${dartRuntime.stderr}`.includes('Dart SDK version: 3.14.0'))throw new Error('Dart 3.14.0 required by current toolchain');
   for(const [name,args] of [['dart-restore',['pub','get','--enforce-lockfile']],['dart-format',['format','--output=none','--set-exit-if-changed','lib','test']],['dart-analyze',['analyze','--fatal-infos']],['dart-tests',['test']]])await run(name,dart,args,contracts,env);
   for(const [name,args] of [['mobile-restore',['pub','get','--enforce-lockfile']],['mobile-format',['format','--output=none','--set-exit-if-changed','lib','test']],['mobile-analyze',['analyze','--fatal-infos']],['mobile-tests',['test']]])await run(name,name==='mobile-format'?dart:flutter,args,mobile,env);
   if(phase==='self-acceptance') {

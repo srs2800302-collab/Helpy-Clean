@@ -10,6 +10,7 @@ Future<void> main() async {
     HelpyApp(
       catalog: dependencies.catalog,
       languageCubit: dependencies.languageCubit,
+      catalogCubit: dependencies.catalogCubit,
     ),
   );
 }

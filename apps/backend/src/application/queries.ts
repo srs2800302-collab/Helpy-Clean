@@ -1,12 +1,15 @@
 import { authorize, checked, own, requireThat } from '../domain/core.js';
 import type { Clock, Principal, Result } from '../domain/core.js';
 import { accountById, accountList, requireActive, privateContacts } from '../domain/accounts.js';
-import { information, publishedText } from '../domain/catalog.js';
+import { information, publishedText, resolveRoute } from '../domain/catalog.js';
+import type { CatalogRevision } from '../domain/catalog.js';
+import type { CatalogProjection, JobCard, LocalizedStrings } from '@helpy/contracts';
+import { catalogDisplayProjection } from '@helpy/contracts';
 import type { RouteTarget, ScopeItem } from '../domain/catalog.js';
 import { paymentView, repaymentView, transferView } from '../domain/finance.js';
 import { debtView } from './invariants.js';
 import type { TransferView } from '../domain/finance.js';
-import { address, feed } from '../domain/marketplace.js';
+import { acceptingOffers, address, cycle, feed } from '../domain/marketplace.js';
 import type { Job } from '../domain/marketplace.js';
 import { history, participant } from '../domain/messaging.js';
 import type { ChatMessage } from '../domain/messaging.js';
@@ -17,7 +20,8 @@ import * as Integrity from './invariants.js';
 import * as Validate from './validation.js';
 import { sameFact, snapshotFact } from '../domain/provenance.js';
 
-export type Query = { type: 'feed' } | { type: 'job'; jobId: string } | { type: 'payment'; jobId: string } |
+export type Query = { type: 'public_catalog' } | { type: 'public_jobs' } | { type: 'admin_catalog' } |
+  { type: 'feed' } | { type: 'job'; jobId: string } | { type: 'payment'; jobId: string } |
   { type: 'debt'; masterId: string } | { type: 'cash_availability'; masterId: string } |
   { type: 'information'; catalogKey: string; targets: readonly RouteTarget[]; locale: string; jobId?: string } |
   { type: 'published_text'; catalogKey: string; textId: string; locale: string; corrected?: boolean; jobId?: string } |
@@ -30,6 +34,9 @@ export interface JobView {
   readonly completedAt: number | null; readonly acceptedAt: number | null;
 }
 export type QueryValue = { type: 'feed'; jobs: ReturnType<typeof feed> } | { type: 'job'; job: JobView } |
+  { type: 'public_catalog'; catalog: CatalogProjection | null } |
+  { type: 'public_jobs'; jobs: readonly (Omit<JobCard, 'cep'> & { readonly cep: bigint })[] } |
+  { type: 'admin_catalog'; current: CatalogRevision | null; drafts: readonly CatalogRevision[] } |
   { type: 'payment'; view: ReturnType<typeof paymentView> } | { type: 'debt'; view: ReturnType<typeof debtView> } |
   { type: 'cash_availability'; mode: 'cash_and_noncash' | 'noncash_only' } |
   { type: 'information'; blocks: ReturnType<typeof information> } | { type: 'published_text'; text: string } |
@@ -48,8 +55,45 @@ function view(job: Job, actor: Principal): JobView {
     chatId: ownClient || actor.userId === job.selectedMasterId ? job.chatId : own(job.offers, actor.userId)?.chatId ?? null,
     completedAt: job.completedAt, acceptedAt: job.acceptedAt };
 }
+function currentOrAbsent(state: CoreState): CatalogRevision | null {
+  if (state.current === null) {
+    requireThat(Object.keys(state.published).length === 0, 'InvalidReference');
+    return null;
+  }
+  return Integrity.currentCatalog(state);
+}
+function editions(catalog: CatalogRevision, id: string): LocalizedStrings {
+  return { th: publishedText(catalog, id, 'th'), ru: publishedText(catalog, id, 'ru'), en: publishedText(catalog, id, 'en') };
+}
+function publicCatalog(catalog: CatalogRevision): CatalogProjection {
+  return catalogDisplayProjection(catalog, (id, locale) => publishedText(catalog, id, locale));
+}
 export async function query(repository: AtomicRepository, auth: AuthenticationPort, clock: Clock, session: string, input: Query): Promise<Result<QueryValue>> {
   clock = Validate.guardedClock(clock);
+  const shape = checked(() => Validate.query(input)); if (!shape.ok) return shape;
+  if (input.type === 'public_catalog' || input.type === 'public_jobs') {
+    const loaded = await Validate.readRepository(repository); if (!loaded.ok) return loaded;
+    return checked(() => {
+      const state = loaded.value;
+      if (input.type === 'public_catalog') {
+        const current = currentOrAbsent(state);
+        return { type: 'public_catalog', catalog: current ? publicCatalog(current) : null };
+      }
+      const now = clock.now();
+      const jobs = Object.values(state.jobs).filter(job => { Validate.job(job); return acceptingOffers(job, now); })
+        .map(job => Integrity.jobById(state, job.id)).sort((a, b) => cycle(b).publishedAt - cycle(a).publishedAt).map(job => {
+          const snapshot = job.snapshot; requireThat(snapshot, 'InvalidReference');
+          const catalog = Integrity.catalogByKey(state, snapshot.catalogKey, 'published');
+          return { id: job.id, publishedAt: cycle(job).publishedAt, catalogKey: snapshot.catalogKey, cep: snapshot.cep, publicAddress: snapshot.publicAddress,
+            services: snapshot.items.map(item => {
+              const { category, entity, scenario } = resolveRoute(catalog, item, false);
+              return { categoryId: category.id, entityId: entity.id, scenarioId: scenario.id,
+                category: editions(catalog, category.title), service: editions(catalog, entity.title), scenario: editions(catalog, scenario.title) };
+            }) };
+        });
+      return { type: 'public_jobs', jobs };
+    });
+  }
   const sessionShape = checked(() => { Validate.text('Unauthorized')(session); Validate.query(input); }); if (!sessionShape.ok) return sessionShape;
   input = snapshotFact(input);
   const authenticated = await Validate.callPort(() => auth.authenticate(session), Validate.principal, 'Unauthorized'); if (!authenticated.ok) return authenticated;
@@ -61,11 +105,23 @@ export async function query(repository: AtomicRepository, auth: AuthenticationPo
   const current = await Validate.callPort(() => auth.authenticate(session), Validate.principal, 'Unauthorized'); if (!current.ok) return current;
   const refreshed = await Validate.readRepository(repository); if (!refreshed.ok) return refreshed; const state = refreshed.value;
   const identity = checked(() => requireThat(current.value.userId === authenticated.value.userId && current.value.role === authenticated.value.role, 'Unauthorized'));
-  if (!identity.ok) return identity; const actor = current.value;
+  if (!identity.ok) return identity;
+  // A protected catalogue read must authorize against the session after the final repository await.
+  const finalSession = input.type === 'admin_catalog'
+    ? await Validate.callPort(() => auth.authenticate(session), Validate.principal, 'Unauthorized')
+    : current;
+  if (!finalSession.ok) return finalSession;
+  const actor = finalSession.value;
+  const finalIdentity = checked(() => requireThat(actor.userId === current.value.userId && actor.role === current.value.role, 'Unauthorized'));
+  if (!finalIdentity.ok) return finalIdentity;
   return checked(() => {
     Validate.query(input);
     requireThat(input && typeof input.type === 'string' && ['client', 'master', 'admin'].includes(actor.role), 'InvalidTransition');
     if (actor.role !== 'admin') { requireActive(own(state.users, actor.userId), actor, actor.role); accountById(state, actor.userId); }
+    if (input.type === 'admin_catalog') {
+      requireThat(actor.role === 'admin' && (actor.permissions.includes('catalog') || actor.permissions.includes('content_approval')), 'Unauthorized');
+      return { type: 'admin_catalog', current: currentOrAbsent(state), drafts: Object.keys(state.drafts).map(key => Integrity.catalogByKey(state, key, 'drafts')) };
+    }
     const policy = effectivePolicy(state.policies, clock.now(), state.events);
     const availableFeed = () => {
       for (const job of Object.values(state.jobs)) Validate.job(job);

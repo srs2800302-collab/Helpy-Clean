@@ -117,6 +117,7 @@ const commandFields: Record<Command['type'], Readonly<Record<string, Shape>>> = 
   inbox: { id, recipientId: id, original: s }, feedback: { id, original: s }, evaluate_retention: { factId: id },
 };
 const queryFields: Record<Query['type'], Readonly<Record<string, Shape>>> = {
+  public_catalog: {}, public_jobs: {}, admin_catalog: {},
   feed: {}, job: { jobId: id }, payment: { jobId: id }, debt: { masterId: id }, cash_availability: { masterId: id },
   information: { catalogKey: id, targets: list(object(target, 'InvalidReference'), 'InvalidReference'), locale: s, jobId: optional(id) },
   published_text: { catalogKey: id, textId: id, locale: s, corrected: optional(boolean()), jobId: optional(id) },
@@ -144,7 +145,10 @@ function variant(value: unknown, fields: Readonly<Record<string, Readonly<Record
   data(value); object(fields[value.type]!)(value);
 }
 export const command = (value: Command): void => variant(value, commandFields);
-export const query = (value: Query): void => variant(value, queryFields);
+export const query = (value: Query): void => {
+  variant(value, queryFields);
+  if (['public_catalog', 'public_jobs', 'admin_catalog'].includes(value.type)) requireThat(Object.keys(value).length === 1, 'InvalidTransition');
+};
 export const principal = object({ userId: id, role: s, permissions: strings('Unauthorized') }, 'Unauthorized');
 export const claim = object({ id, purpose: s, identity: object({ method: id, subject: id }, 'ContactUnverified'),
   email: nullable(text('ContactUnverified')), phone: nullable(text('ContactUnverified')), expiresAt: number('ContactUnverified'), ownerId: nullable(id) }, 'ContactUnverified');

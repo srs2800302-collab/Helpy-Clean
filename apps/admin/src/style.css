@@ -1,7 +1,7 @@
 :root { font-family: system-ui, sans-serif; color: #203e37; background: #f1f0e9; }
 * { box-sizing: border-box; }
 body { margin: 0; border-top: 8px solid #203e37; min-width: 280px; }
-main { max-width: 960px; margin: clamp(32px, 10vw, 140px) auto; padding: 0 24px; }
+main { position: relative; max-width: 960px; margin: 32px auto; padding: 0 24px; }
 .brand { font-size: 14px; letter-spacing: .12em; font-weight: 700; margin-bottom: 48px; }
 h1 { font-family: Georgia, serif; font-size: clamp(36px, 6vw, 72px); font-weight: 400; line-height: 1.15; max-width: 850px; overflow-wrap: anywhere; }
 .description { max-width: 560px; line-height: 1.7; margin: 24px 0 48px; }
@@ -9,3 +9,135 @@ label { display: block; margin-bottom: 12px; font-weight: 600; }
 select { font: inherit; background: transparent; color: inherit; padding: 12px 36px 12px 16px; border: 1px solid #203e37; border-radius: 4px; max-width: 100%; }
 select:focus-visible { outline: 3px solid #9a512e; outline-offset: 4px; }
 [role="status"] { max-width: 560px; color: #8a3622; line-height: 1.6; }
+.language-picker { position: absolute; top: 0; right: 24px; z-index: 2; background: #f1f0e9; padding: 8px; border: 1px solid #203e37; }
+.language-picker summary { cursor: pointer; list-style: none; text-align: right; }
+.language-picker:not([open]) { border-color: transparent; }
+.language-picker select { display: block; }
+button, input, textarea { font: inherit; max-width: 100%; }
+button { padding: 10px 16px; margin: 4px 8px 8px 0; background: #203e37; color: #fff; border: 1px solid #203e37; cursor: pointer; }
+button:disabled { opacity: .5; cursor: wait; }
+textarea { display: block; width: 100%; padding: 12px; border: 1px solid #7b8c85; background: #faf9f5; color: #203e37; }
+input:not([type="checkbox"]) { padding: 10px; width: min(100%, 480px); }
+fieldset { margin: 24px 0; padding: 16px; border: 1px solid #7b8c85; min-width: 0; }
+legend { overflow-wrap: anywhere; }
+label { margin-top: 16px; }
+.operation-status { position: sticky; top: 0; z-index: 3; background: #f1f0e9; padding: 12px; max-width: none; border-left: 3px solid #8a3622; }
+.operation-status:empty { display: none; }
+.catalog-editor { border-top: 1px solid #7b8c85; margin-top: 24px; }
+.catalog-editor fieldset { margin: 12px 0; padding: 12px; }
+.catalog-editor fieldset fieldset { border-width: 0 0 0 1px; }
+.catalog-editor input[type="checkbox"] { width: 24px; height: 24px; }
+.editor-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.editor-tabs [aria-pressed="true"] { background: #9a512e; }
+.advanced-configuration { margin: 20px 0; }
+.flutter-preview { position: fixed; inset: 8px 12px 8px auto; z-index: 5; width: min(430px, calc(100% - 24px)); overflow: auto; padding: 16px; background: #f1f0e9; box-shadow: 0 4px 40px #203e3766; }
+.flutter-preview iframe { display: block; border: 1px solid #7b8c85; max-width: 100%; background: #f1f0e9; }
+.flutter-preview[data-unsaved="true"]::before { content: attr(data-snapshot); display: block; border-left: 4px solid #9a512e; padding: 8px; }
+
+/* Dense workspace: readable labels, compact controls, expandable collections. */
+main { max-width: 1440px; margin: 16px auto; }
+.brand { margin-bottom: 12px; }
+h1 { font-family: inherit; font-size: clamp(24px, 3vw, 36px); margin: 12px 0; }
+.description { margin: 8px 0 16px; }
+button:disabled { cursor: not-allowed; }
+label { margin-top: 8px; }
+.catalog-editor fieldset { margin: 6px 0; padding: 8px; border-radius: 6px; }
+.catalog-editor textarea { min-height: 38px; height: 42px; }
+.catalog-editor > fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 8px; }
+.catalog-editor .collection-field { grid-column: 1 / -1; }
+.collection-item { border: 1px solid #b6c2bc; border-radius: 5px; padding: 8px; margin: 6px 0; }
+.collection-item summary { cursor: pointer; overflow-wrap: anywhere; }
+.technical-field { opacity: .75; font-size: .85rem; }
+.editor-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); gap: 24px; align-items: start; }
+.context-texts { min-width: 0; padding: 12px; border: 1px solid #b6c2bc; border-radius: 8px; }
+.context-texts textarea { min-height: 54px; font-weight: normal; }
+.context-texts select { width: 100%; }
+.object-list { display: flex; flex-wrap: wrap; gap: 4px; max-height: 180px; overflow: auto; margin: 8px 0; }
+.object-list button { background: #faf9f5; color: #203e37; border: 1px solid #b6c2bc; border-radius: 5px; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+.object-list [aria-pressed="true"] { color: #fff; background: #203e37; }
+@media (max-width: 760px) { .editor-layout { grid-template-columns: 1fr; } }
+.editor-context { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.editor-context button { background: transparent; color: #203e37; border-color: #b6c2bc; }
+.technical-details { font-size: .9rem; grid-column: 1 / -1; }
+.technical-details summary { cursor: pointer; color: #53665e; }
+.catalog-editor select { width: 100%; }
+main:has(.flutter-preview:not([hidden])) { padding-right: 450px; }
+@media (max-width: 1000px) {
+  .editor-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  main:has(.flutter-preview:not([hidden])) { padding-right: 24px; }
+}
+.form-section { border: 1px solid #b6c2bc; border-radius: 6px; margin: 8px 0; padding: 10px; }
+.form-section > summary { cursor: pointer; font-weight: 600; }
+.form-section > fieldset { border: none; padding-inline: 0; }
+@font-face { font-family: HelpySans; src: url('../../mobile/assets/fonts/NotoSans.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: HelpyThai; src: url('../../mobile/assets/fonts/NotoSansThai.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+:root { font-family: HelpySans, HelpyThai, sans-serif; }
+:lang(th) { font-family: HelpyThai, HelpySans, sans-serif; }
+button, input, textarea, select { font-family: inherit; }
+.operation-status { position: static; }
+.draft-toolbar { position: sticky; top: 0; z-index: 2; background: #f1f0e9; border-bottom: 1px solid #b6c2bc; padding: 8px 0; }
+.draft-toolbar h2 { font-size: 1rem; margin: 0 0 6px; overflow-wrap: anywhere; }
+.flutter-preview[data-unsaved="true"]::before { content: none; }
+.text-reference { background: #faf9f5; color: #203e37; border-color: #b6c2bc; border-radius: 5px; text-align: left; width: 100%; overflow-wrap: anywhere; }
+.object-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); align-items: start; }
+.object-list button { margin: 0; width: 100%; }
+.catalog-editor .collection-item > summary { min-height: 28px; padding-block: 4px; }
+
+/* Keep the shell and editor in the same usable workspace as the preview. */
+main:has(.flutter-preview:not([hidden])) .language-picker { right: 450px; }
+.language-picker { border: 0; background: transparent; padding: 0; }
+.language-picker select { position: absolute; right: 0; top: 34px; padding: 0; min-width: 140px; background: #faf9f5; border: 0; box-shadow: 0 4px 12px #203e3733; }
+.language-picker option { padding: 10px 14px; }
+.object-list { align-items: stretch; }
+.object-list button { overflow-wrap: break-word; }
+.object-list:not(.long-list) { grid-template-columns: repeat(auto-fit,minmax(min(200px,100%),1fr)); }
+.object-list.long-list { display: flex; flex-direction: column; max-height: 240px; }
+.object-list.long-list button { flex: 0 0 auto; }
+.object-list [hidden] { display: none; }
+.catalog-editor fieldset fieldset { border: 0; padding: 4px; margin: 4px 0; }
+.collection-item > fieldset { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(180px,100%),1fr)); gap: 8px; }
+.context-texts { position: sticky; top: 110px; max-height: calc(100vh - 126px); overflow: auto; }
+.translation-disclosure > summary { cursor: pointer; font-weight: 600; }
+.flutter-preview:not([hidden]) { display: flex; flex-direction: column; gap: 8px; padding: 8px; overflow: hidden; }
+.preview-viewport { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; align-items: flex-start; }
+.preview-viewport iframe { margin-inline: auto; }
+.flutter-preview iframe { flex: 0 0 auto; max-width: none; }
+.preview-controls { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: nowrap; }
+.preview-controls button { margin: 0; min-width: 0; padding-inline: 8px; }
+.preview-controls select { width: auto; min-width: 0; padding: 10px 20px 10px 8px; }
+.numeric-error, [data-draft-validation] { color: #8a3622; margin: 4px 0; }
+input[aria-invalid="true"] { border: 2px solid #8a3622; }
+input[type="search"]::placeholder { color: #53665e; opacity: .75; }
+@media (max-width: 1000px) {
+  .context-texts { position: static; max-height: none; }
+}
+@media (max-width: 760px) {
+  main:has(.flutter-preview:not([hidden])) .language-picker { right: 24px; }
+}
+
+@media (min-width: 1150px) {
+  .editor-tabs { position: sticky; top: 95px; background: #f1f0e9; z-index: 1; padding-block: 4px; }
+}
+.language-picker { z-index: 4; }
+
+/* Compact administrative controls, separate from the mobile preview. */
+.workspace-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 52px; }
+.workspace-header button { margin: 0; }
+.workspace-header .operation-status { margin: 0; padding: 4px 10px; border: 0; }
+.operation-status[data-state="success"] { color: #17613e; border-color: #17613e; }
+.operation-status[data-state="error"] { color: #8a3622; }
+.operation-status[data-state="neutral"] { color: inherit; border-color: transparent; }
+.draft-toolbar .preview-controls { display: inline-flex; vertical-align: middle; }
+.draft-toolbar .preview-controls[hidden], .translation-assistant button[hidden] { display: none; }
+.translation-assistant { margin-block: 8px; }
+dialog { border: 1px solid #203e37; background: #f1f0e9; color: #203e37; max-width: min(90vw, 480px); padding: 20px; }
+dialog::backdrop { background: #0006; }
+
+@media (max-width: 760px) {
+  main:has(.flutter-preview:not([hidden])) .draft-toolbar { z-index: 6; }
+  main:has(.flutter-preview:not([hidden])) .flutter-preview { inset: 156px 12px 8px; width: auto; }
+}
+
+.preview-draft-warning { position: absolute; inset: 8px 8px auto; margin: 0; }

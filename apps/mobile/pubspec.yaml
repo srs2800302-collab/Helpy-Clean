@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.13.2
+  sdk: ^3.14.0
 
 dependencies:
   flutter:
@@ -17,6 +17,7 @@ dependencies:
   shared_preferences: ^2.5.3
   helpy_contracts:
     path: ../../packages/contracts
+  material_ui: ^1.11.1
 
 dev_dependencies:
   flutter_test:
@@ -27,3 +28,12 @@ flutter:
   uses-material-design: true
   assets:
     - packages/helpy_contracts/src/catalog.json
+    - assets/fonts/NotoSans-OFL.txt
+    - assets/fonts/NotoSansThai-OFL.txt
+  fonts:
+    - family: HelpySans
+      fonts:
+        - asset: assets/fonts/NotoSans.ttf
+    - family: HelpyThai
+      fonts:
+        - asset: assets/fonts/NotoSansThai.ttf

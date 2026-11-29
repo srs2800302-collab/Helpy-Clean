@@ -4,11 +4,17 @@ import {D1AtomicRepository} from '../dist/infrastructure/d1/d1-atomic-repository
 import {sameFact} from '../dist/domain/provenance.js';import {handleHttp} from '../dist/transport/http-handler.js';
 import {commandFields,queryFields,methodRoutes,encodeWire} from '@helpy/contracts';
 import {accountCandidateId,createAccountAccess} from '../dist/infrastructure/cloudflare/account-access.js';
+import {harness} from './f2-harness.mjs';import {query} from '../dist/application/queries.js';
 const ok=value=>({ok:true,value});
-const post=(path,body,session)=>({method:'POST',path,headers:{authorization:`Bearer ${session}`,'content-type':'application/json'},body:new TextEncoder().encode(JSON.stringify(encodeWire(body)))});
+const post=(path,body,session)=>({method:'POST',path,headers:{...(session?{authorization:`Bearer ${session}`}:{ }),'content-type':'application/json'},body:new TextEncoder().encode(JSON.stringify(encodeWire(body)))});
 for(const [kind,names] of [['command',Object.keys(commandFields)],['query',Object.keys(queryFields)],['method',Object.keys(methodRoutes)]])for(const name of names)
 test(`F3 E2E operation ${kind}/${name}: shared wire -> Application -> Domain -> D1 -> replay`,async()=>{
- const f=await prepare(kind,name),db=new LocalDatabase(),repo=new D1AtomicRepository(db);
+  let f;
+  if(kind==='query'&&['public_catalog','public_jobs','admin_catalog'].includes(name)) {
+    const h=harness();await h.published();const input={type:name},session=name==='admin_catalog'?'admin':'';
+    f={h,input,session,exports:[],invoke:()=>query(h.repository,h.ports.auth,h.clock,session,input)};
+  } else f=await prepare(kind,name);
+  const db=new LocalDatabase(),repo=new D1AtomicRepository(db);
  assert.equal((await repo.transact('fixture-seed','fixture','seed','return',s=>{Object.assign(s,f.h.repository.state);return ok(null);})).ok,true);
  const ports={...f.h.ports,repository:repo},core=new DomainCore(ports),app={ports,core,photos:{},accountAccess:createAccountAccess(ports)};
  let path,body;
@@ -38,6 +44,7 @@ test(`F3 E2E operation ${kind}/${name}: shared wire -> Application -> Domain -> 
    for(const privateValue of ['PRIVATE EXACT ADDRESS','Exact private address','@test.invalid'])assert.ok(!text.includes(privateValue),'Addresses and contacts are never translation input');
  }
  if(kind!=='method'||!['login','recover'].includes(name)){
-   const unauthorized=post(path,body,f.session);delete unauthorized.headers.authorization;assert.equal((await handleHttp(unauthorized,app)).status,401);
+    const unauthorized=post(path,body,f.session);delete unauthorized.headers.authorization;
+    assert.equal((await handleHttp(unauthorized,app)).status,kind==='query'&&['public_catalog','public_jobs'].includes(name)?200:401);
  }
 });

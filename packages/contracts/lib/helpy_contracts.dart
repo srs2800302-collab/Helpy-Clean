@@ -1,4 +1,6 @@
 export 'src/f3_api.g.dart';
+export 'src/ui_keys.g.dart';
+import 'src/ui_keys.g.dart';
 
 enum Language { th, ru, en }
 
@@ -40,6 +42,18 @@ final class FoundationCatalog {
           }
           _messages[(language, key)] = text;
         }
+        final ui = (value as Map<String, dynamic>)['ui'];
+        if (ui is! Map<String, dynamic> ||
+            ui[language.name] is! Map<String, dynamic>) {
+          throw const FormatException('Missing UI catalogue');
+        }
+        final localized = ui[language.name] as Map<String, dynamic>;
+        for (final key in UiKey.values) {
+          final text = localized[key.name];
+          if (text is! String || text.trim().isEmpty)
+            throw const FormatException('Missing UI text');
+          _ui[(language, key)] = text;
+        }
       }
     } else {
       throw const FormatException('Invalid language catalog');
@@ -48,6 +62,8 @@ final class FoundationCatalog {
 
   final _names = <Language, String>{};
   final _messages = <(Language, TextKey), String>{};
+  final _ui = <(Language, UiKey), String>{};
+  String ui(Language language, UiKey key) => _ui[(language, key)]!;
 
   String languageName(Language language) => _names[language]!;
   String text(Language language, TextKey key) => _messages[(language, key)]!;

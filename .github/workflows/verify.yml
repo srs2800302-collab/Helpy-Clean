@@ -28,6 +28,8 @@ jobs:
       - name: Prepare accepted F2 runtime evidence directory
         run: mkdir -p docs/f2/evidence
       - run: npm run verify
+      - name: Verify Admin in local headless Chrome
+        run: node tests/f4-browser.mjs
       - run: npm run worker:types:check --workspace @helpy/backend
       - run: npm run worker:typecheck --workspace @helpy/backend
       - run: npm run worker:build --workspace @helpy/backend
@@ -38,21 +40,32 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Build the Node fixture for Mobile HTTP integration tests
+        run: npm run build --workspace @helpy/contracts && npm run build --workspace @helpy/backend
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.2'
+          flutter-version: '3.50.0'
           channel: stable
           cache: true
+      - name: Verify Flutter and Dart toolchain
+        run: |
+          flutter --version --machine | python3 -c 'import json,sys; v=json.load(sys.stdin); assert v["flutterVersion"] == "3.50.0" and v["dartSdkVersion"] == "3.14.0"'
       - name: Restore shared Dart contracts
         working-directory: packages/contracts
         run: dart pub get --enforce-lockfile
       - name: Check shared Dart contracts
         working-directory: packages/contracts
         run: |
+          node ../../tests/f4-generated.mjs
           dart format --output=none --set-exit-if-changed lib test
           dart analyze --fatal-infos
           dart test
@@ -65,11 +78,24 @@ jobs:
           dart format --output=none --set-exit-if-changed lib test
           flutter analyze --fatal-infos
           flutter test
+      - name: Check shared Flutter behavior in Chrome
+        run: node tests/f4-shared-ui.mjs
+      - name: Build the isolated Flutter Web preview and Admin
+        run: |
+          node apps/admin/scripts/build-preview.mjs
+          npm run build --workspace @helpy/admin
+      - name: Check real Admin, Flutter preview and Mobile publication
+        run: node tests/f4-browser.mjs --preview --mobile
       - name: Build Android from clean checkout
         working-directory: apps/mobile
-        run: flutter build apk --debug
+        run: |
+          flutter build apk --debug --flavor production
+          flutter build apk --release --flavor production
+          flutter build apk --release --flavor localTest --dart-define=HELPY_LOCAL_TEST=true --dart-define=HELPY_API_URL=http://127.0.0.1:3000
       - uses: actions/upload-artifact@v4
         with:
-          name: helpy-mobile-debug
-          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          name: helpy-f4-builds
+          path: |
+            apps/mobile/build/app/outputs/flutter-apk/*.apk
+            apps/admin/dist/
           if-no-files-found: error

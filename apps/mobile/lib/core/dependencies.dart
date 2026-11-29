@@ -1,30 +1,24 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart';
-import 'package:get_it/get_it.dart';
 import 'package:helpy_contracts/helpy_contracts.dart';
 
 import 'localization/language_cubit.dart';
-import 'localization/language_preference.dart';
 import 'localization/shared_preferences_language.dart';
+import 'shared_dependencies.dart';
+import '../features/catalog/data/catalog_api.dart';
+import '../features/catalog/presentation/catalog_cubit.dart';
 
-const catalogAsset = 'packages/helpy_contracts/src/catalog.json';
+export 'shared_dependencies.dart' show catalogAsset;
 
-Future<({FoundationCatalog catalog, LanguageCubit languageCubit})>
-configureDependencies() async {
-  final container = GetIt.asNewInstance();
-  final catalog = FoundationCatalog.fromJson(
-    jsonDecode(await rootBundle.loadString(catalogAsset)),
-  );
-  container.registerSingleton<FoundationCatalog>(catalog);
-  container.registerSingleton<LanguagePreference>(
-    await SharedPreferencesLanguage.open(),
-  );
-  container.registerFactory<LanguageCubit>(
-    () => LanguageCubit(container<LanguagePreference>()),
-  );
-  return (
-    catalog: container<FoundationCatalog>(),
-    languageCubit: container<LanguageCubit>(),
-  );
-}
+Future<
+  ({
+    FoundationCatalog catalog,
+    LanguageCubit languageCubit,
+    CatalogCubit catalogCubit,
+  })
+>
+configureDependencies() async => configureSharedDependencies(
+  CatalogApi(
+    baseUrl: const String.fromEnvironment('HELPY_API_URL'),
+    localTest: const bool.fromEnvironment('HELPY_LOCAL_TEST'),
+  ),
+  await SharedPreferencesLanguage.open(),
+);
