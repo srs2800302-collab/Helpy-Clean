@@ -15,8 +15,8 @@ test('F3 codec rejects malformed/version/unknown tags and preserves bigint/NULL/
   assert.ok(sameFact(unpack(pack(value)),value));
   for(const input of ['{}','{"version":2,"value":["null"]}','{"version":1,"value":["unknown"]}','{"version":1,"value":["bigint","01"]}'])assert.throws(()=>unpack(input));
 });
-test('F3 projection round trips complete cash/card workflows and 68-category fixture through 31 tables',async()=>{
-  assert.equal(stateTables.length,31);
+test('F3/F5 projection round trips complete cash/card workflows and 68-category fixture with 31 baseline and four additive tables',async()=>{
+  assert.equal(stateTables.length,35);assert.deepEqual(stateTables.slice(31),['support_attachment_sets','support_requests','saved_translations','chat_content_purges']);
   for(const method of ['cash','card']) {
     const h=harness();await h.completed(method);await h.ok('client:client',{type:'review',jobId:'job',id:'review',stars:5,marks:[],comment:'Test'});
     await h.ok('admin',{type:'threshold',masterId:'master2',amount:0n});
@@ -51,6 +51,18 @@ test('F3 global revision serializes concurrent callers with no lost updates and 
   assert.equal(db.sqlite.prepare('SELECT revision FROM repository_meta').get().revision,17);
   assert.equal(db.sqlite.prepare('SELECT commit_token FROM repository_meta').get().commit_token,null);
   db.fail=true;assert.equal((await repo.transact('out','a','s','return',()=>ok())).error.code,'RepositoryUnavailable');
+});
+test('F5 rejecting execution claims have one winner even through CAS recovery; a lost acknowledgement cannot grant external execution',async()=>{
+  const {db,repo}=await seeded(harness().repository.state);
+  try{
+    const results=await Promise.all(Array.from({length:12},()=>new D1AtomicRepository(db).transact('single-claim','actor','sig','reject',()=>ok(true))));
+    assert.equal(results.filter(value=>value.ok).length,1);assert.ok(results.filter(value=>!value.ok).every(value=>value.error.code==='Conflict'));
+    db.loseAck=true;
+    assert.equal((await repo.transact('unknown-claim','actor','sig','reject',()=>ok(true))).error.code,'Conflict');
+    assert.equal((await new D1AtomicRepository(db).transact('unknown-claim','actor','sig','reject',()=>ok(true))).error.code,'Conflict');
+    assert.equal((await repo.replay('unknown-claim','actor','sig',()=>ok())).value,true);
+    assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM operation_receipts WHERE operation_id='unknown-claim'").get().n,1);
+  }finally{db.close();}
 });
 test('F3 claimDelivery has exactly one concurrent winner, increments revision once and never resends unknown',async()=>{
   const h=harness();await h.published();await h.offer();const event=h.repository.state.events.find(e=>e.type==='initial_offer_sent');

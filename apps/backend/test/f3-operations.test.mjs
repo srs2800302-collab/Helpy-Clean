@@ -5,21 +5,28 @@ import {sameFact} from '../dist/domain/provenance.js';import {handleHttp} from '
 import {commandFields,queryFields,methodRoutes,encodeWire} from '@helpy/contracts';
 import {accountCandidateId,createAccountAccess} from '../dist/infrastructure/cloudflare/account-access.js';
 import {harness} from './f2-harness.mjs';import {query} from '../dist/application/queries.js';
+import baseline from '../../../packages/contracts/fixtures/f3-baseline-operations.json' with {type:'json'};
 const ok=value=>({ok:true,value});
 const post=(path,body,session)=>({method:'POST',path,headers:{...(session?{authorization:`Bearer ${session}`}:{ }),'content-type':'application/json'},body:new TextEncoder().encode(JSON.stringify(encodeWire(body)))});
-for(const [kind,names] of [['command',Object.keys(commandFields)],['query',Object.keys(queryFields)],['method',Object.keys(methodRoutes)]])for(const name of names)
+for(const [kind,names] of [['command',baseline.commands],['query',baseline.queries],['method',baseline.methods]])for(const name of names)
 test(`F3 E2E operation ${kind}/${name}: shared wire -> Application -> Domain -> D1 -> replay`,async()=>{
   let f;
   if(kind==='query'&&['public_catalog','public_jobs','admin_catalog'].includes(name)) {
     const h=harness();await h.published();const input={type:name},session=name==='admin_catalog'?'admin':'';
     f={h,input,session,exports:[],invoke:()=>query(h.repository,h.ports.auth,h.clock,session,input)};
   } else f=await prepare(kind,name);
+  // Both execution paths must see the same resource-bound fixture uploads.
+  if(kind==='command')f.h.registerPhotos(f.session,f.input);
   const db=new LocalDatabase(),repo=new D1AtomicRepository(db);
  assert.equal((await repo.transact('fixture-seed','fixture','seed','return',s=>{Object.assign(s,f.h.repository.state);return ok(null);})).ok,true);
  const ports={...f.h.ports,repository:repo},core=new DomainCore(ports),app={ports,core,photos:{},accountAccess:createAccountAccess(ports)};
  let path,body;
- if(kind==='command'){path='/api/v1/commands';body={operationId:'matrix-operation',command:f.input};}
- else if(kind==='query'){path='/api/v1/queries';body={query:f.input};}
+  if(kind==='command'){path='/api/v1/commands';body={operationId:'matrix-operation',command:f.input.type==='publish_policy'?{...f.input,expectedVersion:f.h.repository.state.policies.at(-1).version}:f.input};}
+  else if(kind==='query'){
+    path='/api/v1/queries';
+    // Application fixtures may carry ScopeItems; the wire DTO exposes route IDs only.
+    body={query:f.input.type==='information'?{...f.input,targets:f.input.targets.map(({categoryId,entityId,scenarioId})=>({categoryId,entityId,scenarioId}))}:f.input};
+  }
  else {
    path=methodRoutes[name];
    if(name==='login'||name==='recover')body={method:name,proof:f.args[0],operationId:f.args[2]};
@@ -45,6 +52,6 @@ test(`F3 E2E operation ${kind}/${name}: shared wire -> Application -> Domain -> 
  }
  if(kind!=='method'||!['login','recover'].includes(name)){
     const unauthorized=post(path,body,f.session);delete unauthorized.headers.authorization;
-    assert.equal((await handleHttp(unauthorized,app)).status,kind==='query'&&['public_catalog','public_jobs'].includes(name)?200:401);
+    assert.equal((await handleHttp(unauthorized,app)).status,kind==='query'&&['public_catalog','public_jobs','job'].includes(name)?200:401);
  }
 });

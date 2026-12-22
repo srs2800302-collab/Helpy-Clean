@@ -35,6 +35,18 @@ final class FoundationCatalog {
           throw const FormatException('Incomplete language catalog');
         }
         _names[language] = name;
+        final codes = (value as Map<String, dynamic>)['codes'];
+        if (codes is Map<String, dynamic>) {
+          for (final entry in codes.entries) {
+            final translations = entry.value;
+            if (translations is! Map<String, dynamic> ||
+                translations[language.name] is! String ||
+                (translations[language.name] as String).trim().isEmpty)
+              throw const FormatException('Missing code translation');
+            _codes[(language, entry.key)] =
+                translations[language.name] as String;
+          }
+        }
         for (final key in TextKey.values) {
           final text = entries[key.name];
           if (text is! String || text.trim().isEmpty) {
@@ -42,7 +54,7 @@ final class FoundationCatalog {
           }
           _messages[(language, key)] = text;
         }
-        final ui = (value as Map<String, dynamic>)['ui'];
+        final ui = value['ui'];
         if (ui is! Map<String, dynamic> ||
             ui[language.name] is! Map<String, dynamic>) {
           throw const FormatException('Missing UI catalogue');
@@ -63,6 +75,25 @@ final class FoundationCatalog {
   final _names = <Language, String>{};
   final _messages = <(Language, TextKey), String>{};
   final _ui = <(Language, UiKey), String>{};
+  final _codes = <(Language, String), String>{};
+  String code(Language language, String value) {
+    final identifier = value
+            .replaceAll(RegExp('[^a-zA-Z0-9]'), '_')
+            .toLowerCase(),
+        raw = value.replaceFirst(RegExp('^operation:'), '');
+    final found =
+        _codes[(language, identifier)] ??
+        _codes[(
+          language,
+          raw.replaceAll(RegExp('[^a-zA-Z0-9]'), '_').toLowerCase(),
+        )];
+    if (found != null) return found;
+    final key = UiKey.values
+        .where((key) => key.name == 'event_$raw')
+        .firstOrNull;
+    return ui(language, key ?? UiKey.systemEvent);
+  }
+
   String ui(Language language, UiKey key) => _ui[(language, key)]!;
 
   String languageName(Language language) => _names[language]!;

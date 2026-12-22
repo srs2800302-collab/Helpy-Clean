@@ -1,0 +1,40 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "helpy-backend",
+  "main": "src/infrastructure/cloudflare/worker.ts",
+  "compatibility_date": "2026-11-19",
+  "compatibility_flags": [
+    "nodejs_als"
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "helpy-service",
+      "database_id": "db990978-628c-4b78-b72a-44c39283cdbb"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PHOTO_BUCKET",
+      "bucket_name": "helpy-photos"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  },
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  },
+  "vars": {
+    "TYPHOON_BASE_URL": "https://api.opentyphoon.ai/v1",
+    "TYPHOON_MODEL": "typhoon-v2.5-30b-a3b-instruct",
+    "BACKGROUND_MAX_TASKS": "32"
+  },
+  "secrets": {
+    "required": [
+      "TYPHOON_API_KEY"
+    ]
+  }
+}

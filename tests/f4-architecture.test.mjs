@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { assertAcceptedSources } from './accepted-source.mjs';
 
-test('F4 keeps the accepted server kernel and 35-table migration unchanged; test identity is not a production dependency', async () => {
-  assert.equal(execFileSync('git', ['diff', '6068586b172b86988b43fa1193e7abe8a4f0a2c6', '--', 'apps/backend/src/domain', 'apps/backend/src/application/domain-core.ts', 'apps/backend/src/application/invariants.ts', 'apps/backend/src/application/authorization.ts', 'apps/backend/src/application/ports.ts', 'apps/backend/migrations'], { encoding: 'utf8' }), '');
+test('F4 keeps accepted source outside the explicit F5 scope and the base migration unchanged; test identity is not a production dependency', async () => {
+  assertAcceptedSources('f4');
   const composition = await readFile('apps/backend/src/infrastructure/cloudflare/composition.ts', 'utf8');
   assert.match(composition, /authenticate\(\)\{return failure\('Unauthorized'\)/);
   const preview = await readFile('apps/backend/test/f4-preview.mjs', 'utf8');

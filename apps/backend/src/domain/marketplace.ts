@@ -1,5 +1,5 @@
 import { authorize, identifier, immutable, own, owner, put, requireDifferentJobParties, requireThat, timer } from './core.js';
-import type { DomainEvent, Principal, Timer, TransactionContext } from './core.js';
+import type { DomainEvent, FailureCode, Principal, Timer, TransactionContext } from './core.js';
 import { event } from './core.js';
 import type { CatalogRevision, ScopeItem } from './catalog.js';
 import type { Specialization } from './accounts.js';
@@ -11,7 +11,10 @@ import { financialSnapshot } from './finance.js';
 import type { Policy } from './policy.js';
 import { sameFact } from './provenance.js';
 
-export interface JobScopeSnapshot { readonly catalogKey: string; readonly items: readonly ScopeItem[]; readonly rules: readonly { id: string; revision: number }[]; readonly cep: bigint; readonly publicAddress: string; readonly address: string; readonly photoIds: readonly string[] }
+export interface GeoPoint { readonly latitude: number; readonly longitude: number }
+export interface PrivateAddressDetails { readonly building?: string; readonly floor?: string; readonly unit?: string; readonly legacyAddress?: string }
+export interface AddressLocation { readonly point?: GeoPoint; readonly details?: PrivateAddressDetails }
+export interface JobScopeSnapshot extends AddressLocation { readonly catalogKey: string; readonly items: readonly ScopeItem[]; readonly rules: readonly { id: string; revision: number }[]; readonly cep: bigint; readonly publicAddress: string; readonly address: string; readonly photoIds: readonly string[] }
 export interface PublicationCycle { readonly index: number; readonly publishedAt: number; readonly countdown: Timer | null; hadBilateral: boolean; endedAt: number | null }
 export interface PriceProposal { readonly amount: bigint; readonly reason: string; readonly requestedAt: number; approvedAt: number | null; rejectedAt: number | null }
 export interface Offer { readonly id: string; readonly jobId: string; readonly masterId: string; readonly chatId: string; readonly catalogKey: string; readonly initialPrice: bigint; readonly initialAt: number; state: 'open' | 'selected' | 'closed'; revised: PriceProposal | null; final: { readonly amount: bigint; readonly sentAt: number } | null; closedReason: string | null }
@@ -21,7 +24,7 @@ export interface CancellationResponse {
 }
 export interface CancellationRequest { readonly id: string; readonly initiator: string; readonly reason: string; readonly explanation: string; readonly remainingWork: string; readonly classification: 'ordinary' | 'unclassified' | 'false_call' | 'partial'; readonly evidence: readonly string[]; readonly requestedAt: number; readonly responseTimer: Timer; reminder: Timer; workStopped: boolean | null; financialConsent: boolean | null; responseExplanation: string | null; response: CancellationResponse | null }
 export interface Job {
-  readonly id: string; readonly clientId: string; draft: { items: readonly ScopeItem[]; cep: bigint; publicAddress: string; address: string } | null;
+  readonly id: string; readonly clientId: string; draft: ({ items: readonly ScopeItem[]; cep: bigint; publicAddress: string; address: string } & AddressLocation) | null;
   snapshot: JobScopeSnapshot | null; state: 'draft' | 'published' | 'reserved' | 'assigned' | 'working' | 'client_accepted' | 'completed' | 'expired' | 'cancelled';
   cycles: PublicationCycle[]; offers: Record<string, Offer>; excludedMasters: string[]; selectedMasterId: string | null; chatId: string | null;
   financial: FinancialSnapshot | null; reservation: PaymentReservation | null; funds: 'none' | 'held' | 'releasable' | 'allocated';
@@ -41,18 +44,50 @@ const unitNumberAfterStreet = /(?:\b(?:street|st\.?|road|rd\.?|avenue|ave\.?|lan
 // Номер строения после названия улицы (Main Road 22/7) не является названием улицы.
 const buildingNumberAfterStreet = /(?:\b(?:street|st\.?|road|rd\.?|avenue|ave\.?|lane|улица|ул\.?|проспект|пер\.?)\s+(?:(?:no\.?|number|#|№)\s*)?\d+[\p{L}]?(?:\s*\/\s*\d+[\p{L}]?)?(?=$|[,;]))/iu;
 // Название тайской улицы с последующим номером здания: ถนน สุขุมวิท 22/7.
-const thaiBuildingNumberAfterStreet = /(?<![\p{L}\p{N}])(?:ถนน|ซอย)\s+[\p{L}\p{M} .-]+?\s+(?:เลขที่\s*)?[\p{Nd}]+(?:\s*\/\s*[\p{Nd}]+)?(?=$|[,;])/u;
-function safePublicAddress(publicAddress: string, fullAddress: string): boolean {
+const thaiBuildingNumberAfterStreet = /(?<![\p{L}\p{N}])(?:ถนน\s+[\p{L}\p{M} .-]+?\s+[\p{Nd}]+(?:\s*\/\s*[\p{Nd}]+)?|(?:ถนน|ซอย)\s+[\p{L}\p{M} .-]+?\s+(?:เลขที่\s*[\p{Nd}]+|[\p{Nd}]+\s*\/\s*[\p{Nd}]+))(?=$|[,;])/u;
+export function safePublicAddress(publicAddress: string): boolean {
   const value = publicAddress.normalize('NFKC').trim();
   if (!value || value.length > 240 || /[\r\n]/u.test(value)) return false;
-  if (value.toLocaleLowerCase() === fullAddress.normalize('NFKC').trim().toLocaleLowerCase()) return false;
   // Запрещено передавать составной точный адрес через список полей.
-  if (value.split(/[,;]/u).length > 2) return false;
+  if (value.split(/[,;]/u).length > 4) return false;
   return !privateAddressDetail.test(value) && !leadingBuildingNumber.test(value) && !unitNumberAfterStreet.test(value) && !buildingNumberAfterStreet.test(value) && !thaiBuildingNumberAfterStreet.test(value);
 }
 
+// Building name/number is public under D07; floor, unit and legacy address
+// are not. Reject explicit private-field markers rather than guessing at
+// arbitrary free text or treating a legitimate building number as a unit.
+const closedBuildingDetail = /(?:\b(?:floor|room|apartment|apt\.?|suite|unit|flat)\s*(?:no\.?|number|#|№)?\s*[\p{Nd}]+|\b(?:private\s+)?(?:floor|room|unit)\b\s*[:=]|(?:этаж|квартира|комната|помещение|кв\.)\s*(?:№|#)?\s*[\p{Nd}]+|(?:ห้อง(?:เลขที่)?|ชั้น(?:ที่)?)\s*[\p{Nd}]+)/iu;
+export function publicBuilding(details: PrivateAddressDetails | undefined): string | undefined {
+  const value = details?.building;
+  if (typeof value !== 'string' || !value.trim() || value.length > 240 || /[\r\n]/u.test(value) || closedBuildingDetail.test(value.normalize('NFKC'))) return undefined;
+  return value;
+}
+
+export function validateAddressLocation(input: AddressLocation, code: FailureCode = 'InvalidScope'): void {
+  if (input.point !== undefined) {
+    const point = input.point;
+    requireThat(point && typeof point === 'object' && !Array.isArray(point) && Object.keys(point).length === 2 &&
+      Object.keys(point).every(key => key === 'latitude' || key === 'longitude') &&
+      Number.isFinite(point.latitude) && Math.abs(point.latitude) <= 90 &&
+      Number.isFinite(point.longitude) && Math.abs(point.longitude) <= 180, code);
+  }
+  if (input.details !== undefined) {
+    requireThat(input.details && typeof input.details === 'object' && !Array.isArray(input.details) &&
+      Object.entries(input.details).every(([key, value]) => ['building', 'floor', 'unit', 'legacyAddress'].includes(key) &&
+        typeof value === 'string' && value.trim().length > 0&&value.length<=240&&!/[\r\n]/.test(value)), code);
+  }
+}
+
+export function validateConfirmedAddress(input:NonNullable<Job['draft']>):void{
+  validateAddressLocation(input);
+  requireThat(safePublicAddress(input.publicAddress) && input.point !== undefined &&
+    (input.details?.building === undefined || publicBuilding(input.details) !== undefined), 'InvalidScope');
+}
+
 export function newJob(state: MarketplaceState, actor: Principal, id: string, input: NonNullable<Job['draft']>): Job {
-  requireThat(actor.role === 'client', 'Unauthorized'); identifier(id); requireThat(!own(state.jobs, id) && typeof input.cep === 'bigint' && input.cep > 0n && safePublicAddress(input.publicAddress, input.address) && input.address.trim(), 'InvalidScope');
+  requireThat(actor.role === 'client', 'Unauthorized'); identifier(id); validateAddressLocation(input);
+  validateConfirmedAddress(input);
+  requireThat(!own(state.jobs, id) && typeof input.cep === 'bigint' && input.cep > 0n && safePublicAddress(input.publicAddress) && input.address.trim(), 'InvalidScope');
   const job: Job = { id, clientId: actor.userId, draft: input, snapshot: null, state: 'draft', cycles: [], offers: {}, excludedMasters: [],
     selectedMasterId: null, chatId: null, financial: null, reservation: null, funds: 'none', acceptedAt: null, acceptanceOperationId: null,
     completedAt: null, lastActivityAt: null, inactivityReminder: null, inactivityThreshold: null, cancellation: null, resolutionId: null, linkedJobId: null, evidence: [] };
@@ -60,10 +95,13 @@ export function newJob(state: MarketplaceState, actor: Principal, id: string, in
 }
 export function editDraft(job: Job, actor: Principal, draft: NonNullable<Job['draft']>): void {
   owner(actor, job.clientId, 'client'); requireThat(job.state === 'draft', 'PublishedSnapshotImmutable');
-  requireThat(typeof draft.cep === 'bigint' && draft.cep > 0n && safePublicAddress(draft.publicAddress, draft.address) && draft.address.trim(), 'InvalidScope'); job.draft = draft;
+  validateAddressLocation(draft);
+  validateConfirmedAddress(draft);
+  requireThat(typeof draft.cep === 'bigint' && draft.cep > 0n && safePublicAddress(draft.publicAddress) && draft.address.trim(), 'InvalidScope'); job.draft = draft;
 }
 export function publishJob(job: Job, actor: Principal, snapshot: JobScopeSnapshot, policy: Policy, now: number): void {
   owner(actor, job.clientId, 'client'); requireThat(job.state === 'draft', 'PublishedSnapshotImmutable');
+  requireThat(job.draft,'InvalidScope');validateConfirmedAddress(job.draft);
   job.snapshot = immutable(snapshot); job.draft = null; job.state = 'published';
   job.cycles.push({ index: 0, publishedAt: now, countdown: policy.initialAutoClose ? timer(now, policy.initialDuration, policy.version) : null, hadBilateral: false, endedAt: null });
 }
@@ -71,9 +109,10 @@ export function cycle(job: Job): PublicationCycle { const current = job.cycles[j
 export function acceptingOffers(job: Job, now: number): boolean { return job.state === 'published' && (cycle(job).countdown === null || now < cycle(job).countdown!.deadline); }
 export interface FeedPolicy { includes(specialization: Specialization, items: readonly ScopeItem[]): boolean }
 export const specializationOnly: FeedPolicy = { includes: matches };
-export function feed(state: MarketplaceState, masterId: string, specialization: Specialization, now: number, policy: FeedPolicy = specializationOnly): readonly { id: string; publishedAt: number; cep: bigint; publicAddress: string; items: readonly ScopeItem[] }[] {
+export function feed(state: MarketplaceState, masterId: string, specialization: Specialization, now: number, policy: FeedPolicy = specializationOnly): readonly { id: string; publishedAt: number; cep: bigint; publicAddress: string; items: readonly ScopeItem[]; point?: GeoPoint;building?:string }[] {
   return Object.values(state.jobs).filter(job => job.clientId !== masterId && acceptingOffers(job, now) && !job.excludedMasters.includes(masterId) && job.snapshot && policy.includes(specialization, job.snapshot.items))
-    .sort((a, b) => cycle(b).publishedAt - cycle(a).publishedAt).map(job => ({ id: job.id, publishedAt: cycle(job).publishedAt, cep: job.snapshot!.cep, publicAddress: job.snapshot!.publicAddress, items: job.snapshot!.items }));
+    .sort((a, b) => cycle(b).publishedAt - cycle(a).publishedAt).map(job => ({ id: job.id, publishedAt: cycle(job).publishedAt, cep: job.snapshot!.cep, publicAddress: job.snapshot!.publicAddress, items: job.snapshot!.items,
+      ...(publicBuilding(job.snapshot!.details)!==undefined?{building:publicBuilding(job.snapshot!.details)!}:{}),...(job.snapshot!.point === undefined ? {} : { point: job.snapshot!.point }) }));
 }
 export function initialOffer(job: Job, chats: ChatState, actor: Principal, specialization: Specialization, id: string, chatId: string, now: number): Offer {
   requireThat(actor.role === 'master', 'Unauthorized'); requireThat(acceptingOffers(job, now), 'PublicationExpired');
@@ -167,8 +206,8 @@ export function terminateNegotiation(state: MarketplaceState, chats: ChatState, 
   if (context.actor.role === 'admin') { authorize(context.actor, 'negotiation'); requireThat(reason.trim(), 'EvidenceRequired'); }
   else requireThat((context.actor.role === 'client' && context.actor.userId === job.clientId) || (context.actor.role === 'master' && context.actor.userId === offer.masterId), 'Unauthorized');
   const thread = own(chats.threads, offer.chatId); requireThat(thread, 'InvalidReference');
-  const live = acceptingOffers(job, context.now) || thread.protected;
-  const events = context.actor.role === 'master' && live ? registerRefusal(state, context, job, offer.masterId, { offerId: offer.id }, history) : [];
+  offerAvailable(job, offer, thread, context.now);
+  const events = context.actor.role === 'master' ? registerRefusal(state, context, job, offer.masterId, { offerId: offer.id }, history) : [];
   closeOffer(job, offer, chats, context.actor.role === 'admin' ? 'admin_closed' : 'terminated');
   return [...events, event(context, 'negotiations_closed', offer.id, [job.clientId, offer.masterId], { reason })];
 }

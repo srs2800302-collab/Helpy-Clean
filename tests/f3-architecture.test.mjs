@@ -1,12 +1,12 @@
-import assert from 'node:assert/strict';import test from 'node:test';import {execFileSync} from 'node:child_process';import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';import test from 'node:test';import {readFile} from 'node:fs/promises';
 import {apiFailureCodes} from '@helpy/contracts';import {failureCodes} from '../apps/backend/dist/domain/core.js';
-test('F3 accepted F2 semantics outside the R9.4 allowlist remain byte-identical to baseline',()=>{
- const paths=['apps/backend/src/domain',':(exclude)apps/backend/src/domain/marketplace.ts','apps/backend/src/application/invariants.ts',
-  'apps/backend/src/application/authorization.ts','apps/backend/src/application/ports.ts','apps/backend/test/http.test.mjs'];
- assert.equal(execFileSync('git',['diff','5eb1e095f77d63e9dbb0f08077ba4681e37d5f0c','--',...paths],{encoding:'utf8'}),'');
+import {assertAcceptedSources} from './accepted-source.mjs';
+test('F3 accepted F2 source outside the R9.4 and explicitly indexed F5 scopes remains byte-identical to baseline',()=>{
+ assertAcceptedSources('f3');
 });
 test('F3 Worker types are isolated from Node and generated configuration is pinned',async()=>{
- assert.deepEqual(apiFailureCodes,[...failureCodes,'BadRequest','UnsupportedMediaType','InfrastructureUnavailable']);
+  assert.equal(apiFailureCodes.filter(code=>code==='Forbidden').length,1,'RE34 adds one resource denial at the wire boundary, not a second Domain session failure');
+  assert.deepEqual(apiFailureCodes.filter(code=>code!=='Forbidden'),[...failureCodes,'BadRequest','UnsupportedMediaType','InfrastructureUnavailable','RateLimited']);
  const config=JSON.parse(await readFile('apps/backend/wrangler.jsonc','utf8'));
  assert.equal(config.compatibility_date,'2026-11-19');assert.equal(config.d1_databases.length,1);assert.equal(config.r2_buckets.length,1);
  assert.equal(config.images.binding,'IMAGES');assert.deepEqual(config.secrets.required,['TYPHOON_API_KEY']);

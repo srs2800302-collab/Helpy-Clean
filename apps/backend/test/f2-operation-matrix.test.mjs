@@ -27,7 +27,7 @@ const decision = { id: 'decision', type: 'mutual', reason: 'Verified mutual canc
 async function prepare(kind, name) {
   const h = harness();
   await h.ok(A, { type: 'publish_policy', policy: { ...h.config, version: 'matrix-policy', effectiveAt: h.clock.now() } });
-  const draft = () => ({ items: [scope(h.fixture)], cep: 1000n, publicAddress: 'Public district street', address: 'Exact private address' });
+  const draft = () => ({ items: [scope(h.fixture)], cep: 1000n, publicAddress: 'Public district street', address: 'Exact private address', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } });
   const newDraft = () => h.ok(C, { type: 'new_job', id: 'job', draft: draft() });
   const offered = async () => { await h.published(); await h.offer(); };
   const revised = async () => { await offered(); await h.bilateral(); await h.ok(M, { type: 'revise_price', jobId: 'job', masterId: 'master', amount: 1100n, reason: 'Discussed scope', confirmed: true }); };
@@ -134,6 +134,7 @@ async function prepare(kind, name) {
       args = [A, h.repository.state.events.find(event => event.type === 'initial_offer_sent').id, 'client', 'test-channel', 'delivery']; session = A;
     }
   }
+  if(kind==='command')h.registerPhotos(session,input);
   const invoke = (core = h.core, value = input, activeSession = session) => kind === 'command' ? core.execute(activeSession, 'matrix-operation', value) :
     kind === 'query' ? query(h.repository, h.ports.auth, h.clock, activeSession, value) :
     name === 'login' || name === 'recover' ? core.authenticate(...args) : core[name](...args);
@@ -179,7 +180,9 @@ async function positive(fixture, kind, name) {
     if (name === 'draftTranslation') assert.equal(result.value.approved, false);
   } else if (kind === 'command') {
     assert.equal(result.value.events.at(-1).type, `operation:${name}`);
-    assert.deepEqual(saved.events.slice(state.events.length), result.value.events);
+    const persisted = saved.events.slice(state.events.length);
+    assert.deepEqual(persisted.filter(value => value.type !== 'operation:receipt_number'), result.value.events);
+    if (name === 'receive_repayment') assert.ok(persisted.some(value => value.type === 'operation:receipt_number' && value.facts.receiptId === 'receipt'));
     const value = result.value.outcome;
     if (value.kind === 'job') assert.deepEqual(saved.jobs[value.job.id], value.job);
     if (value.kind === 'user') assert.deepEqual(saved.users[value.user.id], value.user);
@@ -218,7 +221,7 @@ for (const [kind, names] of [['command', commands], ['query', queries], ['method
     await positive(await prepare(kind, name), kind, name);
     const missing = await prepare(kind, name);
     if (kind === 'command') await rejection(missing, () => missing.invoke(missing.h.core, { type: name }));
-    else if (kind === 'query') await rejection(missing, () => missing.invoke(missing.h.core, missing.input, ''));
+    else if (kind === 'query') await rejection(missing, () => missing.invoke(missing.h.core, missing.input, name === 'job' ? 'unknown:client' : ''));
     else { if (name === 'login' || name === 'recover') missing.args[0] = 'unverified'; else missing.args[0] = ''; await rejection(missing); }
     for (const originalBasis of [false, true]) {
       const f = await prepare(kind, name);

@@ -4,7 +4,7 @@ import type { RetentionFact } from './policy.js';
 
 export const failureCodes = ['Unauthorized', 'NotFound', 'Conflict', 'InvalidConfiguration',
   'InvalidIdentity', 'IdentityOccupied', 'ContactUnverified', 'ClaimConsumed',
-  'RoleInactive', 'ProfileIncomplete', 'InvalidLocale', 'TranslationUnavailable',
+  'RoleInactive', 'ProfileIncomplete', 'InvalidLocale', 'TranslationUnavailable', 'TranslationPending',
   'ApprovalRequired', 'StaleRevision', 'InvalidReference', 'InactiveEntity',
   'InvalidScope', 'RequiredAnswer', 'RequiredPhoto', 'InvalidPhoto', 'RouteRequired', 'StopCondition',
   'PublishedSnapshotImmutable', 'PublicationExpired', 'SpecializationMismatch',
@@ -54,7 +54,7 @@ export function positiveInteger(value: number): boolean { return Number.isSafeIn
 export type Role = 'client' | 'master' | 'admin';
 export type Locale = string;
 export const requiredLocales = ['th', 'ru', 'en'] as const;
-export interface Principal { readonly userId: string; readonly role: Role; readonly permissions: readonly string[] }
+export interface Principal { readonly userId: string; readonly role: Role; readonly permissions: readonly string[]; readonly administrativeLevel?:'superadmin'|'administrator';readonly accessGeneration?:string;readonly delegatedPermissions?:readonly string[] }
 export function authorize(actor: Principal, permission: string): void {
   requireThat(actor.role === 'admin' && actor.permissions.includes(permission), 'Unauthorized', permission);
 }
@@ -101,8 +101,12 @@ export const notificationTypes = ['job_published', 'initial_offer_sent', 'chat_m
   'correction_requested', 'evidence_submitted', 'completed', 'refusal_streak_reset', 'cancellation_requested', 'cancellation_response',
   'resolution_opened', 'resolution_decided', 'negotiation_reminder', 'cancellation_reminder', 'inactivity_reminder',
   'payout_requested', 'debt_repayment_requested', 'debt_repayment_agreed', 'debt_repayment_received', 'debt_repayment_closed', 'support_opened',
-  'inbox_message', 'feedback_received'] as const;
+  'inbox_message', 'feedback_received', 'contact_requested', 'inactivity_threshold_reached', 'support_closed'] as const;
 export type NotificationType = typeof notificationTypes[number];
+/** Opening support remains a canonical event, not a notification to the user. */
+export function visibleNotification(type: string, role: Role): boolean {
+  return role === 'admin' || type !== 'support_opened' && type !== 'support_closed';
+}
 export interface NotificationPreference { readonly userId: string; readonly role?: Role; readonly eventTypes: readonly NotificationType[]; readonly channels: readonly string[]; readonly soundRequested: boolean }
 export type EventType = NotificationType | 'resolution_inspected' | 'review_hidden' | `operation:${string}`;
 export interface DomainEvent {

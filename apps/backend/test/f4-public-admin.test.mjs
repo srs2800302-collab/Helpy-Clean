@@ -41,7 +41,7 @@ test('F4 admin read independently requires catalog OR content_approval, commands
   const h = harness(), original = h.ports.auth.authenticate;
   h.ports.auth.authenticate = async token => ['catalog', 'content_approval', 'finance'].includes(token) ? { ok: true, value: { ...admin, permissions: [token] } } : original(token);
   for (const session of ['', 'invalid', 'client:client', 'master:master', 'finance']) {
-    assert.equal((await handleHttp(request({ type: 'admin_catalog' }, session), app(h))).status, 401);
+    assert.equal((await handleHttp(request({ type: 'admin_catalog' }, session), app(h))).status, ['', 'invalid'].includes(session)?401:403);
   }
   for (const session of ['catalog', 'content_approval']) assert.equal((await handleHttp(request({ type: 'admin_catalog' }, session), app(h))).status, 200);
   assert.equal((await h.execute('content_approval', { type: 'save_catalog', draft: draft(h), expectedSequence: null })).error.code, 'Unauthorized');
@@ -77,7 +77,7 @@ test('F4 Draft/Published rereads, TH/RU/EN approvals, atomic incomplete rejectio
 
 test('F4 public jobs use saved catalogue names, exact CEP and public address, not protected feed or expired/selected/draft jobs', async () => {
   const h = harness(); await h.published('visible'); await h.published('deadline'); await h.reserved('reserved');
-  await h.ok('client:client', { type: 'new_job', id: 'draft', draft: { items: [], cep: 1n, publicAddress: 'District, Main Street', address: 'Private house 1' } });
+  await h.ok('client:client', { type: 'new_job', id: 'draft', draft: { items: [], cep: 1n, publicAddress: 'District, Main Street', address: 'Private house 1', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'TEST BUILDING' } } });
   h.clock.value += 1; await h.published('newest');
   h.repository.state.jobs.deadline.cycles[0].countdown.deadline = h.clock.value;
   const response = await read(h, 'public_jobs'); assert.equal(response.ok, true);
@@ -115,9 +115,9 @@ test('F4 Node and Worker parity includes anonymous and protected queries over re
 test('F4 revoked permission during an administrative read does not export a draft', async () => {
   const h = harness(); await h.ok('admin', { type: 'save_catalog', draft: draft(h), expectedSequence: null });
   let calls = 0;
-  h.ports.auth.authenticate = async () => ({ ok: true, value: { ...admin, permissions: ++calls === 1 ? ['catalog'] : [] } });
+  h.ports.auth.authenticate = async () => ({ ok: true, value: { ...admin, permissions: ++calls <= 1 ? ['catalog'] : [] } });
   const response = await handleHttp(request({ type: 'admin_catalog' }, 'revoked'), app(h));
-  assert.equal(response.status, 401); assert.deepEqual(response.body, { ok: false, error: { code: 'Unauthorized' } });
+  assert.equal(response.status, 403); assert.deepEqual(response.body, { ok: false, error: { code: 'Forbidden' } });assert.ok(calls>=2);
 });
 
 test('F4 anonymous browsing does not bypass the registered Master specialization at response time', async () => {

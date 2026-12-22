@@ -18,6 +18,10 @@ dependencies:
   helpy_contracts:
     path: ../../packages/contracts
   material_ui: ^1.11.1
+  flutter_map: 8.2.2
+  latlong2: 0.9.1
+  url_launcher: 6.3.2
+  http: 1.6.0
 
 dev_dependencies:
   flutter_test:
@@ -28,6 +32,7 @@ flutter:
   uses-material-design: true
   assets:
     - packages/helpy_contracts/src/catalog.json
+    - assets/branding/google_g.png
     - assets/fonts/NotoSans-OFL.txt
     - assets/fonts/NotoSansThai-OFL.txt
   fonts:

@@ -30,8 +30,1628 @@
       "preferenceUnavailable": "Your language preference could not be saved."
     }
   },
+  "codes": {
+    "configure_repayment_method": {"en":"Payment method configuration","ru":"Настройка способа оплаты","th":"ตั้งค่าวิธีชำระเงิน"},
+    "receipt_number": {"en":"Public receipt number issued","ru":"Выдан публичный номер квитанции","th":"ออกเลขที่ใบรับเงินสาธารณะ"},
+    "language_th": {"th": "ภาษาไทย", "ru": "Тайский", "en": "Thai"},
+    "language_ru": {"th": "ภาษารัสเซีย", "ru": "Русский", "en": "Russian"},
+    "language_en": {"th": "ภาษาอังกฤษ", "ru": "Английский", "en": "English"},
+    "ordinary": {"en":"Ordinary cancellation","ru":"Обычная отмена","th":"การยกเลิกทั่วไป"},
+    "unclassified": {"en":"Unclassified cancellation","ru":"Отмена без классификации","th":"การยกเลิกที่ยังไม่จัดประเภท"},
+    "false_call": {"en":"False Call","ru":"Ложный вызов","th":"การเรียกใช้บริการที่ไม่เกิดงาน"},
+    "partial": {"en":"Partial work","ru":"Частичное выполнение","th":"ทำงานแล้วบางส่วน"},
+    "none": {"en":"No funds held","ru":"Средства не удерживаются","th":"ไม่มีเงินที่พักไว้"},
+    "held": {"en":"Funds held","ru":"Средства удерживаются","th":"พักเงินไว้"},
+    "releasable": {"en":"Funds releasable","ru":"Средства доступны к выплате","th":"เงินพร้อมจ่าย"},
+    "allocated": {"en":"Funds allocated","ru":"Средства распределены","th":"จัดสรรเงินแล้ว"},
+    "forbidden": {
+      "en": "Access to this resource is denied",
+      "ru": "Доступ к этому ресурсу запрещён",
+      "th": "ไม่อนุญาตให้เข้าถึงข้อมูลนี้"
+    },
+    "cancellation": {
+      "en": "Cancellation",
+      "ru": "Отмена",
+      "th": "การยกเลิก"
+    },
+    "inactivity": {
+      "en": "Inactivity",
+      "ru": "Бездействие",
+      "th": "การไม่ดำเนินการ"
+    },
+    "publication": {
+      "en": "Publication",
+      "ru": "Публикация",
+      "th": "การเผยแพร่"
+    },
+    "superadmin": {
+      "en": "Superadministrator",
+      "ru": "Суперадминистратор",
+      "th": "ผู้ดูแลระบบสูงสุด"
+    },
+    "administrator": {
+      "en": "Administrator",
+      "ru": "Администратор",
+      "th": "ผู้ดูแลระบบ"
+    },
+    "recorded": {
+      "en": "Recorded",
+      "ru": "Зафиксировано",
+      "th": "บันทึกแล้ว"
+    },
+    "pending": {
+      "en": "Awaiting result",
+      "ru": "Ожидается результат",
+      "th": "รอผลลัพธ์"
+    },
+    "unknown": {
+      "en": "Result unknown",
+      "ru": "Результат неизвестен",
+      "th": "ยังไม่ทราบผล"
+    },
+    "success": {
+      "en": "Successful",
+      "ru": "Успешно",
+      "th": "สำเร็จ"
+    },
+    "failed": {
+      "en": "Unsuccessful",
+      "ru": "Неуспешно",
+      "th": "ไม่สำเร็จ"
+    },
+    "eligible": {
+      "en": "Eligible",
+      "ru": "Допустимо",
+      "th": "เข้าเงื่อนไข"
+    },
+    "blocked": {
+      "en": "Blocked",
+      "ru": "Заблокировано",
+      "th": "ถูกระงับ"
+    },
+    "ok": {
+      "en": "Completed successfully",
+      "ru": "Выполнено успешно",
+      "th": "ดำเนินการสำเร็จ"
+    },
+    "denied": {
+      "en": "Access denied",
+      "ru": "Доступ запрещён",
+      "th": "ไม่อนุญาตให้เข้าถึง"
+    },
+    "conflict": {
+      "en": "Conflict",
+      "ru": "Конфликт",
+      "th": "ข้อมูลขัดแย้ง"
+    },
+    "unavailable": {
+      "en": "Unavailable",
+      "ru": "Недоступно",
+      "th": "ไม่พร้อมใช้งาน"
+    },
+    "duplicate": {
+      "en": "Repeated observation",
+      "ru": "Повторное наблюдение",
+      "th": "ตรวจพบซ้ำ"
+    },
+    "ready": {
+      "en": "Ready for execution",
+      "ru": "Готово к исполнению",
+      "th": "พร้อมดำเนินการ"
+    },
+    "needsresolution": {
+      "en": "Outcome requires reconciliation",
+      "ru": "Требуется сверка исхода",
+      "th": "ต้องตรวจสอบผลลัพธ์"
+    },
+    "settled": {
+      "en": "Settled",
+      "ru": "Расчёт подтверждён",
+      "th": "ยืนยันการชำระแล้ว"
+    },
+    "requested": {
+      "en": "Requested",
+      "ru": "Запрошено",
+      "th": "ส่งคำขอแล้ว"
+    },
+    "agreed": {
+      "en": "Agreed; awaiting receipt of funds",
+      "ru": "Согласовано; ожидается подтверждение поступления",
+      "th": "ตกลงแล้ว รอยืนยันการรับเงิน"
+    },
+    "received": {
+      "en": "Receipt of funds confirmed",
+      "ru": "Получение средств подтверждено",
+      "th": "ยืนยันว่าได้รับเงินแล้ว"
+    },
+    "closed": {
+      "en": "Closed",
+      "ru": "Закрыто",
+      "th": "ปิดแล้ว"
+    },
+    "delivered": {
+      "en": "Delivery confirmed",
+      "ru": "Доставка подтверждена",
+      "th": "ยืนยันการส่งแล้ว"
+    },
+    "accepted": {
+      "en": "Accepted by FCM; device delivery unconfirmed",
+      "ru": "Принято FCM; доставка на устройство не подтверждена",
+      "th": "FCM รับแล้ว แต่ยังไม่ได้ยืนยันการส่งถึงอุปกรณ์"
+    },
+    "fcm": {
+      "en": "Android push",
+      "ru": "Push на Android",
+      "th": "การแจ้งเตือนแบบพุชบน Android"
+    },
+    "manual": {
+      "en": "Manually checked incoming reference",
+      "ru": "Вручную сверенное входящее поступление",
+      "th": "ตรวจสอบรายการรับเงินด้วยตนเอง"
+    },
+    "provider": {
+      "en": "Trusted server-confirmed incoming reference",
+      "ru": "Поступление подтверждено доверенным серверным источником",
+      "th": "ยืนยันรายการรับเงินโดยแหล่งเซิร์ฟเวอร์ที่เชื่อถือได้"
+    },
+    "cash": {
+      "en": "Cash",
+      "ru": "Наличные",
+      "th": "เงินสด"
+    },
+    "bank_transfer": {
+      "en": "Bank transfer",
+      "ru": "Банковский перевод",
+      "th": "โอนผ่านธนาคาร"
+    },
+    "promptpay": {
+      "en": "PromptPay QR",
+      "ru": "PromptPay QR",
+      "th": "PromptPay QR"
+    },
+    "wallet": {
+      "en": "TrueMoney / wallet",
+      "ru": "TrueMoney / кошелёк",
+      "th": "TrueMoney / กระเป๋าเงิน"
+    },
+    "card": {
+      "en": "Card",
+      "ru": "Карта",
+      "th": "บัตร"
+    },
+    "test_channel": {
+      "en": "Test channel (isolated test)",
+      "ru": "Тестовый канал (изолированный стенд)",
+      "th": "ช่องทางทดสอบ (ระบบทดสอบแยก)"
+    },
+    "test_email": {
+      "en": "Test email channel (no real email)",
+      "ru": "Тестовая почта (без реальных писем)",
+      "th": "ช่องทางอีเมลทดสอบ (ไม่ส่งอีเมลจริง)"
+    },
+    "client": {
+      "en": "Customer",
+      "ru": "Клиент",
+      "th": "ลูกค้า"
+    },
+    "master": {
+      "en": "Service provider",
+      "ru": "Мастер",
+      "th": "ผู้ให้บริการ"
+    },
+    "admin": {
+      "en": "Administrator",
+      "ru": "Администратор",
+      "th": "ผู้ดูแลระบบ"
+    },
+    "job": {
+      "en": "Job",
+      "ru": "Заказ",
+      "th": "งาน"
+    },
+    "contact": {
+      "en": "Contact request",
+      "ru": "Запрос связи",
+      "th": "คำขอติดต่อ"
+    },
+    "repayment": {
+      "en": "Debt repayment",
+      "ru": "Погашение задолженности",
+      "th": "การชำระหนี้"
+    },
+    "payout": {
+      "en": "Service provider payout",
+      "ru": "Выплата мастеру",
+      "th": "จ่ายเงินให้ผู้ให้บริการ"
+    },
+    "refund": {
+      "en": "Refund",
+      "ru": "Возврат",
+      "th": "คืนเงิน"
+    },
+    "compensation": {
+      "en": "Compensation",
+      "ru": "Компенсация",
+      "th": "ค่าชดเชย"
+    },
+    "account": {
+      "en": "Account",
+      "ru": "Учётная запись",
+      "th": "บัญชีผู้ใช้"
+    },
+    "support": {
+      "en": "Support",
+      "ru": "Поддержка",
+      "th": "การช่วยเหลือ"
+    },
+    "resolution": {
+      "en": "Case resolution",
+      "ru": "Урегулирование дел",
+      "th": "พิจารณาข้อพิพาท"
+    },
+    "catalog": {
+      "en": "Service catalogue",
+      "ru": "Каталог услуг",
+      "th": "แค็ตตาล็อกบริการ"
+    },
+    "policy": {
+      "en": "System policy",
+      "ru": "Системная политика",
+      "th": "นโยบายระบบ"
+    },
+    "finance": {
+      "en": "Finance",
+      "ru": "Финансы",
+      "th": "การเงิน"
+    },
+    "audit": {
+      "en": "Business audit",
+      "ru": "Бизнес-аудит",
+      "th": "บันทึกตรวจสอบธุรกิจ"
+    },
+    "accounts": {
+      "en": "Accounts",
+      "ru": "Учётные записи",
+      "th": "บัญชีผู้ใช้"
+    },
+    "reviews": {
+      "en": "Reviews",
+      "ru": "Отзывы",
+      "th": "รีวิว"
+    },
+    "content_approval": {
+      "en": "Content approval",
+      "ru": "Утверждение контента",
+      "th": "อนุมัติเนื้อหา"
+    },
+    "negotiation": {
+      "en": "Negotiation administration",
+      "ru": "Администрирование переговоров",
+      "th": "ดูแลการเจรจา"
+    },
+    "retention": {
+      "en": "Retention administration",
+      "ru": "Управление хранением",
+      "th": "จัดการการเก็บข้อมูล"
+    },
+    "portability": {
+      "en": "Controlled transfer",
+      "ru": "Контролируемый перенос",
+      "th": "ถ่ายโอนแบบควบคุม"
+    },
+    "system_settings": {
+      "en": "Additional Policy admission",
+      "ru": "Дополнительный допуск к Policy",
+      "th": "สิทธิ์เพิ่มเติมเข้าถึงนโยบาย"
+    },
+    "administration": {
+      "en": "Employee administration",
+      "ru": "Управление сотрудниками",
+      "th": "จัดการพนักงาน"
+    },
+    "permissions": {
+      "en": "Permissions",
+      "ru": "Разрешения",
+      "th": "สิทธิ์"
+    },
+    "active": {
+      "en": "Active access",
+      "ru": "Действующий доступ",
+      "th": "สิทธิ์ที่ใช้งานอยู่"
+    },
+    "revision": {
+      "en": "Access revision",
+      "ru": "Редакция доступа",
+      "th": "ฉบับสิทธิ์เข้าถึง"
+    },
+    "seats": {
+      "en": "Employee seats",
+      "ru": "Места сотрудников",
+      "th": "จำนวนสิทธิ์พนักงาน"
+    },
+    "credentialversion": {
+      "en": "Credential revision",
+      "ru": "Редакция средства доступа",
+      "th": "ฉบับข้อมูลยืนยันตัวตน"
+    },
+    "settingsenabled": {
+      "en": "Individual settings access",
+      "ru": "Индивидуальный доступ к настройкам",
+      "th": "สิทธิ์การตั้งค่ารายบุคคล"
+    },
+    "http": {
+      "en": "HTTP boundary",
+      "ru": "Граница HTTP",
+      "th": "ส่วนเชื่อมต่อ HTTP"
+    },
+    "database": {
+      "en": "Database",
+      "ru": "База данных",
+      "th": "ฐานข้อมูล"
+    },
+    "translation": {
+      "en": "Translation",
+      "ru": "Перевод",
+      "th": "การแปล"
+    },
+    "geocoding": {
+      "en": "Geocoding",
+      "ru": "Геокодирование",
+      "th": "แปลงพิกัดและที่อยู่"
+    },
+    "payment": {
+      "en": "Payment adapter",
+      "ru": "Платёжный адаптер",
+      "th": "ตัวเชื่อมต่อการชำระเงิน"
+    },
+    "notification": {
+      "en": "Notification delivery",
+      "ru": "Доставка уведомлений",
+      "th": "ส่งการแจ้งเตือน"
+    },
+    "media": {
+      "en": "Media storage",
+      "ru": "Хранение медиа",
+      "th": "ที่เก็บสื่อ"
+    },
+    "cleanup": {
+      "en": "Authorized cleanup",
+      "ru": "Разрешённая очистка",
+      "th": "ล้างข้อมูลที่ได้รับอนุญาต"
+    },
+    "background": {
+      "en": "Background runner",
+      "ru": "Фоновый исполнитель",
+      "th": "ตัวดำเนินการเบื้องหลัง"
+    },
+    "text_safety": {
+      "en": "Text safety",
+      "ru": "Безопасность текста",
+      "th": "ความปลอดภัยข้อความ"
+    },
+    "command": {
+      "en": "Command",
+      "ru": "Команда",
+      "th": "คำสั่ง"
+    },
+    "query": {
+      "en": "Query",
+      "ru": "Запрос данных",
+      "th": "คำขอข้อมูล"
+    },
+    "access": {
+      "en": "Access check",
+      "ru": "Проверка доступа",
+      "th": "ตรวจสอบสิทธิ์"
+    },
+    "read": {
+      "en": "Read",
+      "ru": "Чтение",
+      "th": "อ่าน"
+    },
+    "write": {
+      "en": "Write",
+      "ru": "Запись",
+      "th": "เขียน"
+    },
+    "claim": {
+      "en": "Acquire durable claim",
+      "ru": "Получить сохраняемый допуск",
+      "th": "รับสิทธิ์ดำเนินการที่บันทึกถาวร"
+    },
+    "verify": {
+      "en": "Verify",
+      "ru": "Проверить подтверждение",
+      "th": "ตรวจสอบหลักฐาน"
+    },
+    "dispatch": {
+      "en": "Dispatch",
+      "ru": "Отправка на исполнение",
+      "th": "ส่งเพื่อดำเนินการ"
+    },
+    "reconcile": {
+      "en": "Reconcile outcome",
+      "ru": "Сверка исхода",
+      "th": "ตรวจสอบผลลัพธ์"
+    },
+    "translate": {
+      "en": "Translate text",
+      "ru": "Перевод текста",
+      "th": "แปลข้อความ"
+    },
+    "detect": {
+      "en": "Detect source language",
+      "ru": "Определение языка оригинала",
+      "th": "ตรวจหาภาษาต้นฉบับ"
+    },
+    "reverse": {
+      "en": "Geocoding request",
+      "ru": "Запрос геокодирования",
+      "th": "คำขอแปลงพิกัดและที่อยู่"
+    },
+    "image": {
+      "en": "Process image",
+      "ru": "Обработка изображения",
+      "th": "ประมวลผลรูปภาพ"
+    },
+    "erase": {
+      "en": "Authorized erasure",
+      "ru": "Разрешённое удаление",
+      "th": "ลบตามสิทธิ์"
+    },
+    "tick": {
+      "en": "Background cycle",
+      "ru": "Фоновый цикл",
+      "th": "รอบการทำงานเบื้องหลัง"
+    },
+    "configured": {
+      "en": "Configured",
+      "ru": "Настроен",
+      "th": "ตั้งค่าแล้ว"
+    },
+    "read_available": {
+      "en": "Reading is available",
+      "ru": "Чтение доступно",
+      "th": "อ่านข้อมูลได้"
+    },
+    "notification_channels": {
+      "en": "Configured notification channels",
+      "ru": "Настроенные каналы уведомлений",
+      "th": "ช่องทางแจ้งเตือนที่ตั้งค่าไว้"
+    },
+    "publish_policy": {
+      "en": "Publish system policy",
+      "ru": "Публикация системных настроек",
+      "th": "เผยแพร่นโยบายระบบ"
+    },
+    "threshold": {
+      "en": "Change individual debt threshold",
+      "ru": "Изменение индивидуального порога долга",
+      "th": "เปลี่ยนเกณฑ์หนี้รายบุคคล"
+    },
+    "save_catalog": {
+      "en": "Save catalogue draft",
+      "ru": "Сохранение черновика каталога",
+      "th": "บันทึกร่างแค็ตตาล็อก"
+    },
+    "approve_text": {
+      "en": "Approve a text edition",
+      "ru": "Утверждение редакции текста",
+      "th": "อนุมัติฉบับข้อความ"
+    },
+    "approve_content_set": {
+      "en": "Approve catalogue texts",
+      "ru": "Утверждение текстов каталога",
+      "th": "อนุมัติข้อความแค็ตตาล็อก"
+    },
+    "publish_catalog": {
+      "en": "Publish service catalogue",
+      "ru": "Публикация каталога услуг",
+      "th": "เผยแพร่แค็ตตาล็อกบริการ"
+    },
+    "translation_correction": {
+      "en": "Link a translation correction",
+      "ru": "Связывание исправления перевода",
+      "th": "เชื่อมโยงการแก้คำแปล"
+    },
+    "profile": {
+      "en": "Update profile",
+      "ru": "Изменение профиля",
+      "th": "แก้ไขโปรไฟล์"
+    },
+    "activate": {
+      "en": "Activate user role",
+      "ru": "Активация пользовательской роли",
+      "th": "เปิดใช้งานบทบาท"
+    },
+    "switch_role": {
+      "en": "Switch active role",
+      "ru": "Смена активной роли",
+      "th": "เปลี่ยนบทบาทที่ใช้งาน"
+    },
+    "locale": {
+      "en": "Change account language",
+      "ru": "Изменение языка учётной записи",
+      "th": "เปลี่ยนภาษาบัญชี"
+    },
+    "bind_contact": {
+      "en": "Bind a verified contact",
+      "ru": "Привязка подтверждённого контакта",
+      "th": "ผูกข้อมูลติดต่อที่ยืนยันแล้ว"
+    },
+    "new_job": {
+      "en": "Create a job draft",
+      "ru": "Создание черновика заказа",
+      "th": "สร้างร่างงาน"
+    },
+    "edit_draft": {
+      "en": "Update a job draft",
+      "ru": "Изменение черновика заказа",
+      "th": "แก้ไขร่างงาน"
+    },
+    "publish_job": {
+      "en": "Publish a job",
+      "ru": "Публикация заказа",
+      "th": "เผยแพร่งาน"
+    },
+    "link_jobs": {
+      "en": "Link jobs",
+      "ru": "Связывание заказов",
+      "th": "เชื่อมโยงงาน"
+    },
+    "initial_offer": {
+      "en": "Send an initial offer",
+      "ru": "Первичный отклик мастера",
+      "th": "ส่งข้อเสนอเริ่มต้น"
+    },
+    "message": {
+      "en": "Send a message",
+      "ru": "Отправка сообщения",
+      "th": "ส่งข้อความ"
+    },
+    "mark_chat_read": {
+      "en": "Mark chat messages as read",
+      "ru": "Прочтение сообщений диалога",
+      "th": "ทำเครื่องหมายข้อความแชทว่าอ่านแล้ว"
+    },
+    "mark_inbox_read": {
+      "en": "Mark notifications as read",
+      "ru": "Прочтение уведомлений",
+      "th": "ทำเครื่องหมายการแจ้งเตือนว่าอ่านแล้ว"
+    },
+    "revise_price": {
+      "en": "Propose a price revision",
+      "ru": "Предложение изменить цену",
+      "th": "เสนอปรับราคา"
+    },
+    "approve_price": {
+      "en": "Respond to a price revision",
+      "ru": "Ответ на изменение цены",
+      "th": "ตอบการปรับราคา"
+    },
+    "final_application": {
+      "en": "Send the final application",
+      "ru": "Отправка окончательной заявки",
+      "th": "ส่งข้อเสนองานขั้นสุดท้าย"
+    },
+    "select_master": {
+      "en": "Select a service provider",
+      "ru": "Выбор мастера",
+      "th": "เลือกผู้ให้บริการ"
+    },
+    "terminate_negotiation": {
+      "en": "Terminate negotiations",
+      "ru": "Прекращение переговоров",
+      "th": "ยุติการเจรจา"
+    },
+    "publication_deadline": {
+      "en": "Process publication deadline",
+      "ru": "Обработка срока публикации",
+      "th": "ประมวลผลกำหนดเผยแพร่"
+    },
+    "initiate_payment": {
+      "en": "Prepare incoming payment",
+      "ru": "Подготовка оплаты заказа",
+      "th": "เตรียมรับชำระค่างาน"
+    },
+    "payment_outcome": {
+      "en": "Verify payment outcome",
+      "ru": "Подтверждение исхода оплаты",
+      "th": "ตรวจสอบผลชำระเงิน"
+    },
+    "reservation_deadline": {
+      "en": "Process reservation deadline",
+      "ru": "Обработка срока резерва",
+      "th": "ประมวลผลกำหนดจอง"
+    },
+    "decline_reservation": {
+      "en": "Decline a reservation",
+      "ru": "Отказ от резерва",
+      "th": "ปฏิเสธการจอง"
+    },
+    "accept_work": {
+      "en": "Accept work or request corrections",
+      "ru": "Приёмка работы или запрос исправлений",
+      "th": "ยอมรับงานหรือขอแก้ไข"
+    },
+    "submit_result": {
+      "en": "Submit work result",
+      "ru": "Представление результата работы",
+      "th": "ส่งผลงาน"
+    },
+    "complete": {
+      "en": "Confirm job completion",
+      "ru": "Подтверждение завершения заказа",
+      "th": "ยืนยันเสร็จสิ้นงาน"
+    },
+    "cancel": {
+      "en": "Request cancellation",
+      "ru": "Запрос отмены заказа",
+      "th": "ขอยกเลิกงาน"
+    },
+    "open_resolution": {
+      "en": "Open a resolution case",
+      "ru": "Открытие дела урегулирования",
+      "th": "เปิดกรณีพิจารณา"
+    },
+    "decide_resolution": {
+      "en": "Record a resolution decision",
+      "ru": "Решение по делу урегулирования",
+      "th": "บันทึกคำตัดสินกรณี"
+    },
+    "inspect_resolution": {
+      "en": "Review case history",
+      "ru": "Рассмотрение истории дела",
+      "th": "ตรวจสอบประวัติกรณี"
+    },
+    "reminders": {
+      "en": "Process saved reminders",
+      "ru": "Обработка сохранённых напоминаний",
+      "th": "ประมวลผลการเตือนที่บันทึกไว้"
+    },
+    "start_payout": {
+      "en": "Prepare service provider payout",
+      "ru": "Подготовка выплаты мастеру",
+      "th": "เตรียมจ่ายเงินผู้ให้บริการ"
+    },
+    "payout_outcome": {
+      "en": "Verify payout outcome",
+      "ru": "Подтверждение исхода выплаты",
+      "th": "ตรวจสอบผลจ่ายเงิน"
+    },
+    "start_settlement": {
+      "en": "Prepare refund or compensation",
+      "ru": "Подготовка возврата или компенсации",
+      "th": "เตรียมคืนเงินหรือชดเชย"
+    },
+    "settlement_outcome": {
+      "en": "Verify settlement outcome",
+      "ru": "Подтверждение исхода расчёта",
+      "th": "ตรวจสอบผลการชำระบัญชี"
+    },
+    "request_repayment": {
+      "en": "Request voluntary debt repayment",
+      "ru": "Запрос добровольного погашения долга",
+      "th": "ขอชำระหนี้โดยสมัครใจ"
+    },
+    "agree_repayment": {
+      "en": "Agree repayment without receiving funds",
+      "ru": "Согласование погашения без подтверждения получения",
+      "th": "ตกลงการชำระหนี้ ยังไม่ยืนยันรับเงิน"
+    },
+    "receive_repayment": {
+      "en": "Confirm actual repayment receipt",
+      "ru": "Подтверждение фактического получения погашения",
+      "th": "ยืนยันรับเงินชำระหนี้จริง"
+    },
+    "close_repayment": {
+      "en": "Close repayment without receipt",
+      "ru": "Закрытие запроса погашения без получения",
+      "th": "ปิดคำขอชำระหนี้โดยไม่รับเงิน"
+    },
+    "close_support": {
+      "en": "Complete support request",
+      "ru": "Завершение обращения поддержки",
+      "th": "เสร็จสิ้นการช่วยเหลือ"
+    },
+    "prepare_support_attachments": {
+      "en": "Prepare contact-request photos",
+      "ru": "Подготовка фото запроса связи",
+      "th": "เตรียมรูปคำขอติดต่อ"
+    },
+    "cancel_support_attachments": {
+      "en": "Cancel contact attachments",
+      "ru": "Отмена вложений запроса связи",
+      "th": "ยกเลิกไฟล์แนบคำขอติดต่อ"
+    },
+    "request_support": {
+      "en": "Send a contact request",
+      "ru": "Отправка запроса связи",
+      "th": "ส่งคำขอติดต่อ"
+    },
+    "withdraw_support_request": {
+      "en": "Withdraw a contact request",
+      "ru": "Отзыв запроса связи",
+      "th": "ถอนคำขอติดต่อ"
+    },
+    "review": {
+      "en": "Publish a review",
+      "ru": "Публикация отзыва",
+      "th": "เผยแพร่รีวิว"
+    },
+    "hide_review": {
+      "en": "Moderate review visibility",
+      "ru": "Модерация видимости отзыва",
+      "th": "ดูแลการแสดงรีวิว"
+    },
+    "hide_history": {
+      "en": "Hide a visible-history item",
+      "ru": "Скрытие записи видимой истории",
+      "th": "ซ่อนรายการประวัติที่แสดง"
+    },
+    "preferences": {
+      "en": "Save notification preferences",
+      "ru": "Сохранение предпочтений уведомлений",
+      "th": "บันทึกการตั้งค่าแจ้งเตือน"
+    },
+    "inbox": {
+      "en": "Send a platform message",
+      "ru": "Отправка системного сообщения",
+      "th": "ส่งข้อความจากระบบ"
+    },
+    "feedback": {
+      "en": "Send feedback",
+      "ru": "Отправка обратной связи",
+      "th": "ส่งความคิดเห็น"
+    },
+    "evaluate_retention": {
+      "en": "Evaluate retention eligibility",
+      "ru": "Оценка допустимости хранения или очистки",
+      "th": "ประเมินเงื่อนไขเก็บหรือล้างข้อมูล"
+    },
+    "purge_chat_content": {
+      "en": "Purge nonselected negotiation content",
+      "ru": "Очистка переписки невыбранных переговоров",
+      "th": "ล้างเนื้อหาเจรจาที่ไม่ได้รับเลือก"
+    },
+    "administrative_access": {
+      "en": "Administrative access change",
+      "ru": "Изменение административного доступа",
+      "th": "เปลี่ยนสิทธิ์ผู้ดูแล"
+    },
+    "assign_employee": {
+      "en": "Assign employee permissions",
+      "ru": "Назначение разрешений сотрудника",
+      "th": "กำหนดสิทธิ์พนักงาน"
+    },
+    "revoke_employee": {
+      "en": "Revoke employee access",
+      "ru": "Отзыв доступа сотрудника",
+      "th": "เพิกถอนสิทธิ์พนักงาน"
+    },
+    "delegate_employee": {
+      "en": "Set or revoke management delegation",
+      "ru": "Выдача или отзыв делегирования",
+      "th": "กำหนดหรือเพิกถอนการมอบสิทธิ์"
+    },
+    "delegation_expired": {
+      "en": "Management delegation expired",
+      "ru": "Истечение делегирования",
+      "th": "สิทธิ์ที่มอบหมายหมดอายุ"
+    },
+    "management_admission": {
+      "en": "Own enhanced management admission",
+      "ru": "Собственный усиленный допуск к управлению",
+      "th": "ยืนยันสิทธิ์จัดการขั้นสูงของตนเอง"
+    },
+    "set_seats": {
+      "en": "Change employee seat limit",
+      "ru": "Изменение лимита мест сотрудников",
+      "th": "เปลี่ยนจำนวนสิทธิ์พนักงาน"
+    },
+    "replace_settings_credential": {
+      "en": "Replace individual settings credential",
+      "ru": "Замена индивидуального средства доступа к настройкам",
+      "th": "เปลี่ยนข้อมูลยืนยันสิทธิ์การตั้งค่ารายบุคคล"
+    },
+    "revoke_settings_access": {
+      "en": "Revoke additional settings admission",
+      "ru": "Отзыв дополнительного допуска к настройкам",
+      "th": "เพิกถอนสิทธิ์เพิ่มเติมเข้าถึงการตั้งค่า"
+    },
+    "settings_access_granted": {
+      "en": "Additional settings admission granted",
+      "ru": "Допуск к настройкам предоставлен",
+      "th": "ให้สิทธิ์เพิ่มเติมเข้าถึงการตั้งค่า"
+    },
+    "settings_access_rejected": {
+      "en": "Additional settings admission rejected",
+      "ru": "В дополнительном допуске отказано",
+      "th": "ปฏิเสธสิทธิ์เพิ่มเติมเข้าถึงการตั้งค่า"
+    },
+    "settings_operation_conflict": {
+      "en": "Settings admission operation conflict",
+      "ru": "Конфликт операции допуска к настройкам",
+      "th": "คำสั่งสิทธิ์การตั้งค่าขัดแย้ง"
+    },
+    "issue_fixture_session": {
+      "en": "Issue isolated test session",
+      "ru": "Выдача изолированного тестового сеанса",
+      "th": "ออกเซสชันทดสอบแยก"
+    },
+    "revoke_fixture_session": {
+      "en": "Revoke isolated test session",
+      "ru": "Отзыв изолированного тестового сеанса",
+      "th": "เพิกถอนเซสชันทดสอบแยก"
+    },
+    "authority_state_changed": {
+      "en": "Authority state recorded",
+      "ru": "Состояние полномочий зафиксировано",
+      "th": "บันทึกสถานะแหล่งสิทธิ์"
+    },
+    "notification_email_changed": {
+      "en": "Change own email destination",
+      "ru": "Изменение собственного адреса доставки",
+      "th": "เปลี่ยนที่อยู่อีเมลของตนเอง"
+    },
+    "notification_email_verified": {
+      "en": "Verify own email destination",
+      "ru": "Подтверждение собственного адреса доставки",
+      "th": "ยืนยันที่อยู่อีเมลของตนเอง"
+    },
+    "photo_upload_prepared": {
+      "en": "Prepare photo upload",
+      "ru": "Подготовка загрузки фото",
+      "th": "เตรียมอัปโหลดรูป"
+    },
+    "photo_registered": {
+      "en": "Register authorized photo",
+      "ru": "Регистрация разрешённого фото",
+      "th": "ลงทะเบียนรูปที่ได้รับอนุญาต"
+    },
+    "notification_bound": {
+      "en": "Bind notification channel",
+      "ru": "Привязка канала уведомления",
+      "th": "ผูกช่องทางแจ้งเตือน"
+    },
+    "notification_result": {
+      "en": "Record delivery result",
+      "ru": "Фиксация результата доставки",
+      "th": "บันทึกผลการส่ง"
+    },
+    "notification_reconcile": {
+      "en": "Reconcile notification delivery",
+      "ru": "Сверка доставки уведомления",
+      "th": "ตรวจสอบผลส่งการแจ้งเตือน"
+    },
+    "notification_retry": {
+      "en": "Retry a permitted notification delivery",
+      "ru": "Разрешённый повтор доставки уведомления",
+      "th": "ลองส่งการแจ้งเตือนซ้ำตามสิทธิ์"
+    },
+    "retention_media_freeze": {
+      "en": "Freeze media for authorized erasure",
+      "ru": "Блокировка медиа для разрешённого удаления",
+      "th": "ระงับสื่อเพื่อลบตามสิทธิ์"
+    },
+    "retention_media_erased": {
+      "en": "Authorized media erasure confirmed",
+      "ru": "Разрешённое удаление медиа подтверждено",
+      "th": "ยืนยันการลบสื่อตามสิทธิ์"
+    },
+    "login": {
+      "en": "Confirmed sign-in",
+      "ru": "Подтверждённый вход",
+      "th": "ยืนยันการเข้าสู่ระบบ"
+    },
+    "recover": {
+      "en": "Confirmed account recovery",
+      "ru": "Подтверждённое восстановление доступа",
+      "th": "ยืนยันการกู้คืนบัญชี"
+    },
+    "anchor_missing": {
+      "en": "Retention origin is missing",
+      "ru": "Нет подтверждённой даты отсчёта хранения",
+      "th": "ไม่มีจุดเริ่มต้นการเก็บที่ยืนยันแล้ว"
+    },
+    "before_deadline": {
+      "en": "Retention deadline has not passed",
+      "ru": "Срок хранения ещё не истёк",
+      "th": "ยังไม่พ้นกำหนดเก็บข้อมูล"
+    },
+    "legal_restriction": {
+      "en": "Legal restriction applies",
+      "ru": "Действует правовое ограничение",
+      "th": "มีข้อจำกัดทางกฎหมาย"
+    },
+    "insufficient_funds": {
+      "en": "Insufficient funds",
+      "ru": "Недостаточно средств",
+      "th": "เงินไม่เพียงพอ"
+    },
+    "declined": {
+      "en": "Declined by provider",
+      "ru": "Отказ провайдера",
+      "th": "ผู้ให้บริการปฏิเสธ"
+    },
+    "unspecified": {
+      "en": "Reason not specified",
+      "ru": "Причина не уточнена",
+      "th": "ไม่ระบุเหตุผล"
+    },
+    "operation_cash": {
+      "en": "Confirm a cash job assignment",
+      "ru": "Подтверждение назначения наличного заказа",
+      "th": "ยืนยันมอบหมายงานเงินสด"
+    },
+    "operation_support": {
+      "en": "Open an authorized support chat",
+      "ru": "Открытие разрешённого чата поддержки",
+      "th": "เปิดแชทช่วยเหลือตามสิทธิ์"
+    },
+    "cancellation_response": {
+      "en": "Respond to a cancellation request",
+      "ru": "Ответ на запрос отмены",
+      "th": "ตอบคำขอยกเลิก"
+    },
+    "resolution_inspected": {
+      "en": "Case history reviewed",
+      "ru": "История дела рассмотрена",
+      "th": "ตรวจสอบประวัติกรณีแล้ว"
+    },
+    "review_hidden": {
+      "en": "Review visibility moderated",
+      "ru": "Видимость отзыва изменена модератором",
+      "th": "ผู้ดูแลเปลี่ยนการแสดงรีวิว"
+    },
+    "draft": {
+      "en": "Draft",
+      "ru": "Черновик",
+      "th": "ร่าง"
+    },
+    "published": {
+      "en": "Published",
+      "ru": "Опубликовано",
+      "th": "เผยแพร่แล้ว"
+    },
+    "reserved": {
+      "en": "Reserved",
+      "ru": "В резерве",
+      "th": "จองแล้ว"
+    },
+    "assigned": {
+      "en": "Assigned",
+      "ru": "Мастер назначен",
+      "th": "มอบหมายผู้ให้บริการแล้ว"
+    },
+    "working": {
+      "en": "Work in progress",
+      "ru": "В работе",
+      "th": "กำลังทำงาน"
+    },
+    "client_accepted": {
+      "en": "Accepted by customer; not completed yet",
+      "ru": "Принято клиентом; заказ ещё не завершён",
+      "th": "ลูกค้ายอมรับแล้ว แต่ยังไม่เสร็จสิ้นงาน"
+    },
+    "completed": {
+      "en": "Completed",
+      "ru": "Завершено",
+      "th": "เสร็จสิ้น"
+    },
+    "expired": {
+      "en": "Expired",
+      "ru": "Срок истёк",
+      "th": "หมดอายุ"
+    },
+    "cancelled": {
+      "en": "Cancelled",
+      "ru": "Отменено",
+      "th": "ยกเลิกแล้ว"
+    },
+    "withdrawn": {
+      "en": "Withdrawn",
+      "ru": "Отозвано",
+      "th": "ถอนแล้ว"
+    },
+    "opened": {
+      "en": "Support chat opened",
+      "ru": "Чат поддержки открыт",
+      "th": "เปิดแชทช่วยเหลือแล้ว"
+    },
+    "admin_resolution_pending": {
+      "en": "Awaiting administrative review",
+      "ru": "Ожидает рассмотрения администратором",
+      "th": "รอผู้ดูแลพิจารณา"
+    },
+    "decided": {
+      "en": "Decision recorded",
+      "ru": "Решение зафиксировано",
+      "th": "บันทึกคำตัดสินแล้ว"
+    },
+    "closed_by_master_completion": {
+      "en": "Closed by confirmed job completion",
+      "ru": "Закрыто подтверждённым завершением заказа",
+      "th": "ปิดด้วยการยืนยันเสร็จสิ้นงาน"
+    },
+    "unauthorized": {
+      "en": "Current access does not permit this operation",
+      "ru": "Текущий доступ не разрешает эту операцию",
+      "th": "สิทธิ์ปัจจุบันไม่อนุญาตคำสั่งนี้"
+    },
+    "notfound": {
+      "en": "Record not found",
+      "ru": "Запись не найдена",
+      "th": "ไม่พบรายการ"
+    },
+    "invalidconfiguration": {
+      "en": "Invalid configuration",
+      "ru": "Недопустимая конфигурация",
+      "th": "การตั้งค่าไม่ถูกต้อง"
+    },
+    "invalididentity": {
+      "en": "Invalid identity reference",
+      "ru": "Недопустимый идентификатор",
+      "th": "รหัสอ้างอิงไม่ถูกต้อง"
+    },
+    "identityoccupied": {
+      "en": "Identity is already linked",
+      "ru": "Идентичность уже привязана",
+      "th": "ข้อมูลตัวตนถูกผูกไว้แล้ว"
+    },
+    "contactunverified": {
+      "en": "Destination is not verified",
+      "ru": "Назначение не подтверждено",
+      "th": "ยังไม่ยืนยันปลายทาง"
+    },
+    "claimconsumed": {
+      "en": "Single-use proof already consumed",
+      "ru": "Одноразовое подтверждение уже использовано",
+      "th": "ใช้หลักฐานแบบครั้งเดียวแล้ว"
+    },
+    "roleinactive": {
+      "en": "Role is inactive",
+      "ru": "Роль не активна",
+      "th": "บทบาทไม่ได้เปิดใช้งาน"
+    },
+    "profileincomplete": {
+      "en": "Profile is incomplete",
+      "ru": "Профиль не заполнен",
+      "th": "โปรไฟล์ไม่ครบถ้วน"
+    },
+    "invalidlocale": {
+      "en": "Unsupported language",
+      "ru": "Недопустимый язык",
+      "th": "ไม่รองรับภาษา"
+    },
+    "translationunavailable": {
+      "en": "Translation is unavailable; original retained",
+      "ru": "Перевод недоступен; оригинал сохранён",
+      "th": "แปลไม่ได้ เก็บต้นฉบับไว้"
+    },
+    "translationpending": {
+      "en": "Translation is being prepared",
+      "ru": "Перевод подготавливается",
+      "th": "กำลังเตรียมคำแปล"
+    },
+    "approvalrequired": {
+      "en": "Content approval required",
+      "ru": "Требуется утверждение контента",
+      "th": "ต้องอนุมัติเนื้อหา"
+    },
+    "stalerevision": {
+      "en": "Server revision changed",
+      "ru": "Серверная редакция изменилась",
+      "th": "ฉบับข้อมูลบนเซิร์ฟเวอร์เปลี่ยนแล้ว"
+    },
+    "invalidreference": {
+      "en": "Historical reference does not match",
+      "ru": "Историческая ссылка не согласована",
+      "th": "ข้อมูลอ้างอิงประวัติไม่ตรงกัน"
+    },
+    "inactiveentity": {
+      "en": "Catalogue item is inactive",
+      "ru": "Элемент каталога неактивен",
+      "th": "รายการแค็ตตาล็อกไม่ได้เปิดใช้งาน"
+    },
+    "invalidscope": {
+      "en": "Invalid content or scope",
+      "ru": "Недопустимое содержимое или область действия",
+      "th": "เนื้อหาหรือขอบเขตไม่ถูกต้อง"
+    },
+    "requiredanswer": {
+      "en": "Required answer missing",
+      "ru": "Нет обязательного ответа",
+      "th": "ยังไม่ได้ตอบข้อมูลที่จำเป็น"
+    },
+    "requiredphoto": {
+      "en": "Required photo missing",
+      "ru": "Нет обязательного фото",
+      "th": "ไม่มีรูปที่จำเป็น"
+    },
+    "invalidphoto": {
+      "en": "Photo is invalid or unavailable",
+      "ru": "Фото недопустимо или недоступно",
+      "th": "รูปไม่ถูกต้องหรือไม่พร้อมใช้งาน"
+    },
+    "routerequired": {
+      "en": "Another service route is required",
+      "ru": "Требуется другой маршрут услуги",
+      "th": "ต้องเลือกเส้นทางบริการอื่น"
+    },
+    "stopcondition": {
+      "en": "Service stop condition applies",
+      "ru": "Действует условие остановки услуги",
+      "th": "เข้าเงื่อนไขหยุดให้บริการ"
+    },
+    "publishedsnapshotimmutable": {
+      "en": "Published facts cannot be edited",
+      "ru": "Опубликованный снимок изменять нельзя",
+      "th": "แก้ไขข้อมูลที่เผยแพร่แล้วไม่ได้"
+    },
+    "publicationexpired": {
+      "en": "Publication deadline passed",
+      "ru": "Срок публикации истёк",
+      "th": "พ้นกำหนดเผยแพร่แล้ว"
+    },
+    "specializationmismatch": {
+      "en": "Service specialization does not match",
+      "ru": "Специализация не соответствует заказу",
+      "th": "ความเชี่ยวชาญไม่ตรงกับงาน"
+    },
+    "chatclosed": {
+      "en": "Chat is closed for sending",
+      "ru": "Отправка в закрытый чат запрещена",
+      "th": "แชทปิดรับข้อความแล้ว"
+    },
+    "confirmationrequired": {
+      "en": "Explicit confirmation required",
+      "ru": "Требуется явное подтверждение",
+      "th": "ต้องยืนยันอย่างชัดเจน"
+    },
+    "discussionrequired": {
+      "en": "Prior discussion required",
+      "ru": "Требуется предварительное обсуждение",
+      "th": "ต้องหารือก่อน"
+    },
+    "pricealreadyrevised": {
+      "en": "Price revision already used",
+      "ru": "Изменение цены уже использовано",
+      "th": "ใช้สิทธิ์ปรับราคาแล้ว"
+    },
+    "finalapplicationrequired": {
+      "en": "Confirmed final application required",
+      "ru": "Требуется подтверждённая окончательная заявка",
+      "th": "ต้องมีข้อเสนองานขั้นสุดท้ายที่ยืนยันแล้ว"
+    },
+    "reservationexpired": {
+      "en": "Reservation deadline passed",
+      "ru": "Срок резерва истёк",
+      "th": "พ้นกำหนดจองแล้ว"
+    },
+    "cashunavailable": {
+      "en": "Cash jobs are not permitted now",
+      "ru": "Наличные заказы сейчас недоступны",
+      "th": "ขณะนี้รับงานเงินสดไม่ได้"
+    },
+    "paymentoutcomeunknown": {
+      "en": "Payment outcome must be reconciled",
+      "ru": "Необходима сверка неизвестного исхода оплаты",
+      "th": "ต้องตรวจสอบผลชำระเงินที่ยังไม่ทราบ"
+    },
+    "providerconflict": {
+      "en": "Provider facts do not match",
+      "ru": "Факты провайдера не совпадают",
+      "th": "ข้อมูลจากผู้ให้บริการไม่ตรงกัน"
+    },
+    "invalidmoney": {
+      "en": "Invalid exact amount",
+      "ru": "Недопустимая точная сумма",
+      "th": "จำนวนเงินไม่ถูกต้อง"
+    },
+    "invalidrate": {
+      "en": "Invalid exact rate",
+      "ru": "Недопустимая точная ставка",
+      "th": "อัตราไม่ถูกต้อง"
+    },
+    "fixedrecoveryrate": {
+      "en": "The debt recovery formula is fixed",
+      "ru": "Формула удержания долга неизменяема",
+      "th": "สูตรหักชำระหนี้เปลี่ยนไม่ได้"
+    },
+    "destinationunverified": {
+      "en": "Payment destination not verified",
+      "ru": "Платёжное назначение не подтверждено",
+      "th": "ยังไม่ยืนยันปลายทางชำระเงิน"
+    },
+    "routeunavailable": {
+      "en": "Route is unavailable",
+      "ru": "Маршрут недоступен",
+      "th": "ช่องทางไม่พร้อมใช้งาน"
+    },
+    "invalidrepayment": {
+      "en": "Repayment agreement conditions not met",
+      "ru": "Условия погашения не выполнены",
+      "th": "เงื่อนไขชำระหนี้ไม่ครบถ้วน"
+    },
+    "receiptunconfirmed": {
+      "en": "Actual receipt not confirmed",
+      "ru": "Фактическое получение не подтверждено",
+      "th": "ยังไม่ยืนยันการรับเงินจริง"
+    },
+    "debtchanged": {
+      "en": "Debt balance or agreement changed",
+      "ru": "Остаток долга или соглашение изменились",
+      "th": "ยอดหนี้หรือข้อตกลงเปลี่ยนแล้ว"
+    },
+    "invalidtransition": {
+      "en": "Operation is not allowed in this state",
+      "ru": "Операция недопустима в этом состоянии",
+      "th": "สถานะนี้ไม่อนุญาตคำสั่งนี้"
+    },
+    "resolutionrequired": {
+      "en": "Administrative resolution required",
+      "ru": "Требуется административное рассмотрение",
+      "th": "ต้องให้ผู้ดูแลพิจารณา"
+    },
+    "evidencerequired": {
+      "en": "Applicable evidence required",
+      "ru": "Требуется надлежащее доказательство",
+      "th": "ต้องมีหลักฐานที่เกี่ยวข้อง"
+    },
+    "fundsmismatch": {
+      "en": "Financial allocation does not match",
+      "ru": "Распределение средств не согласовано",
+      "th": "การจัดสรรเงินไม่ตรงกัน"
+    },
+    "retentionblocked": {
+      "en": "Retention or legal restrictions block this action",
+      "ru": "Действие заблокировано хранением или правовыми ограничениями",
+      "th": "เงื่อนไขเก็บข้อมูลหรือกฎหมายระงับการดำเนินการ"
+    },
+    "selforderforbidden": {
+      "en": "Self-assignment is prohibited",
+      "ru": "Самоназначение запрещено",
+      "th": "ห้ามรับงานของตนเอง"
+    },
+    "textrejected": {
+      "en": "Text rejected by safety policy",
+      "ru": "Текст отклонён политикой безопасности",
+      "th": "นโยบายความปลอดภัยปฏิเสธข้อความ"
+    },
+    "textsafetyunavailable": {
+      "en": "Text safety check unavailable",
+      "ru": "Проверка безопасности текста недоступна",
+      "th": "ตรวจสอบความปลอดภัยข้อความไม่ได้"
+    },
+    "repositoryunavailable": {
+      "en": "Storage unavailable",
+      "ru": "Хранилище недоступно",
+      "th": "ที่เก็บข้อมูลไม่พร้อมใช้งาน"
+    },
+    "repositoryoutcomeunknown": {
+      "en": "Storage outcome is not confirmed",
+      "ru": "Исход записи в хранилище не подтверждён",
+      "th": "ยังไม่ยืนยันผลบันทึกข้อมูล"
+    },
+    "badrequest": {
+      "en": "Invalid request envelope",
+      "ru": "Некорректная оболочка запроса",
+      "th": "รูปแบบคำขอไม่ถูกต้อง"
+    },
+    "unsupportedmediatype": {
+      "en": "Unsupported media format",
+      "ru": "Неподдерживаемый формат медиа",
+      "th": "ไม่รองรับชนิดสื่อ"
+    },
+    "infrastructureunavailable": {
+      "en": "Infrastructure dependency unavailable",
+      "ru": "Инфраструктурная зависимость недоступна",
+      "th": "ส่วนโครงสร้างพื้นฐานไม่พร้อมใช้งาน"
+    },
+    "ratelimited": {
+      "en": "Request limit reached; retry later",
+      "ru": "Достигнут предел запросов; повторите позже",
+      "th": "ถึงขีดจำกัดคำขอ กรุณาลองภายหลัง"
+    }
+  },
   "ui": {
     "en": {
+      "unknownLanguage": "Language not reliably identified",
+      "jobScopePhotos": "Job scope photos",
+      "awaitingReview": "Awaiting review",
+      "requestCompleted": "Request completed",
+      "viewConversation": "View conversation",
+      "reservationDeadline": "Reservation deadline",
+      "noMessages": "No messages yet",
+      "noRequests": "No requests yet",
+      "noOperations": "No operations yet",
+      "shownRecords": "Showing {count} records",
+      "shownRecord": "Showing {count} record",
+      "shownFewRecords": "Showing {count} records",
+      "confirmWithdraw": "Withdraw this request?",
+      "copied": "Copied",
+      "copyFailed": "Could not copy. Select and copy the value.",
+      "reviewRequest": "Review request",
+      "openRequest": "Open request",
+      "technicalData": "Technical data",
+      "periodMetrics": "Metrics for the period",
+      "relatedRecords": "Related records ({count})",
+      "searchById": "Search by ID",
+      "loadMore20": "Show 20 more",
+      "personalEmail": "Personal email",
+      "accessActive": "Access active",
+      "accessRevoked": "Access revoked",
+      "noEmployees": "No assigned employees",
+      "occupiedSeats": "{count} of {total} seats occupied",
+      "addEmployee": "Add employee",
+      "changeSeats": "Change seat limit",
+      "employeeRights": "Employee permissions",
+      "managementDelegation": "Management delegation",
+      "settingsAccess": "System settings access",
+      "keyConfigured": "Individual key configured",
+      "keyNotConfigured": "Individual key not configured",
+      "revokeKey": "Revoke individual key",
+      "mutationUncertain": "The result is not confirmed. Retry checks the same operation without creating a new one.",
+      "effectiveDebtThreshold": "Effective debt threshold",
+      "policyRepaymentRoutes": "Master debt repayment methods",
+      "auditIdentifier": "Search by identifier",
+      "auditIdentifierHelp": "Exact job, request, user, event or operation ID in the authorized historical links.",
+      "diagnosticIdentifier": "Diagnostic correlation code",
+      "diagnosticIdentifierHelp": "32-character correlation ID or 64-character hashed operation, event or attempt reference; not a job ID.",
+      "systemComponent": "System component",
+      "eventIdentifier": "Event identifier",
+      "operationIdentifier": "Operation identifier",
+      "subjectIdentifier": "Subject identifier",
+      "attemptIdentifier": "Attempt reference (hash)",
+      "agreementIdentifier": "Agreement identifier",
+      "receivingBasis": "Receipt basis",
+      "fundsNotReceived": "Agreement is not confirmation of funds received",
+      "notificationsTitle": "Notifications",
+      "event_inactivity_threshold_reached": "Inactivity threshold requires administrative review",
+      "administration": "Employee access",
+      "employees": "Employees",
+      "permissions": "Permissions",
+      "delegation": "Delegated management",
+      "delegationUntil": "Delegation expiry (blank: until revoked)",
+      "grantDelegation": "Set delegation",
+      "revokeAccess": "Revoke access",
+      "managementProof": "Own enhanced authentication proof",
+      "staffSeats": "Employee seats",
+      "emailAddress": "Email address",
+      "emailEnabled": "Duplicate important notifications by email",
+      "emailVerified": "Address verified",
+      "emailUnverified": "Address not verified: external sending is blocked",
+      "verifyEmail": "Verify address",
+      "acceptCash": "I confirm receipt of the cash funds",
+      "receivingChannel": "Receiving channel / provider account scope",
+      "receivingReference": "Incoming transaction / document reference",
+      "reasonClose": "Reason for closing the request",
+      "requestedAmount": "Requested amount",
+      "receivedAmount": "Received amount",
+      "globalSource": "Inherited global threshold",
+      "individualSource": "Individual threshold",
+      "searchMaster": "Find a service provider",
+      "selectRequest": "Select a repayment request",
+      "repaymentMasterName": "Provider name",
+      "repaymentMasterId": "Provider ID",
+      "repaymentRequestId": "Request ID",
+      "noRepaymentRequests": "No repayment requests",
+      "goRepayment": "Go to repayment",
+      "clearRepaymentSelection": "Clear selection",
+      "financialHistory": "Financial history",
+      "mineInbox": "My notifications",
+      "staffInbox": "All employees",
+      "recipient": "Recipient",
+      "needsAction": "Action required",
+      "openResource": "Open related record",
+      "inspectCase": "Review case history",
+      "paymentMethod": "Payment method",
+      "fundsState": "Funds state",
+      "cancellationClassification": "Cancellation classification",
+      "remainingWork": "Remaining work",
+      "workStopped": "Work stopped",
+      "financialConsent": "Financial consent",
+      "noCancellationResponse": "No cancellation response received",
+      "paymentMethods": "Payment methods",
+      "addressPublicHint": "Public",
+      "confirm": "Confirm",
+      "paymentInstruction": "Payment instruction",
+      "paymentRecipient": "Recipient",
+      "paymentBank": "Bank",
+      "paymentAccount": "Account number",
+      "paymentPromptPayId": "PromptPay identifier",
+      "paymentQr": "QR code (PNG)",
+      "paymentAction": "Payment action (HTTPS)",
+      "instructionHistory": "Previous instructions (not valid for payment)",
+      "saveQr": "Save QR code",
+      "processedBy": "Confirmed action by",
+      "processedAt": "Confirmed action time",
+      "deadlineRemaining": "Time remaining",
+      "deadlineExpired": "Deadline passed; server state determines the outcome",
+      "publicationDeadline": "Publication / reservation deadline",
+      "cancellationDeadline": "Cancellation response deadline",
+      "inactivityDeadline": "Administrative inactivity review threshold",
+      "noNewRequests": "No new requests",
+      "activeRequests": "Active",
+      "completedRequests": "Completed",
+      "noSamples": "No data",
+      "accessUnavailable": "Not available with current permissions",
+      "diagnosticsCapacity": "Diagnostic ring capacity",
+      "diagnosticsDropped": "Records dropped in this process instance",
+      "copyIdentifier": "Copy identifier",
+      "showRelated": "Show related records",
+      "supportTitle": "Support",
+      "myRequests": "My requests",
+      "requestHelpInfo": "Your request is reviewed by HELPY. Sending this form does not create a chat.",
+      "searchPlace": "District, street, city",
+      "locateMe": "My location",
+      "locationDenied": "Location is unavailable or permission was declined. Select a point manually.",
+      "changePoint": "Change the map point",
+      "manualAddressCheck": "Find this address on the map and confirm its location.",
+      "policyParameter": "Parameter",
+      "policyChange": "Change",
+      "repaymentDetails": "Details / action",
+      "timeAccuracy": "Exact duration; hours or minutes. Fractions are accepted only when they represent whole wire seconds.",
+      "historyLimitHelp": "Number of completed jobs visible in user history; not a storage limit.",
+      "communicationRetentionHelp": "Retention after confirmed completion of the job.",
+      "accountRetentionHelp": "Retention from the established origin of the corresponding records.",
+      "supportPhotoHelp": "Optional photos in the initial Contact HELPY form only; not job photos or support-chat messages.",
+      "localePolicyHelp": "Available interface languages. Published catalogue editions must still be approved in TH, RU and EN.",
+      "mutualFeeHelp": "Percentage of the agreed noncash job amount for mutual client-initiated cancellation before arrival, when no work was performed.",
+      "falseCallFeeHelp": "Percentage of the agreed noncash amount for a confirmed False Call after arrival. No additional commission.",
+      "falseCallShareHelp": "Percentage of the False Call fee, not of the entire job amount. HELPY receives the remainder.",
+      "cancellationResponseHelp": "After expiry without an answer, an administrator reviews the matter. Silence is not consent; noncash funds remain held.",
+      "cancellationReminderHelp": "Reminder interval for the party whose response to cancellation is awaited.",
+      "inactivityFirstHelp": "Time without activity in a working job before the first reminder, including after client acceptance.",
+      "inactivityRepeatHelp": "Interval of subsequent reminders while inactivity continues.",
+      "inactivityThresholdHelp": "Allows administrative review. Does not automatically complete or cancel the job, charge a fee, refund or pay out.",
+      "individualDebtThreshold": "Individual debt threshold",
+      "repaymentAmount": "Repayment amount (THB)",
+      "agreedAmount": "Agreed amount",
+      "copyCoordinates": "Copy coordinates",
+      "pointSelected": "Point selected",
+      "jobContext": "Job",
+      "minutes": "minutes",
+      "hours": "hours",
+      "all": "All",
+      "noRecords": "No records match the selected conditions",
+      "applyFilters": "Apply the changed filters",
+      "superadmin": "Superadministrator",
+      "administrator": "Administrator",
+      "dialogs": "Dialogs",
+      "finance": "Finances",
+      "auditDiagnostics": "Audit and diagnostics",
+      "auditLog": "Business audit",
+      "technicalDiagnostics": "Technical diagnostics",
+      "periodFrom": "From (local time)",
+      "periodTo": "To (local time)",
+      "operationType": "Operation type",
+      "resultStatus": "Result status",
+      "identifier": "Identifier",
+      "actor": "Actor",
+      "previousValue": "Previous value",
+      "newValue": "New value",
+      "latencyMs": "Duration (ms)",
+      "correlationId": "Diagnostic ID",
+      "readiness": "Dependency readiness",
+      "capabilityNotice": "Configured capability is not proof of provider availability or production reliability.",
+      "activeResolutions": "Active Resolution cases",
+      "negotiationTime": "Recorded negotiation time (seconds)",
+      "cancellationTime": "Recorded cancellation response time (seconds)",
+      "retentionEligible": "Eligible for an explicitly authorized retention action",
+      "retentionBlocked": "Retention action is blocked",
+      "platformInbox": "Inbox",
+      "deliveryState": "Current channel delivery state",
+      "deliveryConfirmed": "Channel acknowledged delivery; device display and sound are not guaranteed",
+      "deliveryFailed": "Channel confirmed delivery failure",
+      "loadMore": "Show more",
+      "notificationPreferences": "Notification preferences",
+      "outstandingDebt": "Debt owed to HELPY",
+      "mobileDebtThreshold": "Debt threshold",
+      "mobileOutstandingDebt": "Debt owed to Helpy",
+      "useGlobalThreshold": "Use the global debt threshold",
+      "cashAvailable": "Cash orders allowed",
+      "noncashOnly": "Cash orders unavailable",
+      "payout": "Payout",
+      "refund": "Refund",
+      "compensation": "Compensation",
+      "repayment": "Debt repayment",
+      "providerPending": "Awaiting provider confirmation",
+      "providerUnknown": "Provider outcome unknown; a new transfer is blocked",
+      "providerSuccess": "Confirmed success",
+      "providerFailed": "Confirmed failure",
+      "readyForExecution": "Awaiting execution",
+      "repaymentAgreed": "Repayment agreed",
+      "repaymentReceived": "Repayment received",
+      "receipt": "Receipt",
+      "agreement": "Agreement",
+      "actuallyReceived": "I confirm actual receipt of this exact amount",
+      "financeEvidence": "Confirmation of funds received",
+      "requestRepayment": "Request repayment",
+      "agreeRepayment": "Agree repayment",
+      "receiveRepayment": "Confirm receipt",
+      "closeRepayment": "Close repayment request",
+      "notificationSound": "Request sound when allowed by the operating system",
+      "noChannel": "No external channel is available. Inbox remains available.",
+      "saveChanges": "Save changes",
+      "systemEvent": "System notification",
+      "event_job_published": "A job is available",
+      "event_initial_offer_sent": "A new offer",
+      "event_chat_message": "A new message",
+      "event_price_adjustment_requested": "Price adjustment requested",
+      "event_price_adjustment_approved": "Price adjustment approved",
+      "event_price_adjustment_rejected": "Price adjustment declined",
+      "event_final_application_sent": "Final application received",
+      "event_chat_closed": "Conversation closed",
+      "event_master_selected": "Service provider selected",
+      "event_master_assigned": "Service provider assigned",
+      "event_negotiations_closed": "Negotiations closed",
+      "event_master_voluntary_refusal": "Service provider declined",
+      "event_refusal_recorded_warning": "Refusal recorded",
+      "event_repeated_refusal_warning": "Repeated refusal warning",
+      "event_publication_closed": "Job publication closed",
+      "event_payment_status": "Financial status changed",
+      "event_payment_requested": "Payment requested",
+      "event_reservation_released": "Reservation released",
+      "event_completion_confirmed_by_client": "Client accepted the work",
+      "event_correction_requested": "Correction requested",
+      "event_evidence_submitted": "Work evidence submitted",
+      "event_completed": "Job completed",
+      "event_refusal_streak_reset": "Refusal counter reset",
+      "event_cancellation_requested": "Cancellation requested",
+      "event_cancellation_response": "Cancellation response received",
+      "event_resolution_opened": "Resolution opened",
+      "event_resolution_decided": "Resolution decided",
+      "event_negotiation_reminder": "Negotiation reminder",
+      "event_cancellation_reminder": "Cancellation reminder",
+      "event_inactivity_reminder": "Job activity reminder",
+      "event_payout_requested": "Payout prepared",
+      "event_debt_repayment_requested": "Debt repayment requested",
+      "event_debt_repayment_agreed": "Debt repayment agreed",
+      "event_debt_repayment_received": "Debt repayment received",
+      "event_debt_repayment_closed": "Debt repayment request closed",
+      "event_support_opened": "Helpy support opened a conversation",
+      "event_support_closed": "The user closed the support chat",
+      "pushNewMessage": "New message",
+      "pushSystemNotification": "System notification",
+      "event_inbox_message": "A message from Helpy",
+      "event_feedback_received": "Feedback received",
+      "event_contact_requested": "Contact request received",
+      "noDialogs": "No dialogs yet",
+      "supportTeam": "Helpy Support",
+      "temporaryChat": "Temporary chat",
+      "workingChat": "Working chat",
+      "supportChat": "Support chat",
+      "closedChat": "Chat closed",
+      "sendMessage": "Send message",
+      "writeMessage": "Write a message",
+      "endNegotiation": "End negotiations",
+      "confirmEndNegotiation": "Ending negotiations cancels the active offer and any unaccepted Final Application. A master's refusal may be recorded once. Closing this screen does not end negotiations.",
+      "closeSupport": "Close chat",
+      "confirmCloseSupport": "Chat history remains available after closing the chat",
+      "translationFailed": "Translation is unavailable. The original message is shown.",
+      "messageRejected": "The message was not accepted. Check the text and try again.",
+      "chatDeadline": "Deadline (UTC)",
+      "closeWindowNotice": "Closing this screen does not end the conversation.",
+      "contactHelpy": "Contact HELPY",
+      "photoAttachments": "Photos",
+      "addPhoto": "Add photo",
+      "supportRequests": "Contact requests",
+      "supportReason": "Reason for contacting us",
+      "sendSupportRequest": "Send request",
+      "withdrawSupportRequest": "Withdraw request",
+      "requestPending": "Awaiting support",
+      "requestOpened": "Support chat opened",
+      "requestWithdrawn": "Request withdrawn",
+      "openSupportChat": "Open support chat",
+      "supportRequestNotice": "Sending a request does not open a chat. HELPY will open a support conversation after reviewing it.",
+      "supportRequestBlockedChat": "You already have an open support chat.",
+      "contactDataWarning": "Do not share contact details",
+      "negotiationsContinue": "Negotiations continue",
+      "chatClosedByExpiry": "Time expired — chat closed",
+      "negotiationTimeExpired": "Time expired",
+      "supportRequestBlockedPending": "Your request is awaiting review. You can withdraw it before submitting another.",
       "catalogTitle": "Service catalogue",
       "jobsTitle": "Available jobs",
       "customer": "Customer",
@@ -70,6 +1690,7 @@
       "address": "District and street",
       "cancel": "Cancel",
       "selectService": "Select a service",
+      "builtInEquipment": "Built-in appliance!",
       "invalidInput": "Check the entered data.",
       "translationDraft": "Translation suggestion",
       "translate": "Translate",
@@ -80,6 +1701,7 @@
       "reloadServer": "Discard edits and load server version",
       "requiredField": "Required",
       "width": "Width",
+      "centimetre": "cm",
       "height": "Height",
       "depth": "Depth",
       "minimumRows": "Minimum rows",
@@ -125,6 +1747,8 @@
       "openJobs": "Open jobs",
       "workRules": "Work rules",
       "generalRules": "General rules",
+      "clientRules": "Client rules",
+      "masterRules": "Master rules",
       "serviceInformation": "Service information",
       "postOrder": "Post job",
       "noOptions": "No options available right now",
@@ -160,9 +1784,417 @@
       "draftSaved": "Draft saved",
       "translationApproved": "Translation approved",
       "catalogueTextsApproved": "All catalogue texts approved",
-      "cataloguePublished": "Catalogue published successfully"
+      "cataloguePublished": "Catalogue published successfully",
+      "systemSettings": "System settings",
+      "individualKey": "Individual access key",
+      "confirmAccess": "Confirm access",
+      "effectiveFrom": "Effective from",
+      "policyPublication": "Publication and negotiation",
+      "policyPayment": "Payment",
+      "policyFinance": "Commission and debt",
+      "policyCancellation": "Cancellation and inactivity",
+      "policyHistory": "History and data retention",
+      "policyAttachments": "Attachments and languages",
+      "policyConditions": "Changes apply to new snapshots and timers. Existing snapshots and deadlines are not recalculated.",
+      "policyRetentionNotice": "Retention changes do not delete data. Minimums are 90 days for communication/evidence and one calendar year for financial/audit/account records unless an approved legal basis permits otherwise. Existing record-specific and legal restrictions still apply.",
+      "fixedRecoveryNotice": "Debt recovery is the lesser of current debt and 70% of the amount after commission. Not editable.",
+      "seconds": "seconds",
+      "days": "days",
+      "years": "years",
+      "policyPositiveInteger": "Positive whole number; related periods must remain consistent. Server validation applies.",
+      "policyRateRange": "0-100%; exact value. Existing financial snapshots do not change.",
+      "policyMoneyRange": "Whole THB, zero or more. A zero threshold disables Cash without disabling noncash work.",
+      "policyInitialDuration": "Initial job publication period",
+      "policyInitialAutoClose": "Automatically close the initial job publication",
+      "policyRepeatDurations": "Repeated job publications",
+      "policyRepeatFloor": "Minimum repeated job publication period",
+      "policyNegotiationFirstReminder": "First reminder to the party whose response is awaited",
+      "policyNegotiationRepeatReminder": "Repeated reminder interval",
+      "policyPaymentSelectionTimeout": "Time for the client to start payment",
+      "policyProviderConfirmation": "Payment operation confirmation waiting period",
+      "policyClientPaymentRoutes": "Customer payment methods",
+      "policyMasterPayoutRoutes": "Payout methods",
+      "policyCommission": "Helpy commission",
+      "policyGlobalDebtThreshold": "Default debt threshold",
+      "policyMutualCancellationFee": "Mutual cancellation fee",
+      "policyFalseCallFee": "False Call fee",
+      "policyFalseCallMasterShare": "Provider share of False Call fee",
+      "policyCancellationResponse": "Cancellation response period",
+      "policyCancellationReminder": "Cancellation reminder interval",
+      "policyInactivityFirstReminder": "First inactivity reminder",
+      "policyInactivityRepeatReminder": "Repeat inactivity reminder",
+      "policyInactivityThreshold": "Inactivity review threshold",
+      "policyHistoryLimit": "Visible history limit",
+      "policyCommunicationRetention": "Communication record retention",
+      "policyEvidenceRetention": "Evidence retention",
+      "policyFinancialRetention": "Financial record retention",
+      "policyAuditRetention": "Audit record retention",
+      "policyAccountRetention": "Account record retention",
+      "policySupportRequestPhotoLimit": "Contact request photo limit",
+      "policyLocales": "Interface languages",
+      "cash": "Cash",
+      "bankTransfer": "Bank transfer",
+      "wallet": "TrueMoney / Wallet",
+      "card": "Card",
+      "promptpay": "PromptPay QR",
+      "localWorkspace": "Local integration workspace",
+      "addressMap": "Address and map",
+      "addressBuilding": "Building, hotel or condominium",
+      "addressFloor": "Building floor",
+      "addressUnit": "Room, unit or apartment",
+      "addressPrivateDetails": "Additional private details",
+      "choosePoint": "Choose a point",
+      "confirmPoint": "Confirm point",
+      "removePoint": "Remove point",
+      "savedPoint": "Saved point",
+      "noPoint": "No point selected",
+      "clearMap": "Clear map",
+      "mapLicense": "Map credits and license",
+      "addressOriginalHint": "An English name was not available. Check the original name and edit it if needed.",
+      "receiptNumberPending": "Number not yet assigned",
+      "zoomPhotoIn": "Zoom in on photo",
+      "zoomPhotoOut": "Zoom out of photo",
+      "mapUnavailable": "Map configuration is unavailable. Manual address entry is still available.",
+      "geocodingFailed": "Unable to resolve the address. The map point and draft have been kept.",
+      "viewPoint": "View selected map point",
+      "confirmedSession": "Confirmed session",
+      "jobIdentifier": "Service job identifier",
+      "manualPointHint": "Select a point manually. Location permission is not required.",
+      "readOnly": "Read only",
+      "saveAddress": "Save address",
+      "publicAddressHelp": "Enter only the district and street in the public address. Building, floor and unit are optional private fields.",
+      "checkAddressPoint": "After changing the district or street, check the selected point on the map.",
+      "evidenceRetentionHelp": "Retention of materials and evidence for a completed job.",
+      "financialRetentionHelp": "Retention of financial records from their established start date.",
+      "auditRetentionHelp": "Retention of records of system actions and events.",
+      "delegationScope": "Delegated management permissions",
+      "revokeDelegation": "Revoke delegation",
+      "delegationActive": "Delegation active",
+      "delegationExpired": "Delegation expired",
+      "delegationInactive": "No active delegation",
+      "untilRevoked": "Until revoked",
+      "stepUpUntil": "Additional access until",
+      "awaitingReceipt": "Agreed · awaiting confirmation of funds received",
+      "receivedAt": "Funds received at",
+      "repaymentUnavailable": "This repayment is unavailable",
+      "amount": "Amount",
+      "sampleCount": "Records",
+      "metricsPeriod": "Averages for the applied period",
+      "currentSnapshot": "Current state",
+      "authSignInTitle": "Sign in",
+      "authRegisterTitle": "Registration",
+      "authRecoveryTitle": "Recover access",
+      "authRegister": "Register",
+      "authGoogle": "Continue with Google",
+      "authOr": "or",
+      "authPassword": "Password",
+      "authShowPassword": "Show password",
+      "authHidePassword": "Hide password",
+      "authForgotPassword": "Forgot password?",
+      "authRecover": "Recover access",
+      "authExistingAccount": "Already have an account? Sign in",
+      "authInitialPassword": "We’ll send the password to the email address provided",
+      "authUnavailable": "Authentication is not connected yet. No request has been sent.",
+      "authFailed": "Unable to complete the request. Please try again.",
+      "authRequestAccepted": "Request received. If the address is eligible, instructions will be sent by email.",
+      "supportRequestFilter": "Request filter"
     },
     "th": {
+      "unknownLanguage": "ยังระบุภาษาอย่างน่าเชื่อถือไม่ได้",
+      "jobScopePhotos": "รูปภาพรายละเอียดงาน",
+      "awaitingReview": "รอการพิจารณา",
+      "requestCompleted": "คำขอเสร็จสิ้น",
+      "viewConversation": "ดูประวัติการสนทนา",
+      "reservationDeadline": "กำหนดเวลาการจอง",
+      "noMessages": "ยังไม่มีข้อความ",
+      "noRequests": "ยังไม่มีคำขอ",
+      "noOperations": "ยังไม่มีรายการ",
+      "shownRecords": "แสดง {count} รายการ",
+      "shownRecord": "แสดง {count} รายการ",
+      "shownFewRecords": "แสดง {count} รายการ",
+      "confirmWithdraw": "ถอนคำขอนี้หรือไม่?",
+      "copied": "คัดลอกแล้ว",
+      "copyFailed": "คัดลอกไม่สำเร็จ โปรดเลือกและคัดลอกค่า",
+      "reviewRequest": "พิจารณาคำขอ",
+      "openRequest": "เปิดคำขอ",
+      "technicalData": "ข้อมูลทางเทคนิค",
+      "periodMetrics": "ตัวชี้วัดในช่วงเวลา",
+      "relatedRecords": "รายการที่เกี่ยวข้อง ({count})",
+      "searchById": "ค้นหาด้วย ID",
+      "loadMore20": "แสดงเพิ่มอีก 20 รายการ",
+      "personalEmail": "อีเมลส่วนบุคคล",
+      "accessActive": "สิทธิ์ใช้งานอยู่",
+      "accessRevoked": "เพิกถอนสิทธิ์แล้ว",
+      "noEmployees": "ยังไม่มีพนักงานที่ได้รับมอบหมาย",
+      "occupiedSeats": "ใช้งาน {count} จาก {total} ที่นั่ง",
+      "addEmployee": "เพิ่มพนักงาน",
+      "changeSeats": "เปลี่ยนจำนวนที่นั่ง",
+      "employeeRights": "สิทธิ์ของพนักงาน",
+      "managementDelegation": "การมอบหมายสิทธิ์จัดการ",
+      "settingsAccess": "สิทธิ์เข้าถึงการตั้งค่าระบบ",
+      "keyConfigured": "กำหนดรหัสส่วนบุคคลแล้ว",
+      "keyNotConfigured": "ยังไม่ได้กำหนดรหัสส่วนบุคคล",
+      "revokeKey": "เพิกถอนรหัสส่วนบุคคล",
+      "mutationUncertain": "ผลลัพธ์ยังไม่ได้รับการยืนยัน การลองอีกครั้งจะตรวจสอบการดำเนินการเดิมโดยไม่สร้างการดำเนินการใหม่",
+      "effectiveDebtThreshold": "เกณฑ์หนี้ที่มีผล",
+      "policyRepaymentRoutes": "วิธีชำระหนี้ของผู้ให้บริการ",
+      "auditIdentifier": "ค้นหาตามรหัส",
+      "auditIdentifierHelp": "รหัสงาน คำขอ ผู้ใช้ เหตุการณ์ หรือคำสั่งที่ตรงกันในประวัติซึ่งได้รับสิทธิ์",
+      "diagnosticIdentifier": "รหัสเชื่อมโยงการวินิจฉัย",
+      "diagnosticIdentifierHelp": "รหัสเชื่อมโยง 32 ตัวอักษร หรือแฮชคำสั่ง เหตุการณ์ หรือความพยายาม 64 ตัวอักษร ไม่ใช่รหัสงาน",
+      "systemComponent": "ส่วนประกอบระบบ",
+      "eventIdentifier": "รหัสเหตุการณ์",
+      "operationIdentifier": "รหัสคำสั่ง",
+      "subjectIdentifier": "รหัสเป้าหมาย",
+      "attemptIdentifier": "รหัสอ้างอิงความพยายาม (แฮช)",
+      "agreementIdentifier": "รหัสข้อตกลง",
+      "receivingBasis": "หลักฐานรับเงิน",
+      "fundsNotReceived": "การตกลงไม่ใช่การยืนยันว่าได้รับเงิน",
+      "notificationsTitle": "การแจ้งเตือน",
+      "event_inactivity_threshold_reached": "พ้นเกณฑ์ไม่มีความเคลื่อนไหว ต้องให้ผู้ดูแลพิจารณา",
+      "administration": "สิทธิ์เข้าถึงของพนักงาน",
+      "employees": "พนักงาน",
+      "permissions": "สิทธิ์",
+      "delegation": "การมอบสิทธิ์จัดการ",
+      "delegationUntil": "วันหมดอายุสิทธิ์ (เว้นว่าง: จนกว่าจะเพิกถอน)",
+      "grantDelegation": "กำหนดการมอบสิทธิ์",
+      "revokeAccess": "เพิกถอนสิทธิ์เข้าถึง",
+      "managementProof": "หลักฐานยืนยันตัวตนขั้นสูงของตนเอง",
+      "staffSeats": "จำนวนสิทธิ์พนักงาน",
+      "emailAddress": "ที่อยู่อีเมล",
+      "emailEnabled": "ส่งสำเนาการแจ้งเตือนสำคัญทางอีเมล",
+      "emailVerified": "ยืนยันที่อยู่อีเมลแล้ว",
+      "emailUnverified": "ยังไม่ยืนยันที่อยู่อีเมล: ระงับการส่งภายนอก",
+      "verifyEmail": "ยืนยันที่อยู่อีเมล",
+      "acceptCash": "ข้าพเจ้ายืนยันว่าได้รับเงินสดแล้ว",
+      "receivingChannel": "ช่องทางรับเงิน / บัญชีผู้ให้บริการ",
+      "receivingReference": "รหัสธุรกรรมรับเงิน / เอกสาร",
+      "reasonClose": "เหตุผลในการปิดคำขอ",
+      "requestedAmount": "จำนวนเงินที่ขอ",
+      "receivedAmount": "จำนวนเงินที่ได้รับ",
+      "globalSource": "ใช้เกณฑ์หนี้ส่วนกลาง",
+      "individualSource": "เกณฑ์หนี้รายบุคคล",
+      "searchMaster": "ค้นหาผู้ให้บริการ",
+      "selectRequest": "เลือกคำขอชำระหนี้",
+      "repaymentMasterName": "ชื่อผู้ให้บริการ",
+      "repaymentMasterId": "รหัสผู้ให้บริการ",
+      "repaymentRequestId": "รหัสคำขอ",
+      "noRepaymentRequests": "ไม่มีคำขอชำระหนี้",
+      "goRepayment": "ไปที่การชำระหนี้",
+      "clearRepaymentSelection": "ล้างการเลือก",
+      "financialHistory": "ประวัติการเงิน",
+      "mineInbox": "การแจ้งเตือนของฉัน",
+      "staffInbox": "พนักงานทั้งหมด",
+      "recipient": "ผู้รับ",
+      "needsAction": "ต้องดำเนินการ",
+      "openResource": "เปิดรายการที่เกี่ยวข้อง",
+      "inspectCase": "ตรวจสอบประวัติกรณี",
+      "paymentMethod": "วิธีชำระเงิน",
+      "fundsState": "สถานะเงิน",
+      "cancellationClassification": "ประเภทการยกเลิก",
+      "remainingWork": "งานที่เหลือ",
+      "workStopped": "หยุดทำงานแล้ว",
+      "financialConsent": "ความยินยอมด้านการเงิน",
+      "noCancellationResponse": "ยังไม่ได้รับคำตอบการยกเลิก",
+      "paymentMethods": "วิธีชำระเงิน",
+      "addressPublicHint": "เปิดเผย",
+      "confirm": "ยืนยัน",
+      "paymentInstruction": "คำแนะนำการชำระเงิน",
+      "paymentRecipient": "ผู้รับเงิน",
+      "paymentBank": "ธนาคาร",
+      "paymentAccount": "เลขที่บัญชี",
+      "paymentPromptPayId": "หมายเลขพร้อมเพย์",
+      "paymentQr": "รหัส QR (PNG)",
+      "paymentAction": "ดำเนินการชำระเงิน (HTTPS)",
+      "instructionHistory": "คำแนะนำก่อนหน้า (ใช้ชำระเงินไม่ได้)",
+      "saveQr": "บันทึกรหัส QR",
+      "processedBy": "ผู้ดำเนินการที่ยืนยันแล้ว",
+      "processedAt": "เวลาที่ดำเนินการยืนยันแล้ว",
+      "deadlineRemaining": "เวลาที่เหลือ",
+      "deadlineExpired": "พ้นกำหนดแล้ว ผลลัพธ์ขึ้นอยู่กับสถานะเซิร์ฟเวอร์",
+      "publicationDeadline": "กำหนดเผยแพร่ / จองงาน",
+      "cancellationDeadline": "กำหนดตอบคำขอยกเลิก",
+      "inactivityDeadline": "เกณฑ์ให้ผู้ดูแลพิจารณาการไม่มีความเคลื่อนไหว",
+      "noNewRequests": "ไม่มีคำขอใหม่",
+      "activeRequests": "กำลังดำเนินการ",
+      "completedRequests": "เสร็จสิ้น",
+      "noSamples": "ไม่มีข้อมูล",
+      "accessUnavailable": "สิทธิ์ปัจจุบันไม่อนุญาตให้ดู",
+      "diagnosticsCapacity": "ความจุบันทึกวินิจฉัยแบบวงแหวน",
+      "diagnosticsDropped": "รายการที่ไม่ได้บันทึกในอินสแตนซ์กระบวนการนี้",
+      "copyIdentifier": "คัดลอกรหัส",
+      "showRelated": "แสดงรายการที่เกี่ยวข้อง",
+      "supportTitle": "การช่วยเหลือ",
+      "myRequests": "คำขอของฉัน",
+      "requestHelpInfo": "HELPY จะพิจารณาคำขอ การส่งแบบฟอร์มนี้ไม่สร้างแชททันที",
+      "searchPlace": "ค้นหาเขต ถนน หรือเมือง",
+      "locateMe": "ตำแหน่งของฉัน",
+      "locationDenied": "ไม่สามารถรับตำแหน่งหรือไม่ได้รับอนุญาต กรุณาเลือกจุดด้วยตนเอง",
+      "changePoint": "เปลี่ยนจุดบนแผนที่",
+      "manualAddressCheck": "ค้นหาที่อยู่นี้บนแผนที่และยืนยันตำแหน่ง",
+      "policyParameter": "พารามิเตอร์",
+      "policyChange": "การเปลี่ยนแปลง",
+      "repaymentDetails": "รายละเอียด / การดำเนินการ",
+      "timeAccuracy": "ระยะเวลาที่แม่นยำเป็นชั่วโมงหรือนาที รับเศษส่วนเฉพาะเมื่อแทนค่าวินาทีเต็มได้",
+      "historyLimitHelp": "จำนวนงานที่เสร็จสิ้นซึ่งแสดงในประวัติ ไม่ใช่ขีดจำกัดการเก็บข้อมูล",
+      "communicationRetentionHelp": "ระยะเวลาเก็บหลังยืนยันการเสร็จสิ้นงาน",
+      "accountRetentionHelp": "ระยะเวลาเก็บนับจากจุดเริ่มต้นที่กำหนดสำหรับข้อมูลนั้น",
+      "supportPhotoHelp": "รูปไม่บังคับในแบบฟอร์มติดต่อ HELPY ครั้งแรกเท่านั้น ไม่ใช้กับรูปงานหรือข้อความแชทช่วยเหลือ",
+      "localePolicyHelp": "ภาษาอินเทอร์เฟซที่ใช้ได้ ฉบับแค็ตตาล็อกที่เผยแพร่ยังต้องอนุมัติภาษาไทย รัสเซีย และอังกฤษ",
+      "mutualFeeHelp": "ร้อยละของราคางานที่ไม่ใช่เงินสด เมื่อทั้งสองฝ่ายตกลงยกเลิกตามคำขอลูกค้าก่อนผู้ให้บริการมาถึง และยังไม่ได้ทำงาน",
+      "falseCallFeeHelp": "ร้อยละของราคาที่ตกลงสำหรับงานไม่ใช่เงินสด เมื่อยืนยันการเรียกใช้บริการโดยไม่มีเหตุหลังมาถึง ไม่คิดค่าคอมมิชชันเพิ่ม",
+      "falseCallShareHelp": "ร้อยละของค่าธรรมเนียมการเรียกโดยไม่มีเหตุ ไม่ใช่ราคางานทั้งหมด ส่วนที่เหลือเป็นของ HELPY",
+      "cancellationResponseHelp": "หากพ้นกำหนดโดยไม่มีคำตอบ ผู้ดูแลจะพิจารณา ความเงียบไม่ถือว่ายินยอม และเงินยังถูกกันไว้",
+      "cancellationReminderHelp": "ช่วงเวลาเตือนฝ่ายที่กำลังรอคำตอบต่อคำขอยกเลิก",
+      "inactivityFirstHelp": "เวลาที่งานไม่มีความเคลื่อนไหวก่อนเตือนครั้งแรก รวมช่วงหลังลูกค้ายอมรับงาน",
+      "inactivityRepeatHelp": "ช่วงเวลาเตือนครั้งต่อไปขณะที่ยังไม่มีความเคลื่อนไหว",
+      "inactivityThresholdHelp": "อนุญาตให้ผู้ดูแลพิจารณา ไม่เสร็จสิ้นหรือยกเลิกงาน ไม่คิดค่าธรรมเนียม คืนเงิน หรือจ่ายเงินโดยอัตโนมัติ",
+      "individualDebtThreshold": "เกณฑ์หนี้รายบุคคล",
+      "repaymentAmount": "จำนวนเงินชำระหนี้ (THB)",
+      "agreedAmount": "จำนวนเงินที่ตกลง",
+      "copyCoordinates": "คัดลอกพิกัด",
+      "pointSelected": "เลือกจุดแล้ว",
+      "jobContext": "งาน",
+      "minutes": "นาที",
+      "hours": "ชั่วโมง",
+      "all": "ทั้งหมด",
+      "noRecords": "ไม่มีรายการตามเงื่อนไขที่เลือก",
+      "applyFilters": "ใช้ตัวกรองที่เปลี่ยนแปลง",
+      "superadmin": "ผู้ดูแลระบบสูงสุด",
+      "administrator": "ผู้ดูแลระบบ",
+      "dialogs": "บทสนทนา",
+      "finance": "การเงิน",
+      "auditDiagnostics": "การตรวจสอบและการวินิจฉัย",
+      "auditLog": "บันทึกการตรวจสอบธุรกิจ",
+      "technicalDiagnostics": "การวินิจฉัยทางเทคนิค",
+      "periodFrom": "ตั้งแต่ (เวลาท้องถิ่น)",
+      "periodTo": "ถึง (เวลาท้องถิ่น)",
+      "operationType": "ประเภทการดำเนินการ",
+      "resultStatus": "สถานะผลลัพธ์",
+      "identifier": "ตัวระบุ",
+      "actor": "ผู้ดำเนินการ",
+      "previousValue": "ค่าเดิม",
+      "newValue": "ค่าใหม่",
+      "latencyMs": "ระยะเวลา (มิลลิวินาที)",
+      "correlationId": "รหัสการวินิจฉัย",
+      "readiness": "ความพร้อมของส่วนที่เกี่ยวข้อง",
+      "capabilityNotice": "การตั้งค่าความสามารถไม่ได้ยืนยันว่าผู้ให้บริการพร้อมใช้งานหรือรับรองความน่าเชื่อถือในระบบจริง",
+      "activeResolutions": "กรณี Resolution ที่ยังดำเนินอยู่",
+      "negotiationTime": "เวลาเจรจาที่บันทึกไว้ (วินาที)",
+      "cancellationTime": "เวลาตอบคำขอยกเลิกที่บันทึกไว้ (วินาที)",
+      "retentionEligible": "มีสิทธิ์ดำเนินการตามระยะเก็บข้อมูลเมื่อได้รับอนุญาตโดยชัดแจ้ง",
+      "retentionBlocked": "ระงับการดำเนินการตามระยะเก็บข้อมูล",
+      "platformInbox": "กล่องข้อความ",
+      "deliveryState": "สถานะการส่งผ่านช่องทางปัจจุบัน",
+      "deliveryConfirmed": "ช่องทางยืนยันการส่งแล้ว แต่ไม่รับประกันการแสดงผลหรือเสียงบนอุปกรณ์",
+      "deliveryFailed": "ช่องทางยืนยันว่าการส่งไม่สำเร็จ",
+      "loadMore": "แสดงเพิ่มเติม",
+      "notificationPreferences": "การตั้งค่าการแจ้งเตือน",
+      "outstandingDebt": "ยอดหนี้ต่อ HELPY",
+      "mobileDebtThreshold": "เกณฑ์หนี้",
+      "mobileOutstandingDebt": "ยอดหนี้ต่อ Helpy",
+      "useGlobalThreshold": "ใช้เกณฑ์หนี้ส่วนกลาง",
+      "cashAvailable": "รับงานที่ชำระด้วยเงินสดได้",
+      "noncashOnly": "ไม่สามารถรับงานที่ชำระด้วยเงินสดได้",
+      "payout": "การจ่ายเงิน",
+      "refund": "การคืนเงิน",
+      "compensation": "ค่าชดเชย",
+      "repayment": "การชำระหนี้",
+      "providerPending": "รอผู้ให้บริการยืนยัน",
+      "providerUnknown": "ยังไม่ทราบผลจากผู้ให้บริการ ไม่อนุญาตให้โอนใหม่",
+      "providerSuccess": "ยืนยันสำเร็จ",
+      "providerFailed": "ยืนยันว่าไม่สำเร็จ",
+      "readyForExecution": "รอดำเนินการ",
+      "repaymentAgreed": "ตกลงการชำระหนี้แล้ว",
+      "repaymentReceived": "รับชำระหนี้แล้ว",
+      "receipt": "ใบรับเงิน",
+      "agreement": "ข้อตกลง",
+      "actuallyReceived": "ข้าพเจ้ายืนยันว่าได้รับเงินตามจำนวนนี้จริง",
+      "financeEvidence": "หลักฐานยืนยันการรับเงิน",
+      "requestRepayment": "ขอชำระหนี้",
+      "agreeRepayment": "ตกลงการชำระหนี้",
+      "receiveRepayment": "ยืนยันการรับเงิน",
+      "closeRepayment": "ปิดคำขอชำระหนี้",
+      "notificationSound": "ขอเสียงแจ้งเตือนเมื่อระบบปฏิบัติการอนุญาต",
+      "noChannel": "ไม่มีช่องทางภายนอก กล่องข้อความยังใช้งานได้",
+      "saveChanges": "บันทึกการเปลี่ยนแปลง",
+      "systemEvent": "การแจ้งเตือนระบบ",
+      "event_job_published": "มีงานเปิดรับ",
+      "event_initial_offer_sent": "ข้อเสนอใหม่",
+      "event_chat_message": "ข้อความใหม่",
+      "event_price_adjustment_requested": "ขอปรับราคา",
+      "event_price_adjustment_approved": "อนุมัติการปรับราคา",
+      "event_price_adjustment_rejected": "ปฏิเสธการปรับราคา",
+      "event_final_application_sent": "ได้รับข้อเสนองานขั้นสุดท้าย",
+      "event_chat_closed": "ปิดการสนทนาแล้ว",
+      "event_master_selected": "เลือกผู้ให้บริการแล้ว",
+      "event_master_assigned": "มอบหมายผู้ให้บริการแล้ว",
+      "event_negotiations_closed": "ยุติการเจรจาแล้ว",
+      "event_master_voluntary_refusal": "ผู้ให้บริการปฏิเสธงาน",
+      "event_refusal_recorded_warning": "บันทึกการปฏิเสธแล้ว",
+      "event_repeated_refusal_warning": "คำเตือนการปฏิเสธซ้ำ",
+      "event_publication_closed": "ปิดประกาศงานแล้ว",
+      "event_payment_status": "สถานะทางการเงินเปลี่ยนแปลง",
+      "event_payment_requested": "ขอชำระเงิน",
+      "event_reservation_released": "ยกเลิกการจองแล้ว",
+      "event_completion_confirmed_by_client": "ลูกค้ายอมรับงานแล้ว",
+      "event_correction_requested": "ขอแก้ไขงาน",
+      "event_evidence_submitted": "ส่งหลักฐานงานแล้ว",
+      "event_completed": "งานเสร็จสมบูรณ์",
+      "event_refusal_streak_reset": "รีเซ็ตจำนวนการปฏิเสธแล้ว",
+      "event_cancellation_requested": "ขอยกเลิกงาน",
+      "event_cancellation_response": "ได้รับคำตอบการยกเลิก",
+      "event_resolution_opened": "เปิดการพิจารณาข้อพิพาท",
+      "event_resolution_decided": "มีคำตัดสินข้อพิพาทแล้ว",
+      "event_negotiation_reminder": "เตือนการเจรจา",
+      "event_cancellation_reminder": "เตือนคำขอยกเลิก",
+      "event_inactivity_reminder": "เตือนกิจกรรมของงาน",
+      "event_payout_requested": "เตรียมการจ่ายเงินแล้ว",
+      "event_debt_repayment_requested": "ได้รับคำขอชำระหนี้",
+      "event_debt_repayment_agreed": "ตกลงการชำระหนี้แล้ว",
+      "event_debt_repayment_received": "รับชำระหนี้แล้ว",
+      "event_debt_repayment_closed": "ปิดคำขอชำระหนี้แล้ว",
+      "event_support_opened": "ฝ่ายช่วยเหลือ Helpy เปิดการสนทนาแล้ว",
+      "event_support_closed": "ผู้ใช้ปิดแชทฝ่ายช่วยเหลือแล้ว",
+      "pushNewMessage": "ข้อความใหม่",
+      "pushSystemNotification": "การแจ้งเตือนระบบ",
+      "event_inbox_message": "ข้อความจาก Helpy",
+      "event_feedback_received": "ได้รับข้อเสนอแนะ",
+      "event_contact_requested": "ได้รับคำขอติดต่อ",
+      "noDialogs": "ยังไม่มีบทสนทนา",
+      "supportTeam": "ฝ่ายช่วยเหลือ Helpy",
+      "temporaryChat": "แชทชั่วคราว",
+      "workingChat": "แชทงาน",
+      "supportChat": "แชทฝ่ายช่วยเหลือ",
+      "closedChat": "แชทปิดแล้ว",
+      "sendMessage": "ส่งข้อความ",
+      "writeMessage": "เขียนข้อความ",
+      "endNegotiation": "ยุติการเจรจา",
+      "confirmEndNegotiation": "การยุติการเจรจาจะยกเลิกข้อเสนอที่ยังมีผลและ Final Application ที่ยังไม่ได้รับการยอมรับ การปฏิเสธของผู้ให้บริการอาจถูกนับหนึ่งครั้ง การปิดหน้าจอนี้ไม่ได้ยุติการเจรจา",
+      "closeSupport": "ปิดแชท",
+      "confirmCloseSupport": "หลังจากปิดแชทแล้ว ยังสามารถดูประวัติการสนทนาได้",
+      "translationFailed": "ไม่สามารถแปลได้ กำลังแสดงข้อความต้นฉบับ",
+      "messageRejected": "ข้อความไม่ได้รับการยอมรับ โปรดตรวจสอบข้อความแล้วลองอีกครั้ง",
+      "chatDeadline": "กำหนดเวลา (UTC)",
+      "closeWindowNotice": "การปิดหน้าจอนี้ไม่ได้ยุติการสนทนา",
+      "contactHelpy": "ติดต่อ HELPY",
+      "photoAttachments": "รูปภาพ",
+      "addPhoto": "เพิ่มรูปภาพ",
+      "supportRequests": "คำขอติดต่อ",
+      "supportReason": "เหตุผลในการติดต่อเรา",
+      "sendSupportRequest": "ส่งคำขอ",
+      "withdrawSupportRequest": "ถอนคำขอ",
+      "requestPending": "รอฝ่ายช่วยเหลือ",
+      "requestOpened": "เปิดแชทฝ่ายช่วยเหลือแล้ว",
+      "requestWithdrawn": "ถอนคำขอแล้ว",
+      "openSupportChat": "เปิดแชทฝ่ายช่วยเหลือ",
+      "supportRequestNotice": "การส่งคำขอไม่ได้เปิดแชท HELPY จะเปิดการสนทนากับฝ่ายช่วยเหลือหลังจากตรวจสอบคำขอ",
+      "supportRequestBlockedChat": "คุณมีแชทช่วยเหลือที่เปิดอยู่แล้ว",
+      "contactDataWarning": "ห้ามระบุข้อมูลติดต่อ",
+      "negotiationsContinue": "การเจรจายังดำเนินต่อไป",
+      "chatClosedByExpiry": "หมดเวลา — แชทปิดแล้ว",
+      "negotiationTimeExpired": "หมดเวลา",
+      "supportRequestBlockedPending": "คำขอของคุณอยู่ระหว่างการพิจารณา คุณสามารถถอนคำขอนี้ก่อนส่งคำขอใหม่",
       "catalogTitle": "แค็ตตาล็อกบริการ",
       "jobsTitle": "งานที่เปิดรับ",
       "customer": "ลูกค้า",
@@ -201,6 +2233,7 @@
       "address": "อำเภอและถนน",
       "cancel": "ยกเลิก",
       "selectService": "เลือกบริการ",
+      "builtInEquipment": "เครื่องใช้ไฟฟ้าแบบบิวท์อิน!",
       "invalidInput": "ตรวจสอบข้อมูลที่ป้อน",
       "translationDraft": "คำแนะนำการแปล",
       "translate": "แปล",
@@ -211,6 +2244,7 @@
       "reloadServer": "ทิ้งการแก้ไขและโหลดฉบับจากเซิร์ฟเวอร์",
       "requiredField": "จำเป็น",
       "width": "ความกว้าง",
+      "centimetre": "ซม.",
       "height": "ความสูง",
       "depth": "ความลึก",
       "minimumRows": "จำนวนแถวขั้นต่ำ",
@@ -256,6 +2290,8 @@
       "openJobs": "งานที่เปิดรับ",
       "workRules": "กฎการทำงาน",
       "generalRules": "กฎทั่วไป",
+      "clientRules": "กฎสำหรับลูกค้า",
+      "masterRules": "กฎสำหรับช่าง",
       "serviceInformation": "ข้อมูลบริการ",
       "postOrder": "ลงประกาศงาน",
       "noOptions": "ขณะนี้ไม่มีตัวเลือกที่ใช้ได้",
@@ -291,9 +2327,417 @@
       "draftSaved": "บันทึกฉบับร่างแล้ว",
       "translationApproved": "อนุมัติคำแปลแล้ว",
       "catalogueTextsApproved": "อนุมัติข้อความทั้งหมดในแค็ตตาล็อกแล้ว",
-      "cataloguePublished": "เผยแพร่แค็ตตาล็อกสำเร็จ"
+      "cataloguePublished": "เผยแพร่แค็ตตาล็อกสำเร็จ",
+      "systemSettings": "การตั้งค่าระบบ",
+      "individualKey": "คีย์การเข้าถึงส่วนบุคคล",
+      "confirmAccess": "ยืนยันการเข้าถึง",
+      "effectiveFrom": "มีผลตั้งแต่",
+      "policyPublication": "การเผยแพร่และการเจรจา",
+      "policyPayment": "การชำระเงิน",
+      "policyFinance": "ค่าคอมมิชชั่นและหนี้",
+      "policyCancellation": "การยกเลิกและการไม่ใช้งาน",
+      "policyHistory": "ประวัติและการเก็บรักษาข้อมูล",
+      "policyAttachments": "ไฟล์แนบและภาษา",
+      "policyConditions": "การเปลี่ยนแปลงมีผลกับสแนปชอตและตัวจับเวลาใหม่ สแนปชอตและกำหนดเวลาที่มีอยู่จะไม่ถูกคำนวณใหม่",
+      "policyRetentionNotice": "การเปลี่ยนระยะเวลาเก็บรักษาไม่ลบข้อมูล ขั้นต่ำ 90 วันสำหรับการสื่อสารและหลักฐาน และหนึ่งปีปฏิทินสำหรับบันทึกทางการเงิน การตรวจสอบ และบัญชี เว้นแต่มีฐานกฎหมายที่ได้รับอนุมัติ ยังคงใช้ข้อจำกัดทางกฎหมายและระยะเวลาของแต่ละรายการ",
+      "fixedRecoveryNotice": "หักชำระหนี้ตามจำนวนที่น้อยกว่าระหว่างยอดหนี้ปัจจุบันกับ 70% ของยอดหลังหักค่าคอมมิชชั่น ไม่สามารถแก้ไขได้",
+      "seconds": "วินาที",
+      "days": "วัน",
+      "years": "ปี",
+      "policyPositiveInteger": "จำนวนเต็มบวก ระยะเวลาที่เกี่ยวข้องต้องสอดคล้องกัน เซิร์ฟเวอร์เป็นผู้ตรวจสอบ",
+      "policyRateRange": "0-100% ค่าที่แน่นอน สแนปชอตทางการเงินเดิมไม่เปลี่ยนแปลง",
+      "policyMoneyRange": "จำนวนเต็มบาทตั้งแต่ศูนย์ เกณฑ์ศูนย์ปิดการรับเงินสดแต่ไม่ปิดงานที่ชำระแบบไม่ใช้เงินสด",
+      "policyInitialDuration": "ระยะเวลาประกาศครั้งแรก",
+      "policyInitialAutoClose": "ปิดประกาศครั้งแรกโดยอัตโนมัติ",
+      "policyRepeatDurations": "ระยะเวลาประกาศซ้ำ",
+      "policyRepeatFloor": "ระยะเวลาประกาศซ้ำขั้นต่ำ",
+      "policyNegotiationFirstReminder": "การเตือนครั้งแรกแก่ฝ่ายที่กำลังรอคำตอบ",
+      "policyNegotiationRepeatReminder": "ช่วงเวลาเตือนซ้ำ",
+      "policyPaymentSelectionTimeout": "กำหนดให้ลูกค้าเริ่มชำระเงิน",
+      "policyProviderConfirmation": "ระยะเวลารอการยืนยันธุรกรรมชำระเงิน",
+      "policyClientPaymentRoutes": "วิธีชำระเงินของลูกค้า",
+      "policyMasterPayoutRoutes": "วิธีจ่ายเงินให้ผู้ให้บริการ",
+      "policyCommission": "ค่าคอมมิชชัน Helpy",
+      "policyGlobalDebtThreshold": "เกณฑ์หนี้เริ่มต้น",
+      "policyMutualCancellationFee": "ค่าธรรมเนียมการยกเลิกโดยยินยอมร่วมกัน",
+      "policyFalseCallFee": "ค่าธรรมเนียมการเรียกงานโดยไม่มีงานให้ทำ",
+      "policyFalseCallMasterShare": "ส่วนแบ่งผู้ให้บริการจากค่าธรรมเนียมการเรียกงานโดยไม่มีงานให้ทำ",
+      "policyCancellationResponse": "ระยะเวลาตอบกลับการยกเลิก",
+      "policyCancellationReminder": "ช่วงเวลาการแจ้งเตือนการยกเลิก",
+      "policyInactivityFirstReminder": "การแจ้งเตือนการไม่ใช้งานครั้งแรก",
+      "policyInactivityRepeatReminder": "การแจ้งเตือนการไม่ใช้งานซ้ำ",
+      "policyInactivityThreshold": "เกณฑ์ส่งพิจารณากรณีไม่ใช้งาน",
+      "policyHistoryLimit": "จำนวนรายการประวัติที่แสดง",
+      "policyCommunicationRetention": "ระยะเวลาเก็บรักษาการสื่อสาร",
+      "policyEvidenceRetention": "ระยะเวลาเก็บรักษาหลักฐาน",
+      "policyFinancialRetention": "ระยะเวลาเก็บรักษาบันทึกทางการเงิน",
+      "policyAuditRetention": "ระยะเวลาเก็บรักษาบันทึกการตรวจสอบ",
+      "policyAccountRetention": "ระยะเวลาเก็บรักษาข้อมูลบัญชี",
+      "policySupportRequestPhotoLimit": "จำนวนรูปภาพสูงสุดในคำขอติดต่อ",
+      "policyLocales": "ภาษาอินเทอร์เฟซ",
+      "cash": "เงินสด",
+      "bankTransfer": "โอนเงินผ่านธนาคาร",
+      "wallet": "TrueMoney / กระเป๋าเงิน",
+      "card": "บัตร",
+      "promptpay": "พร้อมเพย์ QR",
+      "localWorkspace": "พื้นที่ทดสอบการเชื่อมต่อภายในเครื่อง",
+      "addressMap": "ที่อยู่และแผนที่",
+      "addressBuilding": "อาคาร โรงแรม หรือคอนโดมิเนียม",
+      "addressFloor": "ชั้นของอาคาร",
+      "addressUnit": "ห้อง ยูนิต หรืออพาร์ตเมนต์",
+      "addressPrivateDetails": "รายละเอียดที่อยู่ส่วนตัวเพิ่มเติม",
+      "choosePoint": "เลือกจุด",
+      "confirmPoint": "ยืนยันจุด",
+      "removePoint": "ลบจุด",
+      "savedPoint": "จุดที่บันทึกไว้",
+      "noPoint": "ยังไม่ได้เลือกจุด",
+      "clearMap": "ล้างจุดบนแผนที่",
+      "mapLicense": "ที่มาและใบอนุญาตแผนที่",
+      "addressOriginalHint": "ไม่มีชื่อภาษาอังกฤษ โปรดตรวจสอบชื่อเดิมและแก้ไขหากจำเป็น",
+      "receiptNumberPending": "ยังไม่ได้กำหนดหมายเลข",
+      "zoomPhotoIn": "ขยายรูปภาพ",
+      "zoomPhotoOut": "ย่อรูปภาพ",
+      "mapUnavailable": "การตั้งค่าแผนที่ไม่พร้อมใช้งาน ยังคงป้อนที่อยู่ด้วยตนเองได้",
+      "geocodingFailed": "ไม่สามารถค้นหาที่อยู่จากจุดได้ จุดบนแผนที่และฉบับร่างยังคงอยู่",
+      "viewPoint": "ดูจุดที่เลือกบนแผนที่",
+      "confirmedSession": "เซสชันที่ยืนยันแล้ว",
+      "jobIdentifier": "รหัสงานบริการ",
+      "manualPointHint": "เลือกจุดด้วยตนเอง ไม่ต้องขอสิทธิ์เข้าถึงตำแหน่ง",
+      "readOnly": "อ่านอย่างเดียว",
+      "saveAddress": "บันทึกที่อยู่",
+      "publicAddressHelp": "ป้อนเฉพาะเขตและถนนในที่อยู่สาธารณะ อาคาร ชั้น และห้องเป็นข้อมูลส่วนตัวที่ไม่บังคับ",
+      "checkAddressPoint": "หลังจากแก้ไขเขตหรือถนน โปรดตรวจสอบจุดที่เลือกบนแผนที่",
+      "evidenceRetentionHelp": "ระยะเวลาเก็บเอกสารและหลักฐานของงานที่เสร็จสมบูรณ์",
+      "financialRetentionHelp": "ระยะเวลาเก็บรายการทางการเงินนับจากวันที่เริ่มต้นที่กำหนด",
+      "auditRetentionHelp": "ระยะเวลาเก็บบันทึกการดำเนินการและเหตุการณ์ของระบบ",
+      "delegationScope": "ขอบเขตสิทธิ์การจัดการที่มอบหมาย",
+      "revokeDelegation": "เพิกถอนการมอบหมายสิทธิ์",
+      "delegationActive": "การมอบหมายสิทธิ์มีผลอยู่",
+      "delegationExpired": "การมอบหมายสิทธิ์หมดอายุ",
+      "delegationInactive": "ไม่มีการมอบหมายสิทธิ์ที่มีผลอยู่",
+      "untilRevoked": "จนกว่าจะถูกเพิกถอน",
+      "stepUpUntil": "สิทธิ์เพิ่มเติมถึง",
+      "awaitingReceipt": "ตกลงแล้ว · รอยืนยันการรับเงิน",
+      "receivedAt": "วันเวลาที่ได้รับเงิน",
+      "repaymentUnavailable": "ไม่สามารถเข้าถึงรายการชำระหนี้นี้ได้",
+      "amount": "จำนวนเงิน",
+      "sampleCount": "จำนวนรายการ",
+      "metricsPeriod": "ค่าเฉลี่ยสำหรับช่วงเวลาที่ใช้",
+      "currentSnapshot": "สถานะปัจจุบัน",
+      "authSignInTitle": "เข้าสู่ระบบ",
+      "authRegisterTitle": "ลงทะเบียน",
+      "authRecoveryTitle": "กู้คืนการเข้าถึงบัญชี",
+      "authRegister": "ลงทะเบียน",
+      "authGoogle": "ดำเนินการต่อด้วย Google",
+      "authOr": "หรือ",
+      "authPassword": "รหัสผ่าน",
+      "authShowPassword": "แสดงรหัสผ่าน",
+      "authHidePassword": "ซ่อนรหัสผ่าน",
+      "authForgotPassword": "ลืมรหัสผ่านใช่ไหม",
+      "authRecover": "กู้คืนการเข้าถึงบัญชี",
+      "authExistingAccount": "มีบัญชีอยู่แล้วใช่ไหม เข้าสู่ระบบ",
+      "authInitialPassword": "เราจะส่งรหัสผ่านไปยังอีเมลที่ระบุ",
+      "authUnavailable": "ยังไม่ได้เชื่อมต่อระบบยืนยันตัวตน ยังไม่ได้ส่งคำขอ",
+      "authFailed": "ไม่สามารถดำเนินการตามคำขอได้ กรุณาลองอีกครั้ง",
+      "authRequestAccepted": "ได้รับคำขอแล้ว หากที่อยู่อีเมลตรงตามเงื่อนไข จะส่งคำแนะนำทางอีเมล",
+      "supportRequestFilter": "ตัวกรองคำขอ"
     },
     "ru": {
+      "unknownLanguage": "Язык достоверно не определён",
+      "jobScopePhotos": "Фото ТЗ",
+      "awaitingReview": "Ожидает рассмотрения",
+      "requestCompleted": "Обращение завершено",
+      "viewConversation": "Просмотреть переписку",
+      "reservationDeadline": "Срок резерва",
+      "noMessages": "Сообщений пока нет",
+      "noRequests": "Обращений пока нет",
+      "noOperations": "Операций пока нет",
+      "shownRecords": "Показано {count} записей",
+      "shownRecord": "Показана {count} запись",
+      "shownFewRecords": "Показано {count} записи",
+      "confirmWithdraw": "Отозвать обращение?",
+      "copied": "Скопировано",
+      "copyFailed": "Не удалось скопировать. Выделите и скопируйте значение.",
+      "reviewRequest": "Рассмотреть обращение",
+      "openRequest": "Открыть обращение",
+      "technicalData": "Технические данные",
+      "periodMetrics": "Показатели за период",
+      "relatedRecords": "Связанные записи ({count})",
+      "searchById": "Поиск по ID",
+      "loadMore20": "Показать ещё 20",
+      "personalEmail": "Индивидуальная почта",
+      "accessActive": "Доступ активен",
+      "accessRevoked": "Доступ отозван",
+      "noEmployees": "Нет назначенных сотрудников",
+      "occupiedSeats": "Занято {count} из {total} мест",
+      "addEmployee": "Добавить сотрудника",
+      "changeSeats": "Изменить лимит мест",
+      "employeeRights": "Права сотрудника",
+      "managementDelegation": "Делегирование управления",
+      "settingsAccess": "Доступ к системным настройкам",
+      "keyConfigured": "Индивидуальный ключ назначен",
+      "keyNotConfigured": "Индивидуальный ключ не назначен",
+      "revokeKey": "Отозвать индивидуальный ключ",
+      "mutationUncertain": "Результат не подтвержден. Повторная попытка проверяет ту же операцию без создания новой.",
+      "effectiveDebtThreshold": "Действующий порог задолженности",
+      "policyRepaymentRoutes": "Способы погашения задолженности мастером",
+      "auditIdentifier": "Поиск по идентификатору",
+      "auditIdentifierHelp": "Точный ID заказа, заявки, пользователя, события или операции в разрешённых исторических связях.",
+      "diagnosticIdentifier": "Код диагностической связи",
+      "diagnosticIdentifierHelp": "32-символьный correlationId либо 64-символьная хешированная ссылка на операцию, событие или попытку. Не ID заказа.",
+      "systemComponent": "Компонент системы",
+      "eventIdentifier": "Идентификатор события",
+      "operationIdentifier": "Идентификатор операции",
+      "subjectIdentifier": "Идентификатор объекта",
+      "attemptIdentifier": "Ссылка на попытку (хеш)",
+      "agreementIdentifier": "Идентификатор соглашения",
+      "receivingBasis": "Основание получения средств",
+      "fundsNotReceived": "Согласование не подтверждает получение средств",
+      "notificationsTitle": "Уведомления",
+      "event_inactivity_threshold_reached": "Достигнут порог рассмотрения бездействия администратором",
+      "administration": "Доступ сотрудников",
+      "employees": "Сотрудники",
+      "permissions": "Разрешения",
+      "delegation": "Делегированное управление",
+      "delegationUntil": "Срок делегирования (пусто: до отзыва)",
+      "grantDelegation": "Установить делегирование",
+      "revokeAccess": "Отозвать доступ",
+      "managementProof": "Собственное подтверждение усиленного входа",
+      "staffSeats": "Количество мест сотрудников",
+      "emailAddress": "Адрес электронной почты",
+      "emailEnabled": "Дублировать важные уведомления на электронную почту",
+      "emailVerified": "Адрес подтверждён",
+      "emailUnverified": "Адрес не подтверждён: внешняя отправка заблокирована",
+      "verifyEmail": "Подтвердить адрес",
+      "acceptCash": "Подтверждаю получение наличных средств",
+      "receivingChannel": "Принимающий канал / счёт провайдера",
+      "receivingReference": "Идентификатор входящей транзакции / документа",
+      "reasonClose": "Причина закрытия запроса",
+      "requestedAmount": "Запрошенная сумма",
+      "receivedAmount": "Фактически полученная сумма",
+      "globalSource": "Наследуется глобальный порог",
+      "individualSource": "Индивидуальный порог",
+      "searchMaster": "Найти мастера",
+      "selectRequest": "Выбрать запрос погашения",
+      "repaymentMasterName": "Имя мастера",
+      "repaymentMasterId": "ID мастера",
+      "repaymentRequestId": "ID запроса",
+      "noRepaymentRequests": "Нет запросов погашения",
+      "goRepayment": "Перейти к погашению",
+      "clearRepaymentSelection": "Сбросить выбор",
+      "financialHistory": "Финансовая история",
+      "mineInbox": "Мои уведомления",
+      "staffInbox": "Все сотрудники",
+      "recipient": "Адресат",
+      "needsAction": "Требуется действие",
+      "openResource": "Открыть связанный ресурс",
+      "inspectCase": "Рассмотреть историю дела",
+      "paymentMethod": "Способ оплаты",
+      "fundsState": "Состояние средств",
+      "cancellationClassification": "Классификация отмены",
+      "remainingWork": "Остаток работ",
+      "workStopped": "Работы остановлены",
+      "financialConsent": "Финансовое согласие",
+      "noCancellationResponse": "Ответ на отмену не получен",
+      "paymentMethods": "Способы оплаты",
+      "addressPublicHint": "Публично",
+      "confirm": "Подтвердить",
+      "paymentInstruction": "Платёжная инструкция",
+      "paymentRecipient": "Получатель",
+      "paymentBank": "Банк",
+      "paymentAccount": "Номер счёта",
+      "paymentPromptPayId": "Идентификатор PromptPay",
+      "paymentQr": "QR-код (PNG)",
+      "paymentAction": "Платёжное действие (HTTPS)",
+      "instructionHistory": "Прежние инструкции (не действуют для оплаты)",
+      "saveQr": "Сохранить QR-код",
+      "processedBy": "Подтверждённое действие выполнил",
+      "processedAt": "Время подтверждённого действия",
+      "deadlineRemaining": "Оставшийся срок",
+      "deadlineExpired": "Срок истёк; исход определяется серверным состоянием",
+      "publicationDeadline": "Срок публикации / резерва",
+      "cancellationDeadline": "Срок ответа на запрос отмены",
+      "inactivityDeadline": "Порог рассмотрения бездействия администратором",
+      "noNewRequests": "Новых запросов нет",
+      "activeRequests": "Активные",
+      "completedRequests": "Завершённые",
+      "noSamples": "Нет данных",
+      "accessUnavailable": "Недоступно при текущих полномочиях",
+      "diagnosticsCapacity": "Ёмкость кольцевого диагностического журнала",
+      "diagnosticsDropped": "Записи, сброшенные в текущем экземпляре процесса",
+      "copyIdentifier": "Копировать идентификатор",
+      "showRelated": "Показать связанные записи",
+      "supportTitle": "Поддержка",
+      "myRequests": "Мои обращения",
+      "requestHelpInfo": "HELPY рассматривает заявку. Отправка формы не открывает чат автоматически.",
+      "searchPlace": "Район, улица, город",
+      "locateMe": "Моё местоположение",
+      "locationDenied": "Местоположение недоступно или разрешение отклонено. Выберите точку вручную.",
+      "changePoint": "Изменить точку на карте",
+      "manualAddressCheck": "Найдите этот адрес на карте и подтвердите точку.",
+      "policyParameter": "Параметр",
+      "policyChange": "Изменение",
+      "repaymentDetails": "Реквизиты / действие",
+      "timeAccuracy": "Точная длительность в часах или минутах. Дроби допустимы только при точном соответствии целым серверным секундам.",
+      "historyLimitHelp": "Количество завершённых заказов в видимой истории пользователя. Не ограничивает хранение данных.",
+      "communicationRetentionHelp": "Срок хранения после подтверждённого завершения заказа.",
+      "accountRetentionHelp": "Срок хранения соответствующих записей от установленной для них даты отсчёта.",
+      "supportPhotoHelp": "Необязательные фото первоначальной формы «Связаться с HELPY». Не применяется к фото заказа и сообщениям чата поддержки.",
+      "localePolicyHelp": "Доступные языки интерфейса. TH/RU/EN редакции опубликованного каталога по-прежнему требуют утверждения.",
+      "mutualFeeHelp": "Процент от согласованной стоимости безналичного заказа при взаимной отмене по инициативе клиента до прибытия мастера, если работы не выполнялись.",
+      "falseCallFeeHelp": "Процент от согласованной стоимости безналичного заказа при подтверждённом ложном вызове после прибытия мастера. Дополнительная комиссия не начисляется.",
+      "falseCallShareHelp": "Процент от суммы сбора за ложный вызов, а не от полной стоимости заказа. Остальная часть принадлежит HELPY.",
+      "cancellationResponseHelp": "После истечения срока без ответа вопрос рассматривает администратор. Молчание не означает согласие; безналичные средства остаются удержанными.",
+      "cancellationReminderHelp": "Периодичность напоминаний стороне, от которой ожидается ответ на запрос отмены.",
+      "inactivityFirstHelp": "Срок отсутствия активности в рабочем заказе до первого напоминания, включая период после приёмки работы клиентом.",
+      "inactivityRepeatHelp": "Периодичность последующих напоминаний, пока бездействие продолжается.",
+      "inactivityThresholdHelp": "Допускает рассмотрение администратором. Автоматического завершения, отмены, начисления комиссии, возврата или выплаты нет.",
+      "individualDebtThreshold": "Индивидуальный порог задолженности",
+      "repaymentAmount": "Сумма погашения (THB)",
+      "agreedAmount": "Согласованная сумма",
+      "copyCoordinates": "Копировать координаты",
+      "pointSelected": "Точка выбрана",
+      "jobContext": "Заказ",
+      "minutes": "минуты",
+      "hours": "часы",
+      "all": "Все",
+      "noRecords": "Нет записей по заданным условиям",
+      "applyFilters": "Примените изменённые фильтры",
+      "superadmin": "Суперадминистратор",
+      "administrator": "Администратор",
+      "dialogs": "Диалоги",
+      "finance": "Финансы",
+      "auditDiagnostics": "Аудит и диагностика",
+      "auditLog": "Бизнес-аудит",
+      "technicalDiagnostics": "Техническая диагностика",
+      "periodFrom": "С (местное время)",
+      "periodTo": "По (местное время)",
+      "operationType": "Тип операции",
+      "resultStatus": "Статус результата",
+      "identifier": "Идентификатор",
+      "actor": "Исполнитель",
+      "previousValue": "Прежнее значение",
+      "newValue": "Новое значение",
+      "latencyMs": "Длительность (мс)",
+      "correlationId": "Диагностический ID",
+      "readiness": "Готовность зависимостей",
+      "capabilityNotice": "Настройка адаптера не доказывает доступность провайдера или промышленную надёжность.",
+      "activeResolutions": "Активные спорные дела",
+      "negotiationTime": "Зафиксированное время переговоров (секунды)",
+      "cancellationTime": "Зафиксированное время ответа на отмену (секунды)",
+      "retentionEligible": "Допускается явно разрешённое действие хранения",
+      "retentionBlocked": "Действие хранения заблокировано",
+      "platformInbox": "Входящие",
+      "deliveryState": "Текущее состояние доставки канала",
+      "deliveryConfirmed": "Канал подтвердил доставку; показ и звук на устройстве не гарантируются",
+      "deliveryFailed": "Канал подтвердил отказ доставки",
+      "loadMore": "Показать ещё",
+      "notificationPreferences": "Настройки уведомлений",
+      "outstandingDebt": "Задолженность перед HELPY",
+      "mobileDebtThreshold": "Порог задолженности",
+      "mobileOutstandingDebt": "Задолженность перед Helpy",
+      "useGlobalThreshold": "Использовать общий порог задолженности",
+      "cashAvailable": "Наличные заказы доступны",
+      "noncashOnly": "Наличные заказы недоступны",
+      "payout": "Выплата",
+      "refund": "Возврат",
+      "compensation": "Компенсация",
+      "repayment": "Погашение задолженности",
+      "providerPending": "Ожидается подтверждение провайдера",
+      "providerUnknown": "Исход провайдера неизвестен; новый перевод запрещён",
+      "providerSuccess": "Подтверждённый успех",
+      "providerFailed": "Подтверждённый отказ",
+      "readyForExecution": "Ожидает исполнения",
+      "repaymentAgreed": "Погашение согласовано",
+      "repaymentReceived": "Погашение получено",
+      "receipt": "Квитанция",
+      "agreement": "Согласование",
+      "actuallyReceived": "Подтверждаю фактическое получение именно этой суммы",
+      "financeEvidence": "Подтверждение получения средств",
+      "requestRepayment": "Запросить погашение",
+      "agreeRepayment": "Согласовать погашение",
+      "receiveRepayment": "Подтвердить получение",
+      "closeRepayment": "Закрыть запрос погашения",
+      "notificationSound": "Запрашивать звук, когда он разрешён операционной системой",
+      "noChannel": "Внешний канал недоступен. Входящие сообщения остаются доступны.",
+      "saveChanges": "Сохранить изменения",
+      "systemEvent": "Системное уведомление",
+      "event_job_published": "Опубликован заказ",
+      "event_initial_offer_sent": "Новое предложение",
+      "event_chat_message": "Новое сообщение",
+      "event_price_adjustment_requested": "Запрошено изменение цены",
+      "event_price_adjustment_approved": "Изменение цены одобрено",
+      "event_price_adjustment_rejected": "Изменение цены отклонено",
+      "event_final_application_sent": "Получена окончательная заявка",
+      "event_chat_closed": "Диалог закрыт",
+      "event_master_selected": "Мастер выбран",
+      "event_master_assigned": "Мастер назначен",
+      "event_negotiations_closed": "Переговоры завершены",
+      "event_master_voluntary_refusal": "Мастер отказался",
+      "event_refusal_recorded_warning": "Отказ учтён",
+      "event_repeated_refusal_warning": "Предупреждение о повторном отказе",
+      "event_publication_closed": "Публикация заказа закрыта",
+      "event_payment_status": "Изменён финансовый статус",
+      "event_payment_requested": "Запрошена оплата",
+      "event_reservation_released": "Резерв снят",
+      "event_completion_confirmed_by_client": "Клиент принял работу",
+      "event_correction_requested": "Запрошено исправление",
+      "event_evidence_submitted": "Представлено подтверждение работы",
+      "event_completed": "Заказ завершён",
+      "event_refusal_streak_reset": "Счётчик отказов сброшен",
+      "event_cancellation_requested": "Запрошена отмена",
+      "event_cancellation_response": "Получен ответ на отмену",
+      "event_resolution_opened": "Открыто урегулирование",
+      "event_resolution_decided": "Принято решение по урегулированию",
+      "event_negotiation_reminder": "Напоминание о переговорах",
+      "event_cancellation_reminder": "Напоминание об отмене",
+      "event_inactivity_reminder": "Напоминание об активности заказа",
+      "event_payout_requested": "Выплата подготовлена",
+      "event_debt_repayment_requested": "Запрошено погашение задолженности",
+      "event_debt_repayment_agreed": "Погашение задолженности согласовано",
+      "event_debt_repayment_received": "Погашение задолженности получено",
+      "event_debt_repayment_closed": "Запрос погашения закрыт",
+      "event_support_opened": "Поддержка Helpy открыла диалог",
+      "event_support_closed": "Пользователь закрыл чат поддержки",
+      "pushNewMessage": "Новое сообщение",
+      "pushSystemNotification": "Системное уведомление",
+      "event_inbox_message": "Сообщение от Helpy",
+      "event_feedback_received": "Получен отзыв для платформы",
+      "event_contact_requested": "Получен запрос связи",
+      "noDialogs": "Диалогов пока нет",
+      "supportTeam": "Служба поддержки Helpy",
+      "temporaryChat": "Временный чат",
+      "workingChat": "Рабочий чат",
+      "supportChat": "Чат поддержки",
+      "closedChat": "Чат закрыт",
+      "sendMessage": "Отправить сообщение",
+      "writeMessage": "Написать сообщение",
+      "endNegotiation": "Завершить переговоры",
+      "confirmEndNegotiation": "Завершение переговоров отменяет действующее предложение и непринятую Final Application. Отказ мастера может быть учтён однократно. Закрытие экрана не завершает переговоры.",
+      "closeSupport": "Закрыть чат",
+      "confirmCloseSupport": "После закрытия чата история остаётся доступной",
+      "translationFailed": "Перевод недоступен. Показано исходное сообщение.",
+      "messageRejected": "Сообщение не принято. Проверьте текст и повторите попытку.",
+      "chatDeadline": "Срок (UTC)",
+      "closeWindowNotice": "Закрытие экрана не завершает разговор.",
+      "contactHelpy": "Связаться с HELPY",
+      "photoAttachments": "Фотографии",
+      "addPhoto": "Добавить фотографию",
+      "supportRequests": "Запросы связи",
+      "supportReason": "Причина обращения",
+      "sendSupportRequest": "Отправить запрос",
+      "withdrawSupportRequest": "Отозвать запрос",
+      "requestPending": "Ожидает поддержки",
+      "requestOpened": "Чат поддержки открыт",
+      "requestWithdrawn": "Запрос отозван",
+      "openSupportChat": "Открыть чат поддержки",
+      "supportRequestNotice": "Отправка запроса не открывает чат. HELPY откроет разговор с поддержкой после рассмотрения запроса.",
+      "supportRequestBlockedChat": "У вас уже открыт чат поддержки.",
+      "contactDataWarning": "Не указывайте контакты",
+      "negotiationsContinue": "Переговоры продолжаются",
+      "chatClosedByExpiry": "Время истекло — чат закрыт",
+      "negotiationTimeExpired": "Время истекло",
+      "supportRequestBlockedPending": "Ваш запрос ожидает рассмотрения. Перед созданием нового запроса можно отозвать текущий.",
       "catalogTitle": "Каталог услуг",
       "jobsTitle": "Доступные заказы",
       "customer": "Клиент",
@@ -332,6 +2776,7 @@
       "address": "Район и улица",
       "cancel": "Отмена",
       "selectService": "Выберите услугу",
+      "builtInEquipment": "Встраиваемая техника!",
       "invalidInput": "Проверьте введенные данные.",
       "translationDraft": "Предложение по переводу",
       "translate": "Перевести",
@@ -342,6 +2787,7 @@
       "reloadServer": "Отменить правки и загрузить серверную редакцию",
       "requiredField": "Обязательное поле",
       "width": "Ширина",
+      "centimetre": "см",
       "height": "Высота",
       "depth": "Глубина",
       "minimumRows": "Минимум строк",
@@ -387,6 +2833,8 @@
       "openJobs": "Открытые заказы",
       "workRules": "Правила работы",
       "generalRules": "Общие правила",
+      "clientRules": "Правила клиента",
+      "masterRules": "Правила мастера",
       "serviceInformation": "Информация об услуге",
       "postOrder": "Разместить заказ",
       "noOptions": "Сейчас нет доступных вариантов",
@@ -422,7 +2870,120 @@
       "draftSaved": "Черновик сохранён",
       "translationApproved": "Перевод утверждён",
       "catalogueTextsApproved": "Все тексты каталога утверждены",
-      "cataloguePublished": "Каталог успешно опубликован"
+      "cataloguePublished": "Каталог успешно опубликован",
+      "systemSettings": "Системные настройки",
+      "individualKey": "Индивидуальный ключ доступа",
+      "confirmAccess": "Подтвердить доступ",
+      "effectiveFrom": "Вступает в силу",
+      "policyPublication": "Публикация и переговоры",
+      "policyPayment": "Оплата",
+      "policyFinance": "Комиссия и задолженность",
+      "policyCancellation": "Отмены и бездействие",
+      "policyHistory": "История и хранение данных",
+      "policyAttachments": "Вложения и языки",
+      "policyConditions": "Изменения применяются к новым снимкам и таймерам. Прежние снимки и запущенные сроки не пересчитываются.",
+      "policyRetentionNotice": "Изменение срока хранения не удаляет данные. Минимумы: 90 дней для переписки и доказательств, один календарный год для финансовых записей, аудита и аккаунта, кроме утверждённого правового основания. Прежние ограничения конкретных записей и закона сохраняются.",
+      "fixedRecoveryNotice": "Удержание равно меньшему из текущего долга и 70% суммы после комиссии. Не редактируется.",
+      "seconds": "секунды",
+      "days": "дни",
+      "years": "годы",
+      "policyPositiveInteger": "Положительное целое число; связанные сроки должны быть согласованы. Проверяет сервер.",
+      "policyRateRange": "0-100%; точное значение. Прежние финансовые снимки не изменяются.",
+      "policyMoneyRange": "Целые THB, не меньше нуля. Нулевой порог отключает Cash, но не безналичные заказы.",
+      "policyInitialDuration": "Первичный срок публикации заказа",
+      "policyInitialAutoClose": "Автозакрытие первой публикации заказа",
+      "policyRepeatDurations": "Повторные публикации заказа",
+      "policyRepeatFloor": "Минимальный срок повторной публикации заказа",
+      "policyNegotiationFirstReminder": "Первое напоминание ожидающей ответа стороне",
+      "policyNegotiationRepeatReminder": "Интервал повторных напоминаний",
+      "policyPaymentSelectionTimeout": "Срок начала оплаты клиентом",
+      "policyProviderConfirmation": "Срок ожидания подтверждения платёжной операции",
+      "policyClientPaymentRoutes": "Способы оплаты клиента",
+      "policyMasterPayoutRoutes": "Способы выплаты мастеру",
+      "policyCommission": "Комиссия Helpy",
+      "policyGlobalDebtThreshold": "Глобальный порог задолженности",
+      "policyMutualCancellationFee": "Сбор при взаимной отмене заказа",
+      "policyFalseCallFee": "Сбор за ложный вызов",
+      "policyFalseCallMasterShare": "Доля мастера в сборе за ложный вызов",
+      "policyCancellationResponse": "Срок ответа на запрос отмены",
+      "policyCancellationReminder": "Интервал напоминаний о запросе отмены",
+      "policyInactivityFirstReminder": "Первое напоминание при бездействии",
+      "policyInactivityRepeatReminder": "Интервал повторных напоминаний при бездействии",
+      "policyInactivityThreshold": "Срок бездействия до рассмотрения администратором",
+      "policyHistoryLimit": "Лимит отображаемой истории заказов",
+      "policyCommunicationRetention": "Хранение переписки",
+      "policyEvidenceRetention": "Хранение доказательств",
+      "policyFinancialRetention": "Хранение финансовых записей",
+      "policyAuditRetention": "Хранение аудита",
+      "policyAccountRetention": "Хранение записей учётной записи",
+      "policySupportRequestPhotoLimit": "Лимит фото в запросе связи с Helpy",
+      "policyLocales": "Языки интерфейса",
+      "cash": "Наличные",
+      "bankTransfer": "Банковский перевод",
+      "wallet": "TrueMoney / кошелёк",
+      "card": "Карта",
+      "promptpay": "PromptPay QR",
+      "localWorkspace": "Локальный интеграционный стенд",
+      "addressMap": "Адрес и карта",
+      "addressBuilding": "Здание, отель или кондо",
+      "addressFloor": "Этаж",
+      "addressUnit": "Комната, юнит или квартира",
+      "addressPrivateDetails": "Дополнительные закрытые сведения",
+      "choosePoint": "Выбрать точку",
+      "confirmPoint": "Подтвердить точку",
+      "removePoint": "Снять точку",
+      "savedPoint": "Сохранённая точка",
+      "noPoint": "Точка не выбрана",
+      "clearMap": "Очистить карту",
+      "mapLicense": "Источник и лицензия карты",
+      "addressOriginalHint": "Английское название недоступно. Проверьте исходное название и уточните его при необходимости.",
+      "receiptNumberPending": "Номер ещё не присвоен",
+      "zoomPhotoIn": "Увеличить фото",
+      "zoomPhotoOut": "Уменьшить фото",
+      "mapUnavailable": "Настройки карты недоступны. Ручной ввод адреса остаётся доступен.",
+      "geocodingFailed": "Не удалось определить адрес. Точка на карте и черновик сохранены.",
+      "viewPoint": "Открыть выбранную точку на карте",
+      "confirmedSession": "Подтверждённая сессия",
+      "jobIdentifier": "Идентификатор заказа",
+      "manualPointHint": "Выберите точку вручную. Разрешение геолокации не требуется.",
+      "readOnly": "Только просмотр",
+      "saveAddress": "Сохранить адрес",
+      "publicAddressHelp": "В открытом адресе укажите только район и улицу. Здание, этаж и номер помещения — необязательные закрытые поля.",
+      "checkAddressPoint": "После изменения района или улицы проверьте выбранную точку на карте.",
+      "evidenceRetentionHelp": "Срок хранения материалов и доказательств по завершённому заказу.",
+      "financialRetentionHelp": "Срок хранения финансовых операций от установленной для них даты отсчёта.",
+      "auditRetentionHelp": "Срок хранения записей о действиях и событиях системы.",
+      "delegationScope": "Область делегированного управления",
+      "revokeDelegation": "Отозвать делегирование",
+      "delegationActive": "Делегирование действует",
+      "delegationExpired": "Делегирование истекло",
+      "delegationInactive": "Нет действующего делегирования",
+      "untilRevoked": "До отзыва",
+      "stepUpUntil": "Дополнительный допуск до",
+      "awaitingReceipt": "Согласовано · ожидается подтверждение поступления средств",
+      "receivedAt": "Дата получения средств",
+      "repaymentUnavailable": "Погашение недоступно",
+      "amount": "Сумма",
+      "sampleCount": "Записей",
+      "metricsPeriod": "Средние значения за применённый период",
+      "currentSnapshot": "Текущее состояние",
+      "authSignInTitle": "Вход",
+      "authRegisterTitle": "Регистрация",
+      "authRecoveryTitle": "Восстановление доступа",
+      "authRegister": "Зарегистрироваться",
+      "authGoogle": "Продолжить через Google",
+      "authOr": "или",
+      "authPassword": "Пароль",
+      "authShowPassword": "Показать пароль",
+      "authHidePassword": "Скрыть пароль",
+      "authForgotPassword": "Забыли пароль?",
+      "authRecover": "Восстановить доступ",
+      "authExistingAccount": "Уже есть аккаунт? Войти",
+      "authInitialPassword": "Пароль отправим на указанную почту",
+      "authUnavailable": "Авторизация пока не подключена. Запрос не отправлен.",
+      "authFailed": "Не удалось выполнить запрос. Повторите попытку.",
+      "authRequestAccepted": "Запрос принят. Если адрес подходит, инструкции будут отправлены по электронной почте.",
+      "supportRequestFilter": "Фильтр обращений"
     }
   }
 }

@@ -7,12 +7,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:helpy_contracts/helpy_contracts.dart' as wire;
 import 'package:helpy_mobile/app.dart';
+import 'package:helpy_mobile/core/compact_time.dart';
 import 'package:helpy_mobile/core/dependencies.dart';
 import 'package:helpy_mobile/core/localization/language_cubit.dart';
 import 'package:helpy_mobile/core/localization/shared_preferences_language.dart';
 import 'package:helpy_mobile/features/catalog/data/catalog_api.dart';
 import 'package:helpy_mobile/features/catalog/domain/catalog_repository.dart';
 import 'package:helpy_mobile/features/catalog/presentation/catalog_cubit.dart';
+import 'package:helpy_mobile/core/design/helpy_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -164,7 +166,18 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          await tester.tap(navigationItem('category-').first);
+          final category = navigationItem('category-').first;
+          final button = tester.widget<OutlinedButton>(category);
+
+          expect(
+            button.style?.backgroundColor?.resolve(const <WidgetState>{}),
+            HelpyDesign.panel,
+          );
+          expect(
+            button.style?.side?.resolve(const <WidgetState>{}),
+            const BorderSide(color: HelpyDesign.controlBorder),
+          );
+          await tester.tap(category);
           await tester.pumpAndSettle();
           expect(
             find.byKey(const ValueKey('service-information')),
@@ -193,12 +206,22 @@ void main() {
           await tester.tap(find.byKey(const ValueKey('open-jobs')));
           await tester.pumpAndSettle();
           expect(find.text('${target.name.toUpperCase()} job'), findsOneWidget);
+          await tester.tap(find.text('${target.name.toUpperCase()} job'));
+          await tester.pumpAndSettle();
+          expect(find.text(compactTime(100)), findsOneWidget);
+          expect(find.text('1970-01-01T00:01:40.000Z'), findsNothing);
           expect(
             (await SharedPreferencesLanguage.open()).read().getOrElse(
               (_) => null,
             ),
             target,
           );
+          await tester.tap(find.byKey(const ValueKey('language-menu')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(ValueKey(source.name)));
+          await tester.pumpAndSettle();
+          expect(find.text('${source.name.toUpperCase()} job'), findsOneWidget);
+          expect(find.text(compactTime(100)), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );
@@ -440,16 +463,19 @@ void main() {
       }
       final token = configuration['tokens']['admin'] as String;
       final commands = <wire.ApiCommand>[
-        wire.SaveCatalogCommand(draft: draft, expectedSequence: null),
+        wire.SaveCatalogCommand(
+          draft: wire.CatalogRevision.fromJson(draft),
+          expectedSequence: null,
+        ),
         wire.ApproveContentSetCommand(
           key: 'test-catalog:3',
           sequence: 1,
           revisions: (draft['texts'] as List<dynamic>)
-              .map<Object?>(
-                (dynamic text) => {
-                  'textId': text['id'],
-                  'revision': text['revision'],
-                },
+              .map<wire.TextRevisionReference>(
+                (dynamic text) => wire.TextRevisionReference(
+                  textId: text['id'] as String,
+                  revision: text['revision'] as int,
+                ),
               )
               .toList(),
           confirmed: true,

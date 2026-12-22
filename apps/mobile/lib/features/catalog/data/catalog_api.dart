@@ -1,120 +1,64 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:fpdart/fpdart.dart';
 import 'package:helpy_contracts/helpy_contracts.dart' as wire;
 
+import '../../../core/api_transport.dart';
 import '../domain/catalog_repository.dart';
 import 'catalog_mapper.dart';
 
-final class CatalogApi implements CatalogRepository {
+final class CatalogApi
+    implements CatalogRepository, AuthorizedInformationRepository {
   CatalogApi({
     required this.baseUrl,
     this.localTest = false,
     this.timeout = const Duration(seconds: 10),
     HttpClient? client,
-  }) : _client = client ?? HttpClient();
+    ApiTransport? transport,
+  }) : _transport =
+           transport ??
+           ApiTransport(
+             baseUrl: baseUrl,
+             localTest: localTest,
+             timeout: timeout,
+             client: client,
+           );
   final String baseUrl;
   final bool localTest;
   final Duration timeout;
-  final HttpClient _client;
+  final ApiTransport _transport;
+
+  Either<CatalogFailure, T> _catalogResult<T>(
+    Either<TransportFailure, T> result,
+  ) => result.mapLeft(
+    (failure) => switch (failure.kind) {
+      TransportFailureKind.configuration => CatalogFailure.configuration,
+      TransportFailureKind.network => CatalogFailure.network,
+      TransportFailureKind.timeout => CatalogFailure.timeout,
+      TransportFailureKind.invalid => CatalogFailure.invalidResponse,
+      TransportFailureKind.denied => CatalogFailure.denied,
+      TransportFailureKind.api => CatalogFailure.api,
+    },
+  );
 
   Future<Either<CatalogFailure, T>> _query<T>(
     wire.ApiQuery query,
     T Function(wire.ApiQueryValue) decode,
-  ) => _request('/api/v1/queries', wire.QueryEnvelope(query).toJson(), (value) {
-    final decoded = wire.ApiQueryValue.fromJson(value);
-    if (decoded.type != query.type) {
-      throw const FormatException('Wrong query response');
-    }
-    return decode(decoded);
-  });
-
-  Future<Either<CatalogFailure, ({String kind, String? id})>> command(
-    wire.CommandEnvelope envelope,
-    String session,
-  ) => _request(
-    '/api/v1/commands',
-    wire.CommandEnvelope.fromJson(envelope.toJson()).toJson(),
-    (value) {
-      if (value is! Map<String, Object?> ||
-          value.length != 2 ||
-          value['kind'] is! String ||
-          !value.containsKey('id') ||
-          value['id'] != null && value['id'] is! String) {
-        throw const FormatException('Invalid command result');
-      }
-      return (kind: value['kind'] as String, id: value['id'] as String?);
-    },
-    session: session,
-  );
-
-  Future<Either<CatalogFailure, T>> _request<T>(
-    String path,
-    Map<String, Object?> envelope,
-    T Function(Object?) decode, {
-    String? session,
-  }) async {
-    final uri = Uri.tryParse(baseUrl);
-    if (uri == null ||
-        uri.host.isEmpty ||
-        uri.userInfo.isNotEmpty ||
-        uri.hasQuery ||
-        uri.hasFragment ||
-        uri.path != '' && uri.path != '/' ||
-        uri.scheme != 'https' && !(localTest && uri.scheme == 'http')) {
-      return const Left(CatalogFailure.configuration);
-    }
-    HttpClientRequest? request;
-    var expired = false;
+  ) async {
     try {
-      return await (() async {
-        request = await _client.postUrl(uri.resolve(path));
-        if (expired) {
-          request!.abort();
-          throw TimeoutException('Expired request');
-        }
-        request!.followRedirects = false;
-        request!.headers.contentType = ContentType.json;
-        if (session != null) {
-          request!.headers.set(
-            HttpHeaders.authorizationHeader,
-            'Bearer $session',
-          );
-        }
-        request!.write(jsonEncode(envelope));
-        final response = await request!.close();
-        final body = await response.transform(utf8.decoder).join();
-        final result = wire.ApiResult<T>.fromJson(jsonDecode(body), decode);
-        return switch (result) {
-          wire.ApiSuccess<T>(:final value) =>
-            response.statusCode == 200
-                ? Right<CatalogFailure, T>(value)
-                : Left<CatalogFailure, T>(CatalogFailure.invalidResponse),
-          wire.ApiFailure<T>(:final code) => Left<CatalogFailure, T>(
-            code == wire.ApiErrorCode.Unauthorized
-                ? CatalogFailure.denied
-                : CatalogFailure.api,
-          ),
-        };
-      })().timeout(timeout);
-    } on TimeoutException {
-      expired = true;
-      request?.abort();
-      return const Left(CatalogFailure.timeout);
-    } on SocketException {
-      return const Left(CatalogFailure.network);
-    } on HttpException {
-      return const Left(CatalogFailure.network);
-    } on HandshakeException {
-      return const Left(CatalogFailure.network);
+      return _catalogResult((await _transport.query(query)).map(decode));
     } on FormatException {
       return const Left(CatalogFailure.invalidResponse);
     } on StateError {
       return const Left(CatalogFailure.invalidResponse);
     }
   }
+
+  Future<Either<CatalogFailure, ({String kind, String? id})>> command(
+    wire.CommandEnvelope envelope,
+    String session,
+  ) async =>
+      _catalogResult(await _transport.command(envelope, session: session));
 
   @override
   Future<Either<CatalogFailure, PublicCatalogue?>> catalogue() =>
@@ -123,6 +67,33 @@ final class CatalogApi implements CatalogRepository {
         if (dto == null) return null;
         return mapCatalogue(dto);
       });
+
+  @override
+  Future<Either<CatalogFailure, List<AuthorizedRule>>> information(
+    String catalogKey,
+    String locale, {
+    PreviewScenario? scenario,
+  }) => _query(
+    wire.InformationQuery(
+      catalogKey: catalogKey,
+      locale: locale,
+      targets: [
+        if (scenario != null)
+          wire.CatalogTarget(
+            categoryId: scenario.categoryId,
+            entityId: scenario.entityId,
+            scenarioId: scenario.id,
+          ),
+      ],
+    ),
+    (value) {
+      final seen = <String>{};
+      return [
+        for (final block in (value as wire.InformationQueryView).blocks)
+          if (seen.add(block.id)) AuthorizedRule(block.id, block.text),
+      ];
+    },
+  );
 
   @override
   Future<Either<CatalogFailure, List<PublicJob>>> jobs() => _query(
@@ -148,5 +119,5 @@ final class CatalogApi implements CatalogRepository {
         )
         .toList(growable: false),
   );
-  void close() => _client.close(force: true);
+  void close() => _transport.close();
 }

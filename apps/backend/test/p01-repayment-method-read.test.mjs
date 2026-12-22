@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { harness,user } from './f2-harness.mjs';
+import { LocalDatabase } from './f3-d1-harness.mjs';
+import { DomainCore } from '../dist/application/domain-core.js';
+import { D1AtomicRepository } from '../dist/infrastructure/d1/d1-atomic-repository.js';
+import { query } from '../dist/application/queries.js';
+import { pack } from '../dist/infrastructure/d1/d1-codec.js';
+
+test('P01 scoped method settings preserve historical configuration, policy and authority',async t=>{
+  const h=harness();await h.completed();
+  await h.ok('master:master',{type:'request_repayment',id:'p01-r',amount:100n,confirmed:true});
+  await h.ok('admin',{type:'support',id:'p01-chat',userId:'master',userRole:'master',basis:'repayment',basisId:'p01-r'});
+  await h.ok('admin',{type:'agree_repayment',requestId:'p01-r',amount:100n,method:'cash',agreementId:'p01-a'});
+  const authority={...h.ports.auth,async authenticate(token){return token==='root'?{ok:true,value:{userId:'root',role:'admin',administrativeLevel:'superadmin',permissions:[]}}:h.ports.auth.authenticate(token);}};
+  const ports={...h.ports,auth:authority,repaymentMethods:[]},core=new DomainCore(ports);
+  const old=h.ports.repaymentMethods.find(m=>m.method==='cash');
+  assert.equal((await core.execute('root','p01-config',{type:'configure_repayment_method',configuration:{...old,revision:'p01-cash',instruction:'SYNTHETIC TEST'},expectedRevision:old.revision})).ok,true);
+  for(let i=0;i<1000;i++)h.repository.state.users[`other-${i}`]=user(`other-${i}`,'client');
+  const db=new LocalDatabase(':memory:',{f5:true});t.after(()=>db.close());
+  const repo=new D1AtomicRepository(db);assert.equal((await repo.transact('p01-seed','fixture','seed','return',s=>{Object.assign(s,h.repository.state);return {ok:true,value:null};})).ok,true);await repo.read();
+  let stats;const batch=db.batch.bind(db);db.batch=async statements=>{const result=await batch(statements);stats.statements+=statements.length;stats.returnedRows+=result.reduce((sum,row)=>sum+row.results.length,0);stats.bytes+=Buffer.byteLength(JSON.stringify(result));return result;};
+  const read=(r=repo,a=authority,session='root')=>query(r,a,h.clock,session,{type:'repayment_methods'},ports);
+  const measure=async r=>{stats={statements:0,returnedRows:0,bytes:0};const value=await read(r);return {value,...stats};};
+  const revision=()=>db.sqlite.prepare("SELECT revision FROM repository_meta WHERE id='core'").get().revision;const initial=revision();
+  const {value:expected,...before}=await measure({read:()=>repo.read()});const {value:actual,...after}=await measure(repo);
+  assert.equal(actual.ok,true);assert.deepEqual(actual,expected);assert.equal(actual.value.methods.find(m=>m.method==='cash').revision,'p01-cash');assert.equal(actual.value.methods.length,h.ports.repaymentMethods.length);
+  assert.equal(after.statements,3);assert.ok(after.returnedRows<before.returnedRows/10);assert.ok(after.bytes<before.bytes/10);assert.equal(revision(),initial);
+  console.log(JSON.stringify({type:'repayment_methods',session:'root',before,after}));
+  assert.equal((await read(repo,authority,'admin')).error.code,'Unauthorized');
+  let calls=0;assert.equal((await read(repo,{async authenticate(token){return ++calls===1?authority.authenticate(token):{ok:false,error:{code:'Unauthorized',detail:'revoked'}};}})).error.code,'Unauthorized');assert.equal(calls,2);
+  const put=(key,value)=>db.sqlite.prepare('INSERT INTO infrastructure_settings(setting_key,value_payload,revision) VALUES(?,?,1) ON CONFLICT(setting_key) DO UPDATE SET value_payload=excluded.value_payload').run(key,pack(value));
+  const active={state:'active',snapshotId:'a'.repeat(64),safetyDigest:'b'.repeat(64),targetId:'c'.repeat(32)};
+  put('transfer:admission',{...active,state:'staged'});assert.equal((await read()).error.code,'RepositoryUnavailable');
+  put('transfer:admission',active);assert.deepEqual(await read(),actual);
+  put('transfer:retired',{});assert.equal((await read()).error.code,'RepositoryUnavailable');
+});

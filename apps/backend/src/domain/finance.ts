@@ -1,5 +1,6 @@
 import { authorize, complement, identifier, minimum, money, own, owner, portion, put, rate, requireThat, timer } from './core.js';
 import type { DomainEvent, Principal, Rate, Timer } from './core.js';
+import { paymentRoutes, repaymentRoutes } from './policy.js';
 import type { PaymentRoute, Policy, PayoutRoute } from './policy.js';
 import { sameFact } from './provenance.js';
 
@@ -30,10 +31,17 @@ export interface MasterPayout {
 export interface LedgerEntry { readonly id: string; readonly masterId: string; readonly basis: string; readonly change: bigint; readonly at: number; readonly actorId: string }
 export interface DebtRepaymentRequest {
   readonly id: string; readonly masterId: string; readonly amount: bigint; readonly requestedAt: number; agreedAmount: bigint | null;
-  status: 'requested' | 'agreed' | 'received' | 'closed'; method: 'cash' | 'bank_transfer' | null;
+  status: 'requested' | 'agreed' | 'received' | 'closed'; method: PaymentRoute | null;
   supportChatId: string | null; agreementId: string | null; receiptId: string | null;
 }
-export interface DebtRepaymentReceipt { readonly id: string; readonly requestId: string; readonly masterId: string; readonly amount: bigint; readonly method: 'cash' | 'bank_transfer'; readonly receivedAt: number; readonly actorId: string; readonly evidence: string }
+export interface RepaymentReceiptBasis { readonly kind: 'cash' | 'manual' | 'provider'; readonly agreementId: string; readonly channel: string | null; readonly reference: string | null }
+export interface VerifiedRepayment { readonly requestId:string; readonly masterId:string; readonly agreementId:string; readonly amount:bigint; readonly currency:'THB'; readonly method:Exclude<PaymentRoute,'cash'>; readonly channel:string; readonly reference:string }
+export interface DebtRepaymentReceipt { readonly id: string; readonly requestId: string; readonly masterId: string; readonly amount: bigint; readonly method: PaymentRoute; readonly receivedAt: number; readonly actorId: string; readonly evidence: string; readonly basis?:RepaymentReceiptBasis }
+export interface RepaymentMethod {
+  readonly method:PaymentRoute;readonly revision:string;readonly instruction:string;readonly recipient?:string;readonly bank?:string;
+  readonly account?:string;readonly promptPayId?:string;readonly qrPng?:string;readonly actionUrl?:string;
+}
+export interface RepaymentInstruction {readonly requestId:string;readonly masterId:string;readonly agreementId:string;readonly amount:bigint;readonly currency:'THB';readonly configuration:RepaymentMethod}
 export interface FinanceState { debt: Record<string, bigint>; thresholds: Record<string, bigint>; ledger: Record<string, LedgerEntry>; payouts: Record<string, MasterPayout>; repayments: Record<string, DebtRepaymentRequest>; receipts: Record<string, DebtRepaymentReceipt>; readonly events?: readonly DomainEvent[] }
 export function debtBalance(state: FinanceState, masterId: string): bigint {
   const value = Object.hasOwn(state.debt, masterId) ? own(state.debt, masterId)! : 0n;
@@ -44,8 +52,11 @@ export function debtBalance(state: FinanceState, masterId: string): bigint {
         record.proof.resolution.decision?.type === 'exceptional_completion') || record.context.kind === 'repayment' && record.context.masterId === masterId && record.type === 'operation:receive_repayment');
     const financialFacts = state.events.filter(record => record.type === 'completed' && record.context.kind === 'job' && record.context.masterId === masterId ||
       record.type === 'debt_repayment_received' && record.context.kind === 'repayment' && record.context.masterId === masterId);
-    requireThat(financialCommands.length === financialFacts.length && financialCommands.every(source => financialFacts.filter(record =>
-      record.operationId === source.operationId && record.actorId === source.actorId && record.actorRole === source.actorRole &&
+    const factsByOperation=new Map<string,DomainEvent[]>(),receiptOrigins=new Map<string,DomainEvent>();
+    for(const fact of financialFacts){const group=factsByOperation.get(fact.operationId);if(group)group.push(fact);else factsByOperation.set(fact.operationId,[fact]);}
+    for(const record of state.events)if(record.type==='operation:receive_repayment'&&!receiptOrigins.has(record.operationId))receiptOrigins.set(record.operationId,record);
+    requireThat(financialCommands.length === financialFacts.length && financialCommands.every(source => (factsByOperation.get(source.operationId)??[]).filter(record =>
+      record.actorId === source.actorId && record.actorRole === source.actorRole &&
       record.at === source.at && sameFact(record.context, source.context)).length === 1), 'InvalidReference');
     let balance: bigint | undefined;
     const expected: LedgerEntry[] = [];
@@ -58,7 +69,7 @@ export function debtBalance(state: FinanceState, masterId: string): bigint {
         id = `${cash ? 'commission' : 'recovery'}:${record.context.jobId}`; basis = id;
         if (!cash && change === 0n) { money(before); requireThat(balance === undefined || before === balance, 'InvalidReference'); balance = before; continue; }
       } else if (record.type === 'debt_repayment_received' && record.context.kind === 'repayment' && record.context.masterId === masterId) {
-        const source = state.events.find(event => event.type === 'operation:receive_repayment' && event.operationId === record.operationId);
+        const source = receiptOrigins.get(record.operationId);
         requireThat(source?.proof?.kind === 'repayment' && source.proof.receipt, 'InvalidReference');
         const receipt = source.proof.receipt;
         before = record.facts.debtBefore as bigint; change = -receipt.amount; id = receipt.id; basis = `repayment:${receipt.requestId}`;
@@ -164,7 +175,7 @@ export function chooseCash(reservation: PaymentReservation, state: FinanceState,
   requireThat(debtView(state, reservation.masterId, policy).cashAvailable, 'CashUnavailable'); reservation.method = 'cash'; reservation.state = 'assigned';
 }
 export function paymentView(reservation: PaymentReservation, now: number): { status: 'needsResolution' | PaymentReservation['state']; providerStatus: ProviderStatus | null; deadline: number; remaining: number; operationId: string | null; providerDeadline: number | null; blockedReason: 'provider_outcome_unknown' | 'terminal_or_expired' | null; reason: FailureReason | null; retryBlocked: boolean } {
-  const pending = unresolved(reservation); const latest = reservation.operations[reservation.operations.length - 1];
+  const pending = unresolved(reservation); const latest = pending ?? (reservation.state==='assigned'&&reservation.method==='cash'?undefined:reservation.operations[reservation.operations.length - 1]);
   return { status: pending ? 'needsResolution' : reservation.state, providerStatus: latest?.status ?? null, deadline: reservation.countdown.deadline,
     remaining: Math.max(0, reservation.countdown.deadline - now), operationId: (pending ?? latest)?.id ?? null, providerDeadline: (pending ?? latest)?.providerDeadline ?? null,
     blockedReason: pending ? 'provider_outcome_unknown' : reservation.state !== 'reserved' || now >= reservation.countdown.deadline ? 'terminal_or_expired' : null,
@@ -255,24 +266,41 @@ export function payoutOutcome(payout: MasterPayout, value: ProviderOutcome): voi
 export function requestRepayment(state: FinanceState, actor: Principal, id: string, amount: bigint, confirmed: boolean, now: number): DebtRepaymentRequest {
   requireThat(actor.role === 'master', 'Unauthorized'); requireThat(confirmed === true, 'ConfirmationRequired'); identifier(id); money(amount);
   requireThat(amount > 0n && amount <= debtBalance(state, actor.userId), 'InvalidRepayment'); requireThat(!own(state.repayments, id), 'Conflict');
+  requireThat(!Object.values(state.repayments).some(request=>request.masterId===actor.userId&&(request.status==='requested'||request.status==='agreed')), 'Conflict');
   const request: DebtRepaymentRequest = { id, masterId: actor.userId, amount, requestedAt: now, agreedAmount: null, status: 'requested', method: null,
     supportChatId: null, agreementId: null, receiptId: null }; put(state.repayments, id, request); return request;
 }
-export function agreeRepayment(request: DebtRepaymentRequest, actor: Principal, amount: bigint, method: string, agreementId: string): void {
+export function agreeRepayment(request: DebtRepaymentRequest, actor: Principal, amount: bigint, method: string, agreementId: string, policy?:Policy): void {
   authorize(actor, 'finance'); requireThat(request.status === 'requested' || request.status === 'agreed', 'InvalidTransition');
   identifier(agreementId);
-  requireThat(method === 'cash' || method === 'bank_transfer', 'InvalidRepayment'); money(amount); requireThat(amount > 0n && request.supportChatId, 'InvalidRepayment');
-  request.agreedAmount = amount; request.method = method; request.agreementId = agreementId; request.status = 'agreed';
+  requireThat(paymentRoutes.includes(method as PaymentRoute) && (policy ? repaymentRoutes(policy) : ['cash','bank_transfer']).includes(method as PaymentRoute), 'InvalidRepayment'); money(amount); requireThat(amount > 0n && request.supportChatId, 'InvalidRepayment');
+  request.agreedAmount = amount; request.method = method as PaymentRoute; request.agreementId = agreementId; request.status = 'agreed';
 }
-export function receiveRepayment(state: FinanceState, request: DebtRepaymentRequest, actor: Principal, input: { masterId: string; amount: bigint; receiptId: string; agreementId: string; actuallyReceived: boolean; evidence: string }, now: number): DebtRepaymentReceipt {
+export function receiveRepayment(state: FinanceState, request: DebtRepaymentRequest, actor: Principal, input: { masterId: string; amount: bigint; receiptId: string; agreementId: string; actuallyReceived: boolean; evidence: string; incoming?:{channel:string;reference:string} }, now: number, verified?:VerifiedRepayment): DebtRepaymentReceipt {
   authorize(actor, 'finance'); requireThat(request.masterId === input.masterId, 'Unauthorized');
   identifier(input.receiptId);
   requireThat(request.status === 'agreed' && request.method && request.agreementId === input.agreementId, 'InvalidRepayment');
-  requireThat(input.actuallyReceived === true && input.evidence.trim(), 'ReceiptUnconfirmed');
+  requireThat(input.actuallyReceived === true, 'ReceiptUnconfirmed');
+  let basis:RepaymentReceiptBasis;
+  if(request.method==='cash') {
+    requireThat(!input.incoming&&!verified,'ReceiptUnconfirmed');
+    basis={kind:'cash',agreementId:input.agreementId,channel:null,reference:null};
+  } else {
+    if(verified) requireThat(verified.requestId===request.id&&verified.masterId===request.masterId&&verified.agreementId===request.agreementId&&verified.amount===input.amount&&verified.currency==='THB'&&verified.method===request.method,'ProviderConflict');
+    const channel=(verified?.channel??input.incoming?.channel??request.method).trim(),reference=(verified?.reference??input.incoming?.reference??input.evidence).trim();
+    requireThat(channel&&reference&&channel.length<=256&&reference.length<=1024,'ReceiptUnconfirmed');
+    // An incoming fact cannot be relabelled with another channel or copied
+    // from a legacy/manual receipt to reduce debt a second time.
+    const identities = new Set([reference, input.evidence.trim()].filter(Boolean));
+    requireThat(!Object.values(state.receipts).some(receipt =>
+      identities.has(receipt.id) || receipt.method !== 'cash' &&
+      [receipt.basis?.reference, receipt.evidence.trim()].some(value => !!value && identities.has(value))), 'Conflict');
+    basis={kind:verified?'provider':'manual',agreementId:input.agreementId,channel,reference};
+  }
   requireThat(input.amount === request.agreedAmount && input.amount <= debtBalance(state, request.masterId), 'DebtChanged');
   requireThat(!own(state.receipts, input.receiptId), 'Conflict');
   const receipt: DebtRepaymentReceipt = { id: input.receiptId, requestId: request.id, masterId: request.masterId, amount: input.amount,
-    method: request.method, receivedAt: now, actorId: actor.userId, evidence: input.evidence };
+    method: request.method, receivedAt: now, actorId: actor.userId, evidence: input.evidence, basis };
   ledger(state, { id: input.receiptId, masterId: request.masterId, basis: `repayment:${request.id}`, change: -input.amount, at: now, actorId: actor.userId });
   put(state.receipts, receipt.id, receipt); request.status = 'received'; request.receiptId = receipt.id; return receipt;
 }

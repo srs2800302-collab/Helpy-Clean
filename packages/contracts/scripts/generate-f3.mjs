@@ -2,14 +2,15 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { commandFields, queryFields, methodRoutes, apiFailureCodes, publicJobFields, publicMessageFields, queryViewFields, methodEnvelopeFields, modelFields } from '../dist/src/index.js';
 const quoted=value=>JSON.stringify(value).replaceAll('$','\\$');
 const name=type=>type.split('_').map(w=>w[0].toUpperCase()+w.slice(1)).join('');
-const dartType=kind=>kind.startsWith('optional:')?`${dartType(kind.slice(9))}?`:kind.endsWith('?')?`${dartType(kind.slice(0,-1))}?`:
+const dartType=kind=>kind.startsWith('optional:')?`${dartType(kind.slice(9)).replace(/\?$/, '')}?`:kind.endsWith('?')?`${dartType(kind.slice(0,-1))}?`:
   kind.startsWith('list:')?`List<${dartType(kind.slice(5))}>`:kind.startsWith('map:')?`Map<String, ${dartType(kind.slice(4))}>`:
-  kind.startsWith('@')?kind.slice(1):kind.startsWith('enum:')?'String':({scalar:'Object',string:'String',number:'int',boolean:'bool',money:'DecimalMoney',array:'List<Object?>',object:'Map<String, Object?>'}[kind]);
-const readValue=(value,kind)=>kind.startsWith('optional:')||kind.endsWith('?')?`${value} == null ? null : ${readValue(value,kind.startsWith('optional:')?kind.slice(9):kind.slice(0,-1))}`:
+  kind.startsWith('@')?kind.slice(1):kind.startsWith('enum:')?'String':({scalar:'Object',answer:'Object',real:'num',contacts:'Map<String, String?>',string:'String',number:'int',boolean:'bool',money:'DecimalMoney',array:'List<Object?>',object:'Map<String, Object?>'}[kind]);
+const readValue=(value,kind)=>kind.startsWith('optional:')||kind.endsWith('?')?`${value} == null ? null : ${readValue(value,kind.startsWith('optional:')?kind.slice(9).replace(/\?$/, ''):kind.slice(0,-1))}`:
   kind.startsWith('@')?`${kind.slice(1)}.fromJson(${value})`:kind.startsWith('list:')?`(${value} as List<Object?>).map((item)=>${readValue('item',kind.slice(5))}).toList(growable:false)`:
   kind.startsWith('map:')?`(${value} as Map<String,Object?>).map((key,item)=>MapEntry(key,${readValue('item',kind.slice(4))}))`:
+  kind==='contacts'?`(${value} as Map<String,Object?>).map((key,item)=>MapEntry(key,item as String?))`:
   kind==='money'?`DecimalMoney(${value} as String)`:`${value} as ${dartType(kind)}`;
-const writeValue=(value,kind)=>kind.startsWith('optional:')||kind.endsWith('?')?`${value} == null ? null : ${writeValue(`${value}!`,kind.startsWith('optional:')?kind.slice(9):kind.slice(0,-1))}`:
+const writeValue=(value,kind)=>kind.startsWith('optional:')||kind.endsWith('?')?`${value} == null ? null : ${writeValue(`${value}!`,kind.startsWith('optional:')?kind.slice(9).replace(/\?$/, ''):kind.slice(0,-1))}`:
   kind.startsWith('@')?`${value}.toJson()`:kind.startsWith('list:')?`${value}.map((item)=>${writeValue('item',kind.slice(5))}).toList(growable:false)`:
   kind.startsWith('map:')?`${value}.map((key,item)=>MapEntry(key,${writeValue('item',kind.slice(4))}))`:kind==='money'?`${value}.value`:value;
 const schemaLiteral=fields=>`{${Object.entries(fields).map(([key,fields])=>`${quoted(key)}: {${Object.entries(fields).map(([k,v])=>`${quoted(k)}: ${quoted(v)}`).join(',')}}`).join(',')}}`;
@@ -47,6 +48,9 @@ bool _matches(Object? value, String kind) {
   if (kind.startsWith('enum:')) return value is String && kind.substring(5).split('|').contains(value);
   if (kind.startsWith('@')) return _modelValid(value,kind.substring(1));
   if (kind=='scalar') return value is String || value is bool || value is num && value.isFinite;
+  if (kind=='real') return value is num && value.isFinite;
+  if (kind=='answer') return _matches(value,'scalar') || value is List<Object?> && value.every((item)=>item is num && item.isFinite);
+  if (kind=='contacts') return value is Map<String,Object?> && value.values.every((item)=>item==null || item is String);
   return switch(kind) {
     'string' => value is String, 'number' => value is int && value.abs() <= 9007199254740991,
     'boolean' => value is bool, 'array' => value is List<Object?>, 'object' => value is Map<String,Object?>,
@@ -57,7 +61,8 @@ bool _modelValid(Object? value,String name) {
   final fields=modelFields[name];
   if (value is! Map<String,Object?> || fields==null || !_wireJson(value) || !value.keys.every(fields.containsKey) ||
     !fields.entries.every((entry)=>entry.value.startsWith('optional:') && !value.containsKey(entry.key) || value.containsKey(entry.key) && _matches(value[entry.key],entry.value))) return false;
-  if (name=='CatalogTable') return (value['minimumRows'] as int)>=0 && (value['initialRows'] as int)>=(value['minimumRows'] as int) &&
+   if (name=='GeoPoint') return (value['latitude'] as num).abs()<=90 && (value['longitude'] as num).abs()<=180;
+   if (name=='CatalogTable') return (value['minimumRows'] as int)>=0 && (value['initialRows'] as int)>=(value['minimumRows'] as int) &&
     (!value.containsKey('fixedRows') || value['fixedRows']==value['initialRows']);
   if (name=='CatalogPhoto') return (value['minimum'] as int)>=0 && (!value.containsKey('maximum') || (value['maximum'] as int)>=(value['minimum'] as int));
   if (name=='CatalogProjection' || name=='CatalogRevision') return (value['version'] as int)>0 && (value['sequence'] as int)>0;
@@ -72,7 +77,6 @@ Map<String,Object?> _variant(Object? value, Map<String,Map<String,String>> schem
     fields.entries.any((e)=>e.value.startsWith('optional:') && !data.containsKey(e.key) ? false : !_matches(data[e.key],e.value) || !data.containsKey(e.key))) {
     throw const FormatException('Invalid API variant');
   }
-  if (data['type']=='save_catalog' && !_modelValid(data['draft'],'CatalogRevision')) throw const FormatException('Invalid catalog');
   return data;
 }
 `;
@@ -108,27 +112,22 @@ for(const [cls,properties] of Object.entries(modelFields)) {
     final data=_record(value);
     return ${cls}(${Object.entries(properties).map(([k,v])=>`${k}:${readValue(`data[${quoted(k)}]`,v)}`).join(',')});
   }
-  ${Object.entries(properties).map(([k,v])=>`final ${dartType(v)} ${k};`).join('\n')}
+${Object.keys(properties).length?` ${Object.entries(properties).map(([k,v])=>`final ${dartType(v)} ${k};`).join('\n')}\n`:''}\
   Map<String,Object?> toJson()=>{${Object.entries(properties).map(([k,v])=>`${v.startsWith('optional:')?`if (${k} != null) `:''}${quoted(k)}:${writeValue(k,v)}`).join(',')}};
  }\n`;
 }
 for(const [cls,properties] of Object.entries({PublicJobView:publicJobFields,PublicMessage:publicMessageFields,...methodEnvelopeFields})) {
- const read=(key,kind)=>{
-  const value=`data[${quoted(key)}]`,nullable=kind.endsWith('?'),base=kind.replace('?','');
-  const result=base==='money'?`DecimalMoney(${value} as String)`:`${value} as ${dartType(base)}`;
-  return nullable?`${value} == null ? null : ${result}`:result;
- };
- const schema=`<String,String>{${Object.entries(properties).map(([k,v])=>`${quoted(k)}:${quoted(v)}`).join(',')}}`;
- code+=`final class ${cls} {
- const ${cls}({${Object.keys(properties).map(k=>`required this.${k}`).join(',')}});
- factory ${cls}.fromJson(Object? value) {
-  final data=_record(value), fields=${schema};
-  if(data.length!=fields.length || fields.entries.any((e)=>!data.containsKey(e.key) || !_matches(data[e.key],e.value))) throw const FormatException('Invalid public view');
-  return ${cls}(${Object.entries(properties).map(([k,v])=>`${k}:${read(k,v)}`).join(',')});
- }
- ${Object.entries(properties).map(([k,v])=>`final ${dartType(v)} ${k};`).join('\n')}
- Map<String,Object?> toJson()=>{${Object.entries(properties).map(([k,v])=>`${quoted(k)}:${v.includes('money')?`${k}${v.includes('?')?'?':''}.value`:k}`).join(',')}};
-}\n`;
+  const schema=`<String,String>{${Object.entries(properties).map(([k,v])=>`${quoted(k)}:${quoted(v)}`).join(',')}}`;
+  code+=`final class ${cls} {
+  const ${cls}({${Object.entries(properties).map(([k,v])=>`${v.startsWith('optional:')?'':'required '}this.${k}`).join(',')}});
+  factory ${cls}.fromJson(Object? value) {
+   final data=_record(value), fields=${schema};
+   if(data.keys.any((key)=>!fields.containsKey(key)) || fields.entries.any((e)=>e.value.startsWith('optional:') && !data.containsKey(e.key) ? false : !data.containsKey(e.key) || !_matches(data[e.key],e.value))) throw const FormatException('Invalid public view');
+   return ${cls}(${Object.entries(properties).map(([k,v])=>`${k}:${readValue(`data[${quoted(k)}]`,v)}`).join(',')});
+  }
+  ${Object.entries(properties).map(([k,v])=>`final ${dartType(v)} ${k};`).join('\n')}
+  Map<String,Object?> toJson()=>{${Object.entries(properties).map(([k,v])=>`${v.startsWith('optional:')?`if (${k} != null) `:''}${quoted(k)}:${writeValue(k,v)}`).join(',')}};
+ }\n`;
 }
 code+=`final class CommandEnvelope {
  const CommandEnvelope({required this.operationId,required this.command});
@@ -158,11 +157,11 @@ sealed class ApiResult<T> {
 final class ApiSuccess<T> extends ApiResult<T> {const ApiSuccess(this.value);final T value;}
 final class ApiFailure<T> extends ApiResult<T> {const ApiFailure(this.code);final ApiErrorCode code;}
 `;
-await writeFile(new URL('../lib/src/f3_api.g.dart',import.meta.url),code);
+await writeFile(new URL('../lib/src/f3_api.g.dart',import.meta.url),code.replace(/[\t ]+$/gm,''));
 const catalog = JSON.parse(await readFile(new URL('../lib/src/catalog.json', import.meta.url), 'utf8'));
 await writeFile(new URL('../lib/src/ui_keys.g.dart', import.meta.url), `// GENERATED by scripts/generate-f3.mjs. Do not edit manually.\nenum UiKey { ${Object.keys(catalog.ui.en).join(', ')} }\n`);
 const sample=kind=>kind.startsWith('optional:')?undefined:kind.endsWith('?')?null:kind.startsWith('@')?sampleModel(kind.slice(1)):
-  kind.startsWith('list:')?[]:kind.startsWith('map:')?{}:kind.startsWith('enum:')?kind.slice(5).split('|')[0]:({scalar:true,string:'synthetic',number:1,boolean:true,money:'9007199254740993123456789',array:[],object:{}}[kind]);
+  kind.startsWith('list:')?[]:kind.startsWith('map:')?{}:kind.startsWith('enum:')?kind.slice(5).split('|')[0]:({scalar:true,answer:true,real:1.25,contacts:{},string:'synthetic',number:1,boolean:true,money:'9007199254740993123456789',array:[],object:{}}[kind]);
 const sampleModel=name=>Object.fromEntries(Object.entries(modelFields[name]).map(([k,v])=>[k,sample(v)]).filter(([,v])=>v!==undefined));
 const samples=fields=>Object.entries(fields).map(([type,schema])=>({type,...Object.fromEntries(Object.entries(schema).map(([k,v])=>[k,sample(v)]).filter(([,v])=>v!==undefined))}));
 await mkdir(new URL('../fixtures',import.meta.url),{recursive:true});

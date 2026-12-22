@@ -193,3 +193,16 @@ abstract interface class CatalogRepository {
   Future<Either<CatalogFailure, PublicCatalogue?>> catalogue();
   Future<Either<CatalogFailure, List<PublicJob>>> jobs();
 }
+
+final class AuthorizedRule {
+  const AuthorizedRule(this.id, this.text);
+  final String id, text;
+}
+
+abstract interface class AuthorizedInformationRepository {
+  Future<Either<CatalogFailure, List<AuthorizedRule>>> information(
+    String catalogKey,
+    String locale, {
+    PreviewScenario? scenario,
+  });
+}

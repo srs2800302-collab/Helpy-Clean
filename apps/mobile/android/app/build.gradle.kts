@@ -5,16 +5,28 @@ plugins {
 }
 
 android {
+    buildFeatures { resValues = true }
+    // Qualification can compile its test APK against the exact LocalTest release.
+    testBuildType = providers.gradleProperty("helpyAndroidTestBuildType").orElse("debug").get()
     namespace = "org.helpy.helpy_mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
     flavorDimensions += "environment"
     productFlavors {
-        create("production") { dimension = "environment" }
+        create("production") {
+            dimension = "environment"
+            resValue("string", "helpy_firebase_app_id", providers.gradleProperty("helpyFirebaseAppId").orElse("").get())
+            resValue("string", "helpy_firebase_project_id", providers.gradleProperty("helpyFirebaseProjectId").orElse("").get())
+            resValue("string", "helpy_firebase_api_key", providers.gradleProperty("helpyFirebaseApiKey").orElse("").get())
+            resValue("string", "helpy_firebase_sender_id", providers.gradleProperty("helpyFirebaseSenderId").orElse("").get())
+        }
         create("localTest") {
             dimension = "environment"
             applicationIdSuffix = ".localtest"
             signingConfig = signingConfigs.getByName("debug")
+            testInstrumentationRunner = "org.helpy.helpy_mobile.NotificationQualification"
+            // Only the LocalTest flavor exposes native code to the instrumentation APK.
+            proguardFile("proguard-localtest-qualification.pro")
         }
     }
 
@@ -37,6 +49,10 @@ android {
         versionName = flutter.versionName
     }
 
+}
+
+dependencies {
+    "productionImplementation"("com.google.firebase:firebase-messaging:24.1.1")
 }
 
 kotlin {

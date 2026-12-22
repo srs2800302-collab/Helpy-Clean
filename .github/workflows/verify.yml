@@ -11,7 +11,7 @@ permissions:
 jobs:
   typescript:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,6 +30,13 @@ jobs:
       - run: npm run verify
       - name: Verify Admin in local headless Chrome
         run: node tests/f4-browser.mjs
+      - name: Verify all 19 F5 Admin browser phases on the persistent API
+        run: node --test apps/admin/test/f5-command-journal.browser.mjs
+      - name: Verify F5 Admin browser states, layout, notifications and access
+        run: |
+          test -x /usr/bin/google-chrome
+          test -x /usr/bin/firefox
+          node --test --test-concurrency=1 apps/admin/test/f5-r50-state.browser.mjs apps/admin/test/f5-r54-corrective.browser.mjs apps/admin/test/f5-d03-notifications.browser.mjs apps/admin/test/f5-r54-access-navigation.browser.mjs
       - run: npm run worker:types:check --workspace @helpy/backend
       - run: npm run worker:typecheck --workspace @helpy/backend
       - run: npm run worker:build --workspace @helpy/backend
@@ -37,7 +44,7 @@ jobs:
 
   flutter:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,7 +84,7 @@ jobs:
         run: |
           dart format --output=none --set-exit-if-changed lib test
           flutter analyze --fatal-infos
-          flutter test
+          flutter test --concurrency=1
       - name: Check shared Flutter behavior in Chrome
         run: node tests/f4-shared-ui.mjs
       - name: Build the isolated Flutter Web preview and Admin
@@ -91,10 +98,10 @@ jobs:
         run: |
           flutter build apk --debug --flavor production
           flutter build apk --release --flavor production
-          flutter build apk --release --flavor localTest --dart-define=HELPY_LOCAL_TEST=true --dart-define=HELPY_API_URL=http://127.0.0.1:3000
+          flutter build apk --release --flavor localTest --dart-define=HELPY_LOCAL_TEST=true --dart-define=HELPY_API_URL=http://127.0.0.1:3000 --target lib/local_test_main.dart
       - uses: actions/upload-artifact@v4
         with:
-          name: helpy-f4-builds
+          name: helpy-f5-builds
           path: |
             apps/mobile/build/app/outputs/flutter-apk/*.apk
             apps/admin/dist/

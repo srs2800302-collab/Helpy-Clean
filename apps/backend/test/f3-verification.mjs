@@ -1,14 +1,13 @@
-import {execFileSync,spawnSync} from 'node:child_process';import {readFile,writeFile,mkdir,mkdtemp,copyFile,rm} from 'node:fs/promises';
-import {createHash} from 'node:crypto';import {tmpdir} from 'node:os';import path from 'node:path';import {fileURLToPath} from 'node:url';
+import {execFileSync,spawnSync} from 'node:child_process';import {writeFile,mkdir,mkdtemp,rm} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {captureWorkingSource,sourceManifest,assertWorkingSource,materializeWorkingSource} from '../../../tests/working-source.mjs';import {tmpdir} from 'node:os';import path from 'node:path';import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const phase=process.argv[2]??'regression';if(!['regression','self-acceptance','end-to-end'].includes(phase))throw new Error('Unknown verification phase');
 const delivery=process.env.F3_DELIVERY_DIR??'docs/f3';
 if(!['docs/f3','docs/f3r1','docs/f3r94'].includes(delivery))throw new Error('Unsupported delivery directory');
 const out=path.join(root,delivery,'evidence',phase);await mkdir(out,{recursive:true});
 const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'});
-const files=[...new Set(git('ls-files','--cached','--others','--exclude-standard','-z').split('\0').filter(Boolean))]
- .filter(file=>!file.startsWith('docs/f3/')&&!file.startsWith('docs/f3r1/')&&!file.startsWith('docs/f3r94/')&&!file.startsWith('docs/f2/evidence/')).sort();
-const manifest=[];for(const file of files)manifest.push(`${createHash('sha256').update(await readFile(path.join(root,file))).digest('hex')}  ${file}`);
+const entries=captureWorkingSource(root),manifest=sourceManifest(entries);
 const manifestText=manifest.join('\n')+'\n',sourceHash=createHash('sha256').update(manifestText).digest('hex');
 await writeFile(path.join(root,delivery,'F3_SOURCE_MANIFEST.sha256'),manifestText);
 const report={phase,sourceHash,head:git('rev-parse','HEAD').trim(),baseline:'5eb1e095f77d63e9dbb0f08077ba4681e37d5f0c',node:process.version,steps:[],status:'RUNNING'};
@@ -35,8 +34,8 @@ async function run(name,command,args,cwd,env=process.env,allowFailure=false) {
 }
 const snapshot=await mkdtemp(path.join(tmpdir(),'helpy-f3-verification-'));
 try {
- await run('source-clone','git',['clone','--shared',root,snapshot],root);
- for(const file of files){const destination=path.join(snapshot,file);await mkdir(path.dirname(destination),{recursive:true});await copyFile(path.join(root,file),destination);}
+ await run('source-clone','git',['clone','--local','--no-hardlinks','--no-checkout',root,snapshot],root);
+ materializeWorkingSource(root,snapshot,entries);
  await mkdir(path.join(snapshot,'docs/f2/evidence'),{recursive:true});
  const env={...process.env,FORCE_COLOR:'0',WRANGLER_SEND_METRICS:'false'};
  await run('npm-ci','npm',['ci'],snapshot,env);
@@ -68,6 +67,7 @@ try {
    }
  }
  await run('diff-check','git',['diff','--check'],root,env);
+ assertWorkingSource(root,entries);assertWorkingSource(snapshot,entries);
  report.status='PASS';await record();
 }catch(error){report.status='FAIL';report.failure=error.message;await record();throw error;}
 finally{await rm(snapshot,{recursive:true,force:true});}

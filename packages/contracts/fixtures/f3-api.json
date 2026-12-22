@@ -1,14 +1,30 @@
 {
   "commandFields": {
+    "configure_repayment_method": {
+      "configuration": "@RepaymentMethod",
+      "expectedRevision": "string?"
+    },
+    "mark_chat_read": {
+      "chatId": "string",
+      "messageIds": "list:string"
+    },
+    "mark_inbox_read": {
+      "eventIds": "list:string",
+      "inboxIds": "list:string"
+    },
+    "purge_chat_content": {
+      "jobId": "string"
+    },
     "publish_policy": {
-      "policy": "object"
+      "policy": "@PolicyConfiguration",
+      "expectedVersion": "string"
     },
     "threshold": {
       "masterId": "string",
       "amount": "money?"
     },
     "save_catalog": {
-      "draft": "object",
+      "draft": "@CatalogRevision",
       "expectedSequence": "number?"
     },
     "approve_text": {
@@ -21,7 +37,7 @@
     "approve_content_set": {
       "key": "string",
       "sequence": "number",
-      "revisions": "array",
+      "revisions": "list:@TextRevisionReference",
       "confirmed": "boolean"
     },
     "publish_catalog": {
@@ -37,7 +53,7 @@
     "profile": {
       "displayName": "string",
       "photoId": "string?",
-      "specialization": "object"
+      "specialization": "@MasterSpecialization"
     },
     "activate": {
       "role": "string"
@@ -53,11 +69,12 @@
     },
     "new_job": {
       "id": "string",
-      "draft": "object"
+      "draft": "@JobDraft"
     },
     "edit_draft": {
       "jobId": "string",
-      "draft": "object"
+      "draft": "@JobDraft",
+      "expectedDraftRevision": "optional:string"
     },
     "publish_job": {
       "jobId": "string"
@@ -75,7 +92,7 @@
       "chatId": "string",
       "id": "string",
       "original": "string",
-      "photoIds": "array",
+      "photoIds": "list:string",
       "sender": "string"
     },
     "revise_price": {
@@ -141,7 +158,7 @@
     "submit_result": {
       "jobId": "string",
       "explanation": "string",
-      "photoIds": "array"
+      "photoIds": "list:string"
     },
     "complete": {
       "jobId": "string"
@@ -151,7 +168,7 @@
       "id": "string",
       "reason": "string",
       "explanation": "string",
-      "evidence": "array",
+      "evidence": "list:string",
       "confirmed": "boolean",
       "classification": "string",
       "remainingWork": "string"
@@ -162,16 +179,16 @@
       "financialConsent": "boolean",
       "explanation": "string",
       "remainingWork": "optional:string",
-      "evidence": "optional:array"
+      "evidence": "optional:list:string"
     },
     "open_resolution": {
       "jobId": "string",
       "id": "string",
-      "evidence": "array"
+      "evidence": "list:string"
     },
     "decide_resolution": {
       "caseId": "string",
-      "decision": "object"
+      "decision": "@ResolutionDecisionInput"
     },
     "inspect_resolution": {
       "caseId": "string"
@@ -213,7 +230,9 @@
       "receiptId": "string",
       "agreementId": "string",
       "actuallyReceived": "boolean",
-      "evidence": "string"
+      "evidence": "string",
+      "incoming": "optional:@IncomingRepaymentReference",
+      "proof": "optional:string"
     },
     "close_repayment": {
       "requestId": "string",
@@ -229,11 +248,26 @@
     "close_support": {
       "chatId": "string"
     },
+    "prepare_support_attachments": {
+      "id": "string"
+    },
+    "cancel_support_attachments": {
+      "setId": "string"
+    },
+    "request_support": {
+      "id": "string",
+      "reason": "string",
+      "photoIds": "list:string",
+      "attachmentSetId": "string?"
+    },
+    "withdraw_support_request": {
+      "requestId": "string"
+    },
     "review": {
       "jobId": "string",
       "id": "string",
       "stars": "number",
-      "marks": "array",
+      "marks": "list:string",
       "comment": "string"
     },
     "hide_review": {
@@ -244,7 +278,7 @@
       "jobId": "string"
     },
     "preferences": {
-      "preference": "object"
+      "preference": "@NotificationPreference"
     },
     "inbox": {
       "id": "string",
@@ -260,9 +294,89 @@
     }
   },
   "queryFields": {
+    "repayment_methods": {},
+    "read_state": {
+      "eventIds": "list:string",
+      "inboxIds": "list:string",
+      "chatId": "optional:string"
+    },
     "public_catalog": {},
     "public_jobs": {},
     "admin_catalog": {},
+    "session": {},
+    "configuration": {},
+    "admin_policy": {},
+    "dialogs": {},
+    "reverse_geocode": {
+      "jobId": "string",
+      "point": "@GeoPoint",
+      "locale": "string"
+    },
+    "support_requests": {},
+    "support_attachment_set": {
+      "setId": "string"
+    },
+    "search_place": {
+      "jobId": "string",
+      "text": "string",
+      "locale": "string"
+    },
+    "financial_overview": {
+      "masterId": "string?",
+      "cursor": "string?",
+      "limit": "number"
+    },
+    "platform_inbox": {
+      "cursor": "string?",
+      "limit": "number",
+      "audience": "optional:string",
+      "employeeId": "optional:string?",
+      "from": "optional:number",
+      "to": "optional:number",
+      "eventType": "optional:string?",
+      "needsAction": "optional:boolean",
+      "unreadOnly": "optional:boolean"
+    },
+    "notification_settings": {},
+    "administrative_resource": {
+      "kind": "string",
+      "id": "string"
+    },
+    "master_search": {
+      "text": "string",
+      "limit": "number"
+    },
+    "repayment_reference": {
+      "requestId": "string",
+      "proof": "string"
+    },
+    "notification_target": {
+      "eventId": "string"
+    },
+    "notification_updates": {
+      "after": "string?"
+    },
+    "addressed_updates": {
+      "after": "string?"
+    },
+    "admin_audit": {
+      "from": "number",
+      "to": "number",
+      "operation": "string?",
+      "status": "string?",
+      "identifier": "string?",
+      "cursor": "number?",
+      "limit": "number"
+    },
+    "admin_diagnostics": {
+      "from": "number",
+      "to": "number",
+      "category": "string?",
+      "outcome": "string?",
+      "identifier": "string?",
+      "cursor": "number?",
+      "limit": "number"
+    },
     "feed": {},
     "job": {
       "jobId": "string"
@@ -278,7 +392,7 @@
     },
     "information": {
       "catalogKey": "string",
-      "targets": "array",
+      "targets": "list:@CatalogTarget",
       "locale": "string",
       "jobId": "optional:string"
     },
@@ -309,20 +423,126 @@
     "inbox": {}
   },
   "queryViewFields": {
+    "repayment_methods": {
+      "methods": "list:@RepaymentMethod"
+    },
     "feed": {
-      "jobs": "array"
+      "jobs": "list:@FeedProjection"
     },
     "job": {
-      "job": "object"
+      "job": "@JobProjection"
     },
     "payment": {
-      "view": "object"
+      "view": "@PaymentProjection"
     },
     "debt": {
-      "view": "object"
+      "view": "@DebtProjection"
     },
     "cash_availability": {
-      "mode": "string"
+      "mode": "enum:cash_and_noncash|noncash_only"
+    },
+    "session": {
+      "userId": "string",
+      "role": "enum:client|master|admin",
+      "displayName": "string",
+      "capabilities": "@SessionCapabilities",
+      "administrativeLevel": "optional:enum:superadmin|administrator",
+      "accessGeneration": "optional:string",
+      "work": "optional:@AdministrativeWork"
+    },
+    "configuration": {
+      "version": "string",
+      "effectiveAt": "number",
+      "supportRequestPhotoLimit": "number",
+      "locales": "list:string",
+      "map": "@MapConfiguration?"
+    },
+    "admin_policy": {
+      "current": "@PolicyConfiguration",
+      "latestVersion": "string",
+      "revisions": "list:@PolicyRevision"
+    },
+    "dialogs": {
+      "dialogs": "list:@DialogProjection",
+      "repaymentRequests": "optional:list:@RepaymentSupportView"
+    },
+    "reverse_geocode": {
+      "point": "@GeoPoint",
+      "publicAddress": "string",
+      "building": "optional:string"
+    },
+    "search_place": {
+      "point": "@GeoPoint",
+      "publicAddress": "string",
+      "building": "optional:string",
+      "verifiedInput": "optional:enum:street|building|street_and_building"
+    },
+    "support_requests": {
+      "requests": "list:@SupportRequestView"
+    },
+    "support_attachment_set": {
+      "set": "@SupportAttachmentSetView"
+    },
+    "financial_overview": {
+      "debt": "@DebtProjection?",
+      "records": "list:@FinancialRecordView",
+      "nextCursor": "string?",
+      "masterId": "optional:string?",
+      "masterName": "optional:string?",
+      "repaymentRoutes": "optional:list:string",
+      "activeRepaymentId": "optional:string?"
+    },
+    "read_state": {
+      "unreadCount": "number",
+      "dialogs": "list:@UnreadDialogView",
+      "chatMessages": "list:@ReadItemView",
+      "events": "list:@ReadItemView",
+      "inboxMessages": "list:@ReadItemView"
+    },
+    "platform_inbox": {
+      "events": "list:@SystemNotificationView",
+      "messages": "list:@InboxProjection",
+      "nextCursor": "string?",
+      "employees": "optional:list:string"
+    },
+    "administrative_resource": {
+      "resource": "@AdministrativeResource"
+    },
+    "master_search": {
+      "masters": "list:@MasterSearchEntry"
+    },
+    "repayment_reference": {
+      "reference": "@VerifiedRepaymentReference"
+    },
+    "notification_settings": {
+      "preference": "@NotificationPreference?",
+      "channels": "list:string",
+      "eventTypes": "list:string",
+      "emailChannels": "optional:list:string"
+    },
+    "notification_target": {
+      "target": "@NotificationTarget?"
+    },
+    "notification_updates": {
+      "after": "string?",
+      "events": "list:@NotificationUpdate"
+    },
+    "addressed_updates": {
+      "after": "string?",
+      "events": "list:@AddressedUpdate"
+    },
+    "admin_audit": {
+      "rows": "list:@AuditRecordView",
+      "nextCursor": "number?",
+      "operations": "list:string",
+      "summary": "@AuditSummaryView"
+    },
+    "admin_diagnostics": {
+      "entries": "list:@DiagnosticSampleView",
+      "nextCursor": "number?",
+      "readiness": "@DependencyReadinessView",
+      "dropped": "number",
+      "capacity": "optional:number?"
     },
     "public_catalog": {
       "catalog": "@CatalogProjection?"
@@ -335,45 +555,54 @@
       "drafts": "list:@CatalogRevision"
     },
     "information": {
-      "blocks": "array"
+      "blocks": "list:@InformationProjection"
     },
     "published_text": {
       "text": "string"
     },
     "chat_history": {
-      "messages": "array"
+      "messages": "list:@MessageProjection"
     },
     "history": {
-      "jobs": "array"
+      "jobs": "list:@JobProjection"
     },
     "reputation": {
-      "summary": "object"
+      "summary": "@ReputationProjection"
     },
     "contacts": {
-      "contacts": "object"
+      "contacts": "contacts"
     },
     "role_counts": {
       "clientProfiles": "number",
       "masterProfiles": "number"
     },
     "repayment": {
-      "request": "object"
+      "request": "@RepaymentProjection"
     },
     "payout": {
       "amount": "money",
       "settled": "boolean",
-      "state": "string",
-      "providerStatus": "string?",
+      "state": "enum:ready|needsResolution|settled",
+      "providerStatus": "enum:pending|unknown|success|failed?",
       "operationId": "string?",
       "deadline": "number?",
-      "reason": "string?",
+      "reason": "enum:provider_outcome_unknown?",
       "failureReason": "string?"
     },
     "inbox": {
-      "messages": "array"
+      "messages": "list:@InboxProjection"
     }
   },
   "modelFields": {
+    "UnreadDialogView": {
+      "chatId": "string",
+      "unreadCount": "number",
+      "firstUnreadMessageId": "string"
+    },
+    "ReadItemView": {
+      "id": "string",
+      "read": "boolean"
+    },
     "LocalizedStrings": {
       "th": "string",
       "ru": "string",
@@ -529,20 +758,766 @@
       "catalogKey": "string",
       "cep": "money",
       "publicAddress": "string",
+      "building": "optional:string",
+      "point": "optional:@GeoPoint",
       "services": "list:@JobService"
+    },
+    "ScopeItem": {
+      "id": "string",
+      "categoryId": "string",
+      "entityId": "string",
+      "scenarioId": "string",
+      "answers": "map:answer",
+      "photos": "map:list:string",
+      "tables": "map:list:map:answer"
+    },
+    "GeoPoint": {
+      "latitude": "real",
+      "longitude": "real"
+    },
+    "MapConfiguration": {
+      "urlTemplate": "string",
+      "attribution": "string",
+      "attributionUrl": "string",
+      "userAgent": "string",
+      "initialCenter": "@GeoPoint",
+      "initialZoom": "number"
+    },
+    "PrivateAddressDetails": {
+      "building": "optional:string",
+      "floor": "optional:string",
+      "unit": "optional:string",
+      "legacyAddress": "optional:string"
+    },
+    "JobDraft": {
+      "items": "list:@ScopeItem",
+      "cep": "money",
+      "publicAddress": "string",
+      "address": "string",
+      "point": "optional:@GeoPoint",
+      "details": "optional:@PrivateAddressDetails"
+    },
+    "MasterSpecialization": {
+      "categoryIds": "list:string",
+      "entityIds": "list:string"
+    },
+    "TextRevisionReference": {
+      "textId": "string",
+      "revision": "number"
+    },
+    "ExactRate": {
+      "numerator": "money",
+      "denominator": "money"
+    },
+    "RetentionPeriod": {
+      "value": "number",
+      "unit": "enum:seconds|days|years"
+    },
+    "PolicyConfiguration": {
+      "version": "string",
+      "effectiveAt": "number",
+      "initialDuration": "number",
+      "initialAutoClose": "boolean",
+      "repeatDurations": "list:number",
+      "repeatFloor": "number",
+      "negotiationFirstReminder": "number",
+      "negotiationRepeatReminder": "number",
+      "paymentSelectionTimeout": "number",
+      "providerConfirmation": "optional:number",
+      "clientPaymentRoutes": "list:string",
+      "masterPayoutRoutes": "list:string",
+      "repaymentRoutes": "optional:list:string",
+      "commission": "@ExactRate",
+      "globalDebtThreshold": "money",
+      "mutualCancellationFee": "@ExactRate",
+      "falseCallFee": "@ExactRate",
+      "falseCallMasterShare": "@ExactRate",
+      "cancellationResponse": "number",
+      "cancellationReminder": "number",
+      "inactivityFirstReminder": "number",
+      "inactivityRepeatReminder": "number",
+      "inactivityThreshold": "number",
+      "historyLimit": "number",
+      "communicationRetention": "@RetentionPeriod",
+      "evidenceRetention": "@RetentionPeriod",
+      "financialRetention": "@RetentionPeriod",
+      "auditRetention": "@RetentionPeriod",
+      "accountRetention": "@RetentionPeriod",
+      "locales": "list:string",
+      "supportRequestPhotoLimit": "optional:number"
+    },
+    "PolicyRevision": {
+      "version": "string",
+      "effectiveAt": "number"
+    },
+    "SessionCapabilities": {
+      "catalog": "boolean",
+      "support": "boolean",
+      "policy": "boolean",
+      "settingsAdmitted": "boolean",
+      "audit": "boolean",
+      "finance": "optional:boolean",
+      "administration": "optional:boolean",
+      "resolution": "optional:boolean",
+      "repaymentSettings": "optional:boolean"
+    },
+    "AdministrativeWork": {
+      "support": "number?",
+      "finance": "number?",
+      "inbox": "number?"
+    },
+    "AdministrativeAction": {
+      "action": "enum:inspect|assign|revoke|delegate|seats|settings_secret|settings_revoke|management_step_up|email|email_verify",
+      "userId": "optional:string",
+      "permissions": "optional:list:string",
+      "expiresAt": "optional:number?",
+      "seats": "optional:number",
+      "proof": "optional:string",
+      "address": "optional:string",
+      "enabled": "optional:boolean",
+      "secret": "optional:string"
+    },
+    "AdministrativeEnvelope": {
+      "operationId": "string",
+      "action": "@AdministrativeAction"
+    },
+    "AdministrativeDelegation": {
+      "permissions": "list:string",
+      "expiresAt": "number?",
+      "expiredAt": "number?"
+    },
+    "AdministrativeEmployee": {
+      "userId": "string",
+      "active": "boolean",
+      "permissions": "list:string",
+      "delegation": "@AdministrativeDelegation?",
+      "settingsConfigured": "optional:boolean",
+      "displayName": "optional:string?"
+    },
+    "AdministrativeEmail": {
+      "address": "string",
+      "enabled": "boolean",
+      "verified": "boolean",
+      "revision": "number"
+    },
+    "AdministrationView": {
+      "level": "enum:superadmin|administrator",
+      "canManage": "boolean",
+      "admitted": "optional:boolean",
+      "scope": "list:string",
+      "expiresAt": "number?",
+      "stepUpUntil": "number",
+      "seats": "number",
+      "staff": "list:@AdministrativeEmployee",
+      "email": "@AdministrativeEmail?"
+    },
+    "LanguageNotice": {
+      "language": "string",
+      "pending": "boolean"
+    },
+    "LocalizedJobLabel": {
+      "locale": "enum:th|ru|en",
+      "text": "string"
+    },
+    "DialogProjection": {
+      "id": "string",
+      "context": "enum:job|support",
+      "mode": "enum:temporary|working|support|closed",
+      "jobId": "string?",
+      "masterId": "optional:string?",
+      "basis": "string?",
+      "basisId": "string?",
+      "userRole": "enum:client|master?",
+      "counterpartId": "optional:string?",
+      "counterpartName": "optional:string?",
+      "jobLabels": "optional:list:@LocalizedJobLabel",
+      "actionDeadlines": "optional:list:@ActionDeadline",
+      "closedAt": "optional:number?",
+      "publishedAt": "optional:number?",
+      "publicationProtected": "optional:boolean",
+      "closedByExpiry": "optional:boolean",
+      "deadlineKind": "optional:enum:publication|reservation?",
+      "canSend": "boolean",
+      "canPhoto": "boolean",
+      "canTerminate": "boolean",
+      "canClose": "boolean",
+      "deadline": "number?",
+      "reminderAt": "number?",
+      "languageNotice": "@LanguageNotice?",
+      "lastMessageAt": "number?"
+    },
+    "NotificationPreference": {
+      "userId": "string",
+      "role": "optional:string",
+      "eventTypes": "list:string",
+      "channels": "list:string",
+      "soundRequested": "boolean"
+    },
+    "ResolutionFacts": {
+      "arrived": "boolean",
+      "partialWork": "boolean",
+      "voluntaryRefusalProven": "boolean",
+      "acceptanceReviewed": "boolean",
+      "historyReviewed": "boolean"
+    },
+    "ResolutionShares": {
+      "clientRefund": "money",
+      "masterCompensation": "money"
+    },
+    "ResolutionDecisionInput": {
+      "id": "string",
+      "type": "string",
+      "reason": "string",
+      "evidence": "list:string",
+      "facts": "@ResolutionFacts",
+      "shares": "optional:@ResolutionShares"
+    },
+    "JobProjection": {
+      "id": "string",
+      "state": "enum:draft|published|reserved|assigned|working|client_accepted|completed|expired|cancelled",
+      "items": "list:@ScopeItem",
+      "cep": "money",
+      "fap": "money?",
+      "publicAddress": "string",
+      "building": "optional:string",
+      "address": "string?",
+      "chatId": "string?",
+      "completedAt": "number?",
+      "acceptedAt": "number?",
+      "point": "optional:@GeoPoint",
+      "details": "optional:@PrivateAddressDetails",
+      "draftRevision": "optional:string"
+    },
+    "FeedProjection": {
+      "id": "string",
+      "publishedAt": "number",
+      "cep": "money",
+      "publicAddress": "string",
+      "building": "optional:string",
+      "items": "list:@ScopeItem",
+      "point": "optional:@GeoPoint"
+    },
+    "MessageProjection": {
+      "id": "string",
+      "chatId": "string",
+      "authorId": "string",
+      "sender": "enum:user|helpy",
+      "original": "string",
+      "originalLanguage": "string?",
+      "photoIds": "list:string",
+      "at": "number"
+    },
+    "InformationProjection": {
+      "id": "string",
+      "revision": "number",
+      "text": "string"
+    },
+    "PaymentProjection": {
+      "status": "enum:reserved|assigned|released|needsResolution",
+      "providerStatus": "enum:pending|unknown|success|failed?",
+      "deadline": "number",
+      "remaining": "number",
+      "operationId": "string?",
+      "providerDeadline": "number?",
+      "blockedReason": "enum:provider_outcome_unknown|terminal_or_expired?",
+      "reason": "string?",
+      "retryBlocked": "boolean"
+    },
+    "DebtProjection": {
+      "outstandingDebt": "money",
+      "effectiveMasterDebtThreshold": "money",
+      "cashAvailable": "boolean",
+      "mode": "enum:cash_and_noncash|noncash_only",
+      "currency": "enum:THB",
+      "thresholdSource": "optional:enum:global|individual",
+      "individualThreshold": "optional:money?"
+    },
+    "RepaymentProjection": {
+      "id": "string",
+      "masterId": "string",
+      "masterName": "optional:string",
+      "amount": "money",
+      "requestedAt": "number",
+      "agreedAmount": "money?",
+      "status": "enum:requested|agreed|received|closed",
+      "method": "enum:cash|bank_transfer|promptpay|wallet|card?",
+      "supportChatId": "string?",
+      "agreementId": "string?",
+      "receiptId": "string?"
+    },
+    "RepaymentSupportView": {
+      "id": "string",
+      "masterId": "string",
+      "masterName": "string?",
+      "amount": "money",
+      "requestedAt": "number",
+      "status": "enum:requested|agreed|received|closed",
+      "supportChatId": "string?"
+    },
+    "ModerationProjection": {
+      "actorId": "string",
+      "reason": "string",
+      "at": "number"
+    },
+    "ReviewProjection": {
+      "id": "string",
+      "jobId": "string",
+      "clientId": "string",
+      "masterId": "string",
+      "stars": "number",
+      "marks": "list:enum:agreements_kept|careful_work|cleaned_up|would_hire_again",
+      "comment": "string",
+      "createdAt": "number",
+      "hidden": "boolean",
+      "moderation": "@ModerationProjection?"
+    },
+    "ReputationProjection": {
+      "workQuality": "real?",
+      "reliability": "real?",
+      "reviewsCount": "number",
+      "experience": "number",
+      "reviews": "list:@ReviewProjection"
+    },
+    "InboxProjection": {
+      "id": "string",
+      "recipientId": "string",
+      "original": "string",
+      "at": "number"
+    },
+    "NotificationResourceView": {
+      "kind": "enum:job|support|repayment|account|contact|feedback",
+      "id": "string",
+      "available": "optional:boolean",
+      "chatId": "optional:string?",
+      "jobLabels": "optional:list:@LocalizedJobLabel",
+      "counterpartId": "optional:string?",
+      "counterpartName": "optional:string?",
+      "counterpartRole": "optional:enum:client|master?",
+      "authorId": "optional:string",
+      "authorName": "optional:string?",
+      "authorRole": "optional:enum:client|master",
+      "amount": "optional:money"
+    },
+    "ActionDeadline": {
+      "kind": "enum:cancellation|inactivity",
+      "at": "number"
+    },
+    "AdministrativeResource": {
+      "kind": "string",
+      "id": "string",
+      "state": "string",
+      "subjectId": "string",
+      "userRole": "string?",
+      "chatId": "string?",
+      "amount": "money?",
+      "deadline": "number?",
+      "caseId": "string?",
+      "financialRecord": "optional:@FinancialRecordView?",
+      "supportRequest": "optional:@SupportRequestView",
+      "repaymentRequest": "optional:@RepaymentSupportView",
+      "feedback": "optional:@FeedbackProjection",
+      "inspection": "optional:@ResolutionInspectionView",
+      "deadlineKind": "optional:enum:cancellation|inactivity|publication?"
+    },
+    "FeedbackProjection": {
+      "id": "string",
+      "authorId": "string",
+      "original": "string",
+      "at": "number"
+    },
+    "SnapshotRuleReference": {
+      "id": "string",
+      "revision": "number"
+    },
+    "InspectionSnapshot": {
+      "catalogKey": "string",
+      "items": "list:@ScopeItem",
+      "cep": "money",
+      "publicAddress": "string",
+      "address": "string",
+      "rules": "list:@SnapshotRuleReference",
+      "photoIds": "list:string",
+      "point": "optional:@GeoPoint",
+      "details": "optional:@PrivateAddressDetails"
+    },
+    "InspectionFinancial": {
+      "fap": "money",
+      "currency": "enum:THB",
+      "policyVersion": "string",
+      "commission": "@ExactRate",
+      "mutualCancellationFee": "@ExactRate",
+      "falseCallFee": "@ExactRate",
+      "falseCallMasterShare": "@ExactRate"
+    },
+    "InspectionMaterial": {
+      "id": "string",
+      "actorId": "string",
+      "at": "number",
+      "explanation": "string",
+      "photoIds": "list:string",
+      "reason": "string?"
+    },
+    "InspectionResponse": {
+      "id": "string",
+      "actorId": "string",
+      "at": "number",
+      "explanation": "string",
+      "remainingWork": "string",
+      "evidence": "list:string",
+      "workStopped": "boolean?",
+      "financialConsent": "boolean?"
+    },
+    "InspectionCancellation": {
+      "id": "string",
+      "initiator": "string",
+      "reason": "string",
+      "explanation": "string",
+      "remainingWork": "string",
+      "classification": "enum:ordinary|unclassified|false_call|partial",
+      "evidence": "list:string",
+      "requestedAt": "number",
+      "response": "@InspectionResponse?"
+    },
+    "InspectionEvidence": {
+      "id": "string",
+      "jobId": "string",
+      "actorId": "string",
+      "actorRole": "enum:client|master|admin",
+      "at": "number",
+      "kind": "enum:message|photo|work|cancellation|response|acceptance|history",
+      "explanation": "string",
+      "photoIds": "list:string"
+    },
+    "InspectionPayment": {
+      "method": "enum:cash|bank_transfer|promptpay|wallet|card?",
+      "operationId": "string?",
+      "amount": "money?",
+      "status": "enum:pending|unknown|success|failed?"
+    },
+    "ResolutionInspectionView": {
+      "caseId": "string",
+      "jobId": "string",
+      "inspectionId": "string",
+      "snapshot": "@InspectionSnapshot",
+      "financial": "@InspectionFinancial",
+      "funds": "enum:none|held|releasable|allocated",
+      "messages": "list:@MessageProjection",
+      "materials": "list:@InspectionMaterial",
+      "cancellation": "@InspectionCancellation?",
+      "evidence": "list:@InspectionEvidence",
+      "payment": "@InspectionPayment"
+    },
+    "MasterSearchEntry": {
+      "id": "string",
+      "displayName": "string"
+    },
+    "NotificationDeliveryView": {
+      "id": "string",
+      "recipientId": "optional:string",
+      "resultAt": "optional:number?",
+      "channel": "string",
+      "recipientRole": "enum:client|master|admin",
+      "attempt": "number",
+      "status": "enum:requested|pending|delivered|failed|accepted|unknown",
+      "targets": "optional:list:@PushDeliveryTargetView"
+    },
+    "PushDeliveryTargetView": {
+      "id": "string",
+      "attempt": "number",
+      "status": "enum:pending|accepted|failed|unknown|invalid|skipped|retryable"
+    },
+    "NotificationTarget": {
+      "kind": "enum:chat|support|job|repayment",
+      "id": "string"
+    },
+    "NotificationUpdate": {
+      "id": "string",
+      "chatId": "string?",
+      "priority": "enum:single|double|silent"
+    },
+    "AddressedResource": {
+      "kind": "enum:job|chat|support|repayment|account|contact|feedback",
+      "id": "string"
+    },
+    "AddressedUpdate": {
+      "id": "string",
+      "type": "string",
+      "at": "number",
+      "resource": "@AddressedResource?"
+    },
+    "SystemNotificationView": {
+      "id": "string",
+      "type": "string",
+      "at": "number",
+      "resource": "@NotificationResourceView?",
+      "status": "enum:pending|unknown|success|failed?",
+      "deliveries": "list:@NotificationDeliveryView",
+      "recipients": "optional:list:string",
+      "actionRequired": "optional:boolean",
+      "processedBy": "optional:string?",
+      "processedAt": "optional:number?"
+    },
+    "FinancialAttemptView": {
+      "id": "string",
+      "amount": "money",
+      "status": "enum:pending|unknown|success|failed",
+      "at": "number",
+      "deadline": "number",
+      "reason": "string?"
+    },
+    "IncomingRepaymentReference": {
+      "channel": "string",
+      "reference": "string"
+    },
+    "VerifiedRepaymentReference": {
+      "requestId": "string",
+      "masterId": "string",
+      "agreementId": "string",
+      "amount": "money",
+      "currency": "enum:THB",
+      "method": "enum:promptpay|bank_transfer|wallet|card",
+      "channel": "string",
+      "reference": "string"
+    },
+    "RepaymentMethod": {
+      "method": "enum:cash|bank_transfer|promptpay|wallet|card",
+      "revision": "string",
+      "instruction": "string",
+      "recipient": "optional:string",
+      "bank": "optional:string",
+      "account": "optional:string",
+      "promptPayId": "optional:string",
+      "qrPng": "optional:string",
+      "actionUrl": "optional:string"
+    },
+    "RepaymentInstruction": {
+      "requestId": "string",
+      "masterId": "string",
+      "agreementId": "string",
+      "amount": "money",
+      "currency": "enum:THB",
+      "configuration": "@RepaymentMethod"
+    },
+    "FinancialReceiptView": {
+      "id": "string",
+      "publicNumber": "optional:string",
+      "amount": "money",
+      "method": "enum:cash|bank_transfer|promptpay|wallet|card",
+      "at": "number",
+      "evidence": "string",
+      "requestId": "optional:string",
+      "masterId": "optional:string",
+      "actorId": "optional:string",
+      "agreementId": "optional:string?",
+      "basisKind": "optional:enum:cash|manual|provider?",
+      "channel": "optional:string?",
+      "reference": "optional:string?"
+    },
+    "FinancialRecordView": {
+      "id": "string",
+      "kind": "enum:payout|refund|compensation|repayment",
+      "jobId": "string?",
+      "beneficiaryId": "string",
+      "amount": "money",
+      "at": "number",
+      "state": "enum:ready|needsResolution|settled|requested|agreed|received|closed",
+      "attempts": "list:@FinancialAttemptView",
+      "repayment": "@RepaymentProjection?",
+      "receipt": "@FinancialReceiptView?",
+      "instruction": "optional:@RepaymentInstruction?",
+      "instructionHistory": "optional:list:@RepaymentInstruction"
+    },
+    "AuditChangeView": {
+      "field": "string",
+      "before": "string?",
+      "after": "string?"
+    },
+    "AuditFactView": {
+      "field": "string",
+      "value": "string"
+    },
+    "AuditRecordView": {
+      "sequence": "number",
+      "id": "string",
+      "type": "string",
+      "operationId": "string",
+      "subjectId": "string",
+      "actorId": "string",
+      "role": "enum:client|master|admin?",
+      "at": "number",
+      "policyVersion": "string?",
+      "status": "enum:recorded|pending|unknown|success|failed|eligible|blocked",
+      "reason": "string?",
+      "changes": "list:@AuditChangeView",
+      "deliveries": "list:@NotificationDeliveryView",
+      "details": "optional:list:@AuditFactView",
+      "level": "optional:enum:superadmin|administrator?"
+    },
+    "AuditSummaryView": {
+      "activeResolutionCases": "number?",
+      "negotiationSamples": "number",
+      "negotiationTotalSeconds": "number",
+      "cancellationSamples": "number",
+      "cancellationTotalSeconds": "number"
+    },
+    "DiagnosticEntryView": {
+      "correlationId": "string",
+      "at": "number",
+      "category": "enum:http|database|translation|geocoding|payment|notification|media|cleanup|background|text_safety",
+      "operation": "enum:command|query|access|read|write|claim|verify|dispatch|reconcile|translate|detect|reverse|image|erase|tick",
+      "outcome": "enum:ok|denied|conflict|failed|unknown|unavailable|duplicate",
+      "code": "string?",
+      "durationMs": "number",
+      "operationRef": "string?",
+      "eventRef": "string?",
+      "attemptRef": "string?"
+    },
+    "DiagnosticSampleView": {
+      "sequence": "number",
+      "entry": "@DiagnosticEntryView"
+    },
+    "DependencyReadinessView": {
+      "database": "enum:ready",
+      "diagnosticSink": "enum:ready|unavailable",
+      "paymentAdapter": "enum:configured|unavailable",
+      "notificationChannels": "number"
+    },
+    "MessageTranslationView": {
+      "original": "string",
+      "translated": "string",
+      "locale": "string",
+      "originalLanguage": "optional:string?"
+    },
+    "PhotoReferenceView": {
+      "kind": "enum:profile|job|chat|support_draft",
+      "id": "string"
+    },
+    "SupportAttachmentSetView": {
+      "id": "string",
+      "userId": "string",
+      "userRole": "enum:client|master",
+      "createdAt": "number",
+      "status": "enum:open|submitted|cancelled",
+      "requestId": "string?"
+    },
+    "SupportRequestView": {
+      "id": "string",
+      "userId": "string",
+      "userRole": "enum:client|master",
+      "reason": "string",
+      "photoIds": "list:string",
+      "attachmentSetId": "string?",
+      "createdAt": "number",
+      "policyVersion": "string",
+      "photoLimit": "number",
+      "status": "enum:pending|opened|withdrawn",
+      "chatId": "string?",
+      "originalLanguage": "optional:string?",
+      "displayName": "optional:string?",
+      "chatMode": "optional:enum:support|closed?"
+    },
+    "StoredPhotoView": {
+      "id": "string",
+      "ownerId": "string",
+      "format": "enum:image/webp",
+      "businessRef": "@PhotoReferenceView",
+      "present": "boolean"
     }
   },
   "methodRoutes": {
     "login": "/api/v1/account/access",
     "recover": "/api/v1/account/access",
     "translateMessage": "/api/v1/translations/message",
+    "translateSupportRequest": "/api/v1/translations/support-request",
     "draftTranslation": "/api/v1/translations/draft",
-    "dispatchNotification": "/api/v1/notifications/dispatch"
+    "dispatchNotification": "/api/v1/notifications/dispatch",
+    "notificationDevice": "/api/v1/notifications/device",
+    "adminSettingsAccess": "/api/v1/account/access"
   },
   "commands": [
     {
+      "type": "configure_repayment_method",
+      "configuration": {
+        "method": "cash",
+        "revision": "synthetic",
+        "instruction": "synthetic"
+      },
+      "expectedRevision": null
+    },
+    {
+      "type": "mark_chat_read",
+      "chatId": "synthetic",
+      "messageIds": []
+    },
+    {
+      "type": "mark_inbox_read",
+      "eventIds": [],
+      "inboxIds": []
+    },
+    {
+      "type": "purge_chat_content",
+      "jobId": "synthetic"
+    },
+    {
       "type": "publish_policy",
-      "policy": {}
+      "policy": {
+        "version": "synthetic",
+        "effectiveAt": 1,
+        "initialDuration": 1,
+        "initialAutoClose": true,
+        "repeatDurations": [],
+        "repeatFloor": 1,
+        "negotiationFirstReminder": 1,
+        "negotiationRepeatReminder": 1,
+        "paymentSelectionTimeout": 1,
+        "clientPaymentRoutes": [],
+        "masterPayoutRoutes": [],
+        "commission": {
+          "numerator": "9007199254740993123456789",
+          "denominator": "9007199254740993123456789"
+        },
+        "globalDebtThreshold": "9007199254740993123456789",
+        "mutualCancellationFee": {
+          "numerator": "9007199254740993123456789",
+          "denominator": "9007199254740993123456789"
+        },
+        "falseCallFee": {
+          "numerator": "9007199254740993123456789",
+          "denominator": "9007199254740993123456789"
+        },
+        "falseCallMasterShare": {
+          "numerator": "9007199254740993123456789",
+          "denominator": "9007199254740993123456789"
+        },
+        "cancellationResponse": 1,
+        "cancellationReminder": 1,
+        "inactivityFirstReminder": 1,
+        "inactivityRepeatReminder": 1,
+        "inactivityThreshold": 1,
+        "historyLimit": 1,
+        "communicationRetention": {
+          "value": 1,
+          "unit": "seconds"
+        },
+        "evidenceRetention": {
+          "value": 1,
+          "unit": "seconds"
+        },
+        "financialRetention": {
+          "value": 1,
+          "unit": "seconds"
+        },
+        "auditRetention": {
+          "value": 1,
+          "unit": "seconds"
+        },
+        "accountRetention": {
+          "value": 1,
+          "unit": "seconds"
+        },
+        "locales": []
+      },
+      "expectedVersion": "synthetic"
     },
     {
       "type": "threshold",
@@ -596,7 +1571,10 @@
       "type": "profile",
       "displayName": "synthetic",
       "photoId": null,
-      "specialization": {}
+      "specialization": {
+        "categoryIds": [],
+        "entityIds": []
+      }
     },
     {
       "type": "activate",
@@ -617,12 +1595,22 @@
     {
       "type": "new_job",
       "id": "synthetic",
-      "draft": {}
+      "draft": {
+        "items": [],
+        "cep": "9007199254740993123456789",
+        "publicAddress": "synthetic",
+        "address": "synthetic"
+      }
     },
     {
       "type": "edit_draft",
       "jobId": "synthetic",
-      "draft": {}
+      "draft": {
+        "items": [],
+        "cep": "9007199254740993123456789",
+        "publicAddress": "synthetic",
+        "address": "synthetic"
+      }
     },
     {
       "type": "publish_job",
@@ -756,7 +1744,19 @@
     {
       "type": "decide_resolution",
       "caseId": "synthetic",
-      "decision": {}
+      "decision": {
+        "id": "synthetic",
+        "type": "synthetic",
+        "reason": "synthetic",
+        "evidence": [],
+        "facts": {
+          "arrived": true,
+          "partialWork": true,
+          "voluntaryRefusalProven": true,
+          "acceptanceReviewed": true,
+          "historyReviewed": true
+        }
+      }
     },
     {
       "type": "inspect_resolution",
@@ -827,6 +1827,25 @@
       "chatId": "synthetic"
     },
     {
+      "type": "prepare_support_attachments",
+      "id": "synthetic"
+    },
+    {
+      "type": "cancel_support_attachments",
+      "setId": "synthetic"
+    },
+    {
+      "type": "request_support",
+      "id": "synthetic",
+      "reason": "synthetic",
+      "photoIds": [],
+      "attachmentSetId": null
+    },
+    {
+      "type": "withdraw_support_request",
+      "requestId": "synthetic"
+    },
+    {
       "type": "review",
       "jobId": "synthetic",
       "id": "synthetic",
@@ -845,7 +1864,12 @@
     },
     {
       "type": "preferences",
-      "preference": {}
+      "preference": {
+        "userId": "synthetic",
+        "eventTypes": [],
+        "channels": [],
+        "soundRequested": true
+      }
     },
     {
       "type": "inbox",
@@ -865,6 +1889,14 @@
   ],
   "queries": [
     {
+      "type": "repayment_methods"
+    },
+    {
+      "type": "read_state",
+      "eventIds": [],
+      "inboxIds": []
+    },
+    {
       "type": "public_catalog"
     },
     {
@@ -872,6 +1904,101 @@
     },
     {
       "type": "admin_catalog"
+    },
+    {
+      "type": "session"
+    },
+    {
+      "type": "configuration"
+    },
+    {
+      "type": "admin_policy"
+    },
+    {
+      "type": "dialogs"
+    },
+    {
+      "type": "reverse_geocode",
+      "jobId": "synthetic",
+      "point": {
+        "latitude": 1.25,
+        "longitude": 1.25
+      },
+      "locale": "synthetic"
+    },
+    {
+      "type": "support_requests"
+    },
+    {
+      "type": "support_attachment_set",
+      "setId": "synthetic"
+    },
+    {
+      "type": "search_place",
+      "jobId": "synthetic",
+      "text": "synthetic",
+      "locale": "synthetic"
+    },
+    {
+      "type": "financial_overview",
+      "masterId": null,
+      "cursor": null,
+      "limit": 1
+    },
+    {
+      "type": "platform_inbox",
+      "cursor": null,
+      "limit": 1
+    },
+    {
+      "type": "notification_settings"
+    },
+    {
+      "type": "administrative_resource",
+      "kind": "synthetic",
+      "id": "synthetic"
+    },
+    {
+      "type": "master_search",
+      "text": "synthetic",
+      "limit": 1
+    },
+    {
+      "type": "repayment_reference",
+      "requestId": "synthetic",
+      "proof": "synthetic"
+    },
+    {
+      "type": "notification_target",
+      "eventId": "synthetic"
+    },
+    {
+      "type": "notification_updates",
+      "after": null
+    },
+    {
+      "type": "addressed_updates",
+      "after": null
+    },
+    {
+      "type": "admin_audit",
+      "from": 1,
+      "to": 1,
+      "operation": null,
+      "status": null,
+      "identifier": null,
+      "cursor": null,
+      "limit": 1
+    },
+    {
+      "type": "admin_diagnostics",
+      "from": 1,
+      "to": 1,
+      "category": null,
+      "outcome": null,
+      "identifier": null,
+      "cursor": null,
+      "limit": 1
     },
     {
       "type": "feed"
@@ -936,24 +2063,269 @@
   ],
   "queryViews": [
     {
+      "type": "repayment_methods",
+      "methods": []
+    },
+    {
       "type": "feed",
       "jobs": []
     },
     {
       "type": "job",
-      "job": {}
+      "job": {
+        "id": "synthetic",
+        "state": "draft",
+        "items": [],
+        "cep": "9007199254740993123456789",
+        "fap": null,
+        "publicAddress": "synthetic",
+        "address": null,
+        "chatId": null,
+        "completedAt": null,
+        "acceptedAt": null
+      }
     },
     {
       "type": "payment",
-      "view": {}
+      "view": {
+        "status": "reserved",
+        "providerStatus": null,
+        "deadline": 1,
+        "remaining": 1,
+        "operationId": null,
+        "providerDeadline": null,
+        "blockedReason": null,
+        "reason": null,
+        "retryBlocked": true
+      }
     },
     {
       "type": "debt",
-      "view": {}
+      "view": {
+        "outstandingDebt": "9007199254740993123456789",
+        "effectiveMasterDebtThreshold": "9007199254740993123456789",
+        "cashAvailable": true,
+        "mode": "cash_and_noncash",
+        "currency": "THB"
+      }
     },
     {
       "type": "cash_availability",
-      "mode": "synthetic"
+      "mode": "cash_and_noncash"
+    },
+    {
+      "type": "session",
+      "userId": "synthetic",
+      "role": "client",
+      "displayName": "synthetic",
+      "capabilities": {
+        "catalog": true,
+        "support": true,
+        "policy": true,
+        "settingsAdmitted": true,
+        "audit": true
+      }
+    },
+    {
+      "type": "configuration",
+      "version": "synthetic",
+      "effectiveAt": 1,
+      "supportRequestPhotoLimit": 1,
+      "locales": [],
+      "map": null
+    },
+    {
+      "type": "admin_policy",
+      "current": {
+        "version": "synthetic",
+        "effectiveAt": 1,
+        "initialDuration": 1,
+        "initialAutoClose": true,
+        "repeatDurations": [],
+        "repeatFloor": 1,
+        "negotiationFirstReminder": 1,
+        "negotiationRepeatReminder": 1,
+        "paymentSelectionTimeout": 1,
+        "clientPaymentRoutes": [],
+        "masterPayoutRoutes": [],
+        "commission": {
+          "numerator": "9007199254740993123456789",
+          "denominator": "9007199254740993123456789"
+        },
+        "globalDebtThreshold": "9007199254740993123456789",
+        "mutualCancellationFee": {
+          "numerator": "9007199254740993123456789",
+          "denominator": "9007199254740993123456789"
+        },
+        "falseCallFee": {
+          "numerator": "9007199254740993123456789",
+          "denominator": "9007199254740993123456789"
+        },
+        "falseCallMasterShare": {
+          "numerator": "9007199254740993123456789",
+          "denominator": "9007199254740993123456789"
+        },
+        "cancellationResponse": 1,
+        "cancellationReminder": 1,
+        "inactivityFirstReminder": 1,
+        "inactivityRepeatReminder": 1,
+        "inactivityThreshold": 1,
+        "historyLimit": 1,
+        "communicationRetention": {
+          "value": 1,
+          "unit": "seconds"
+        },
+        "evidenceRetention": {
+          "value": 1,
+          "unit": "seconds"
+        },
+        "financialRetention": {
+          "value": 1,
+          "unit": "seconds"
+        },
+        "auditRetention": {
+          "value": 1,
+          "unit": "seconds"
+        },
+        "accountRetention": {
+          "value": 1,
+          "unit": "seconds"
+        },
+        "locales": []
+      },
+      "latestVersion": "synthetic",
+      "revisions": []
+    },
+    {
+      "type": "dialogs",
+      "dialogs": []
+    },
+    {
+      "type": "reverse_geocode",
+      "point": {
+        "latitude": 1.25,
+        "longitude": 1.25
+      },
+      "publicAddress": "synthetic"
+    },
+    {
+      "type": "search_place",
+      "point": {
+        "latitude": 1.25,
+        "longitude": 1.25
+      },
+      "publicAddress": "synthetic"
+    },
+    {
+      "type": "support_requests",
+      "requests": []
+    },
+    {
+      "type": "support_attachment_set",
+      "set": {
+        "id": "synthetic",
+        "userId": "synthetic",
+        "userRole": "client",
+        "createdAt": 1,
+        "status": "open",
+        "requestId": null
+      }
+    },
+    {
+      "type": "financial_overview",
+      "debt": null,
+      "records": [],
+      "nextCursor": null
+    },
+    {
+      "type": "read_state",
+      "unreadCount": 1,
+      "dialogs": [],
+      "chatMessages": [],
+      "events": [],
+      "inboxMessages": []
+    },
+    {
+      "type": "platform_inbox",
+      "events": [],
+      "messages": [],
+      "nextCursor": null
+    },
+    {
+      "type": "administrative_resource",
+      "resource": {
+        "kind": "synthetic",
+        "id": "synthetic",
+        "state": "synthetic",
+        "subjectId": "synthetic",
+        "userRole": null,
+        "chatId": null,
+        "amount": null,
+        "deadline": null,
+        "caseId": null
+      }
+    },
+    {
+      "type": "master_search",
+      "masters": []
+    },
+    {
+      "type": "repayment_reference",
+      "reference": {
+        "requestId": "synthetic",
+        "masterId": "synthetic",
+        "agreementId": "synthetic",
+        "amount": "9007199254740993123456789",
+        "currency": "THB",
+        "method": "promptpay",
+        "channel": "synthetic",
+        "reference": "synthetic"
+      }
+    },
+    {
+      "type": "notification_settings",
+      "preference": null,
+      "channels": [],
+      "eventTypes": []
+    },
+    {
+      "type": "notification_target",
+      "target": null
+    },
+    {
+      "type": "notification_updates",
+      "after": null,
+      "events": []
+    },
+    {
+      "type": "addressed_updates",
+      "after": null,
+      "events": []
+    },
+    {
+      "type": "admin_audit",
+      "rows": [],
+      "nextCursor": null,
+      "operations": [],
+      "summary": {
+        "activeResolutionCases": null,
+        "negotiationSamples": 1,
+        "negotiationTotalSeconds": 1,
+        "cancellationSamples": 1,
+        "cancellationTotalSeconds": 1
+      }
+    },
+    {
+      "type": "admin_diagnostics",
+      "entries": [],
+      "nextCursor": null,
+      "readiness": {
+        "database": "ready",
+        "diagnosticSink": "ready",
+        "paymentAdapter": "configured",
+        "notificationChannels": 1
+      },
+      "dropped": 1
     },
     {
       "type": "public_catalog",
@@ -986,7 +2358,13 @@
     },
     {
       "type": "reputation",
-      "summary": {}
+      "summary": {
+        "workQuality": null,
+        "reliability": null,
+        "reviewsCount": 1,
+        "experience": 1,
+        "reviews": []
+      }
     },
     {
       "type": "contacts",
@@ -999,13 +2377,24 @@
     },
     {
       "type": "repayment",
-      "request": {}
+      "request": {
+        "id": "synthetic",
+        "masterId": "synthetic",
+        "amount": "9007199254740993123456789",
+        "requestedAt": 1,
+        "agreedAmount": null,
+        "status": "requested",
+        "method": null,
+        "supportChatId": null,
+        "agreementId": null,
+        "receiptId": null
+      }
     },
     {
       "type": "payout",
       "amount": "9007199254740993123456789",
       "settled": true,
-      "state": "synthetic",
+      "state": "ready",
       "providerStatus": null,
       "operationId": null,
       "deadline": null,

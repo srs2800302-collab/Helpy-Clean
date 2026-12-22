@@ -282,13 +282,19 @@ scenario('saved originals are checked again for each requested locale after rest
   const original = 'Previously retained private@example.invalid';
   await h.ok(C, message('historical', original));
   const core = new DomainCore(h.ports), observed = watch(h, reject);
-  for (const locale of ['th', 'ru', 'en']) {
+  for (const locale of ['th', 'ru']) {
     await h.ok(M, { type: 'locale', locale });
     await deny(h, () => core.translateMessage(M, 'historical', locale), 'TextRejected');
   }
   assert.equal(h.repository.state.messages.historical.original, original); assert.equal(observed.exports.length, 0);
-  assert.deepEqual(observed.checks, ['th', 'ru', 'en'].map(() => ({ text: original, purpose: 'job_chat' })));
-  return { previouslyRetainedOriginalChecked: true, locales: 3, restart: true, exports: 0, immutableOriginal: true };
+  assert.deepEqual(observed.checks, ['th', 'ru'].map(() => ({ text: original, purpose: 'job_chat' })));
+  // F5 R11.1 6.2 refines the saved-original case: a reliably identical viewing
+  // language is an authorized original view, not another outbound translation.
+  const same = await core.translateMessage(M, 'historical', 'en');
+  assert.equal(same.ok, true); assert.equal(same.value.translated, original);
+  assert.equal(observed.checks.length, 2); assert.equal(observed.exports.length, 0);
+  await deny(h, () => core.translateMessage('stranger:client', 'historical', 'en'), 'Unauthorized');
+  return { previouslyRetainedOriginalChecked: true, translatedLocales: 2, matchingLanguageOriginal: true, restart: true, exports: 0, immutableOriginal: true };
 });
 
 scenario('publication deadline reached during safety prevents one-sided late export', ['SAF.8', 'SAF.9'], async () => {
@@ -302,5 +308,5 @@ scenario('publication deadline reached during safety prevents one-sided late exp
 });
 
 after(async () => {
-  await writeFile(new URL('../../../docs/f2/evidence/r35-native-proofs.json', import.meta.url), JSON.stringify(records, null, 2) + '\n');
+  await writeFile(process.env.HELPY_F2_R35_EVIDENCE ?? new URL('../../../docs/f2/evidence/r35-native-proofs.json', import.meta.url), JSON.stringify(records, null, 2) + '\n');
 });

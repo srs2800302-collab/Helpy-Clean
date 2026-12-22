@@ -140,6 +140,7 @@ export function resolutionEvidence(job: Job, chats: ChatState, events: readonly 
     messageCount += thread.messageIds.length;
     for (const id of thread.messageIds) {
       const message = messageById(chats, thread, id, events);
+      requireThat(message.original !== null, 'InvalidReference');
       add(message.id, message.authorId, messageAuthorRole(thread, message), message.at, 'message', message.original, message.photoIds);
     }
   }

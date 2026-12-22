@@ -1,6 +1,6 @@
 import { spawnSync, execFileSync } from 'node:child_process';
 import { mkdir, writeFile, readFile, rename } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { captureWorkingSource, sourceManifest, assertWorkingSource } from './working-source.mjs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -31,6 +31,7 @@ async function run(name, command, args, directory = root, pythonOnly = false, se
   return stdout;
 }
 try {
+  const entries = captureWorkingSource(root);
   await run('node', process.execPath, ['--version']);
   await run('npm', 'npm', ['--version']);
   await run('java', 'java', ['-version']);
@@ -57,7 +58,7 @@ try {
   await run('gradle', './gradlew', ['--version'], path.join(mobile, 'android'));
   if (phase !== 'baseline') {
     await run('apk-release', 'flutter', ['build', 'apk', '--release', '--flavor', 'production', ...process.argv.slice(3)], mobile);
-    await run('apk-local-test-release', 'flutter', ['build', 'apk', '--release', '--flavor', 'localTest', '--dart-define=HELPY_LOCAL_TEST=true', '--dart-define=HELPY_API_URL=http://127.0.0.1:3000'], mobile);
+     await run('apk-local-test-release', 'flutter', ['build', 'apk', '--release', '--flavor', 'localTest', '--dart-define=HELPY_LOCAL_TEST=true', '--dart-define=HELPY_API_URL=http://127.0.0.1:3000', '--target', 'lib/local_test_main.dart'], mobile);
     const tools = process.env.ANDROID_HOME && path.join(process.env.ANDROID_HOME, 'build-tools/36.1.0');
     if (tools) {
       const permissions = await run('apk-permissions', path.join(tools, 'aapt2'), ['dump', 'permissions', 'build/app/outputs/flutter-apk/app-production-release.apk'], mobile);
@@ -91,9 +92,8 @@ try {
     }
   }
   await run('diff-check', 'git', ['diff', '--check']);
-  const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(file => file && !/^docs\/(F4r1(?:\/|$)|f2\/evidence|f3|f4\/evidence)/.test(file)).sort();
-  const manifest = [];
-  for (const file of [...new Set(files)]) manifest.push(`${createHash('sha256').update(await readFile(path.join(root, file))).digest('hex')}  ${file}`);
+  assertWorkingSource(root, entries);
+  const manifest = sourceManifest(entries);
   await writeFile(path.join(output, 'source.sha256'), manifest.join('\n') + '\n');
   report.status = 'PASS';
 } catch (error) {

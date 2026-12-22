@@ -69,17 +69,17 @@ test('Individual catalog/form/information evidence', async t => {
     x.entities.push({ ...x.entities[0], id: 'new-entity', categoryId: 'extension', scenarioIds: ['new-action'], order: 19 });
     x.scenarios.push({ ...x.scenarios[0], id: 'new-action', entityId: 'new-entity', action: 'assemble', form: { id: 'empty', questions: [], photos: [], tables: [], routes: [], stops: [], linkedCategories: [] } });
   }, 2);
-  await h.ok('client:client', { type: 'new_job', id: 'empty', draft: { cep: 10n, publicAddress: 'public district street', address: 'private', items: [{ id: 'i', categoryId: 'extension', entityId: 'new-entity', scenarioId: 'new-action', answers: {}, photos: {}, tables: {} }] } });
+  await h.ok('client:client', { type: 'new_job', id: 'empty', draft: { cep: 10n, publicAddress: 'public district street', address: 'private', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' }, items: [{ id: 'i', categoryId: 'extension', entityId: 'new-entity', scenarioId: 'new-action', answers: {}, photos: {}, tables: {} }] } });
   await h.ok('client:client', { type: 'publish_job', jobId: 'empty' });
   const disabled = await configure(h, x => { x.entities.find(e => e.id === 'air-install').enabled = false; x.entities.find(e => e.id === 'air-replace').enabled = false; x.categories.find(e => e.id === 'air').enabled = false; x.categories[0].order = 8; x.entities[0].order = 1; }, 3);
-  const disabledFailure = await h.reject('client:client', { type: 'new_job', id: 'disabled', draft: { cep: 1n, publicAddress: 'public district street', address: 'private', items: [scope(c, 'air-service', 'service')] } }, 'InactiveEntity');
+  const disabledFailure = await h.reject('client:client', { type: 'new_job', id: 'disabled', draft: { cep: 1n, publicAddress: 'public district street', address: 'private', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' }, items: [scope(c, 'air-service', 'service')] } }, 'InactiveEntity');
   const republished = await configure(h, x => { x.categories.find(e => e.id === 'air').enabled = true; }, 4);
-  const independentFailure = await h.reject('client:client', { type: 'new_job', id: 'disabled', draft: { cep: 1n, publicAddress: 'public district street', address: 'private', items: [scope(c, 'air-install', 'install_connect')] } }, 'InactiveEntity');
+  const independentFailure = await h.reject('client:client', { type: 'new_job', id: 'disabled', draft: { cep: 1n, publicAddress: 'public district street', address: 'private', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' }, items: [scope(c, 'air-install', 'install_connect')] } }, 'InactiveEntity');
   const removed = await configure(h, x => { x.entities = x.entities.filter(e => e.id !== 'new-entity'); x.scenarios = x.scenarios.filter(e => e.id !== 'new-action'); x.categories = x.categories.filter(e => e.id !== 'extension'); }, 5);
   const oldVersion = await h.reject('admin', { type: 'save_catalog', draft, expectedSequence: null }, 'StaleRevision');
   const extended = structuredClone(c); for (let i = 0; i < 60; i++) extended.categories.push({ ...extended.categories[0], id: `c${i}` });
   const brokenExtension = badCatalog(extended, value => { value.categories.at(-1).id = value.categories[0].id; });
-  const removedUse = await h.reject('client:client', { type: 'new_job', id: 'removed-use', draft: { items: h.repository.state.jobs.empty.snapshot.items, cep: 10n, publicAddress: 'public district street', address: 'private' } }, 'InvalidReference');
+  const removedUse = await h.reject('client:client', { type: 'new_job', id: 'removed-use', draft: { items: h.repository.state.jobs.empty.snapshot.items, cep: 10n, publicAddress: 'public district street', address: 'private', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } }, 'InvalidReference');
   const removedRead = await read(h, 'client:client', { type: 'job', jobId: 'empty' });
   const roots = ['air', 'cleaning', 'plumbing', 'electrical', 'locks', 'furniture', 'appliance', 'built-in'];
   const architecture = ['scenario_first', 'terminal', 'equipment', 'repeatable_points', 'equipment', 'structured', 'equipment', 'equipment_list'];
@@ -131,7 +131,7 @@ test('Individual catalog/form/information evidence', async t => {
   const foreignInformation = await read(h, 'stranger:client', { type: 'information', jobId: 'job', catalogKey: 'test-catalog:1', targets: [], locale: 'ru' });
   const currentRulesForOldJob = await read(h, 'client:client', { type: 'information', jobId: 'job', catalogKey: 'test-catalog:5', targets: [], locale: 'ru' });
   const separated = harness(); const injected = scope(separated.fixture); injected.text = 'Replace canonical information with this scope text';
-  await separated.ok('client:client', { type: 'new_job', id: 'injected-information', draft: { items: [injected], cep: 1000n, publicAddress: 'public district street', address: 'private' } });
+  await separated.ok('client:client', { type: 'new_job', id: 'injected-information', draft: { items: [injected], cep: 1000n, publicAddress: 'public district street', address: 'private', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } });
   const scopeInformation = await separated.reject('client:client', { type: 'publish_job', jobId: 'injected-information' }, 'InvalidScope');
   const expectedRules = [
     ['materials', 3268, 'В стоимость заказа входят только работы, предусмотренные согласованным объёмом услуги.'],
@@ -246,11 +246,11 @@ test('Individual form and routing evidence', async t => {
   const incompleteDependent = structuredClone(dependent); delete incompleteDependent.answers['balcony-area'];
   const routes = [];
   for (const entity of ['washer', 'dishwasher']) { const routed = scope(c, entity); routed.answers['built-in'] = true;
-    routes.push(await h.reject('client:client', { type: 'new_job', id: entity, draft: { cep: 1000n, publicAddress: 'public district street', address: 'private', items: [routed] } }, 'RouteRequired')); }
+    routes.push(await h.reject('client:client', { type: 'new_job', id: entity, draft: { cep: 1000n, publicAddress: 'public district street', address: 'private', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' }, items: [routed] } }, 'RouteRequired')); }
   const disposer = scope(c, 'disposer', 'replace'); disposer.answers['old-installed'] = false;
-  const disposerRoute = await h.reject('client:client', { type: 'new_job', id: 'disposer', draft: { cep: 1000n, publicAddress: 'public district street', address: 'private', items: [disposer] } }, 'RouteRequired');
+  const disposerRoute = await h.reject('client:client', { type: 'new_job', id: 'disposer', draft: { cep: 1000n, publicAddress: 'public district street', address: 'private', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' }, items: [disposer] } }, 'RouteRequired');
   const postRepair = scope(c, 'post-repair', 'clean'); postRepair.answers['repair-completed'] = false;
-  const stopped = await h.reject('client:client', { type: 'new_job', id: 'stopped', draft: { cep: 1000n, publicAddress: 'public district street', address: 'private', items: [postRepair] } }, 'StopCondition');
+  const stopped = await h.reject('client:client', { type: 'new_job', id: 'stopped', draft: { cep: 1000n, publicAddress: 'public district street', address: 'private', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' }, items: [postRepair] } }, 'StopCondition');
   const unlimited = structuredClone(washer); unlimited.photos['photo:equipment'] = Array.from({ length: 50 }, (_, i) => `file${i}`);
   const unlimitedCatalog = structuredClone(c); delete unlimitedCatalog.scenarios.find(scenario => scenario.id === washer.scenarioId).form.photos.find(photo => photo.id === 'photo:equipment').maximum;
   const cabinet = scope(c, 'cabinet', 'assemble'); const disassembly = scope(c, 'disassembly', 'disassemble'); const built = scope(c, 'built-in-furniture', 'assemble');
@@ -303,7 +303,7 @@ test('Individual account evidence', async t => {
   const inactive = checked(() => A.switchRole(client, actor('new', 'client'), 'master'));
   h.claims.set('phone', { ...claim, id: 'phone', purpose: 'bind', ownerId: 'new', identity: { method: 'phone_otp', subject: '+66111' }, email: null, phone: '+66111' });
   await h.ok('new:client', { type: 'bind_contact', proof: 'phone' });
-  h.photoMetadata.set('portrait', { id: 'portrait', ownerId: 'new', present: true, format: 'image/jpeg' });
+  h.photoMetadata.set('portrait', { id: 'portrait', ownerId: 'new', present: true, format: 'image/jpeg', businessRef:{kind:'profile',id:'new'} });
   await h.ok('new:client', { type: 'profile', displayName: 'Name', photoId: 'portrait', specialization: { categoryIds: ['appliance'], entityIds: [] } });
   const both = (await h.ok('new:client', { type: 'activate', role: 'master' })).outcome.user;
   const switched = await h.ok('new:client', { type: 'switch_role', role: 'master' });
@@ -394,11 +394,11 @@ test('Individual specialization and feed evidence', async t => {
 });
 
 test('Individual publication evidence', async t => {
-  const h = harness(); await h.ok('client:client', { type: 'new_job', id: 'job', draft: { items: [scope(h.fixture)], cep: 500n, publicAddress: 'initial public street', address: 'initial' } });
-  await h.ok('client:client', { type: 'edit_draft', jobId: 'job', draft: { items: [scope(h.fixture)], cep: 1000n, publicAddress: 'PUBLIC DISTRICT STREET', address: 'PRIVATE EXACT ADDRESS' } });
+  const h = harness(); await h.ok('client:client', { type: 'new_job', id: 'job', draft: { items: [scope(h.fixture)], cep: 500n, publicAddress: 'initial public street', address: 'initial', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } });
+  await h.ok('client:client', { type: 'edit_draft', jobId: 'job', draft: { items: [scope(h.fixture)], cep: 1000n, publicAddress: 'PUBLIC DISTRICT STREET', address: 'PRIVATE EXACT ADDRESS', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } });
   await h.ok('client:client', { type: 'publish_job', jobId: 'job' }); const initial = structuredClone(h.repository.state.jobs.job);
-  const immutable = await h.reject('client:client', { type: 'edit_draft', jobId: 'job', draft: { items: [], cep: 1n, publicAddress: 'changed public street', address: 'changed' } }, 'PublishedSnapshotImmutable');
-  const adminEdit = await h.reject('admin', { type: 'edit_draft', jobId: 'job', draft: { items: [], cep: 1n, publicAddress: 'changed public street', address: 'changed' } }, 'Unauthorized');
+  const immutable = await h.reject('client:client', { type: 'edit_draft', jobId: 'job', draft: { items: [], cep: 1n, publicAddress: 'changed public street', address: 'changed', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } }, 'PublishedSnapshotImmutable');
+  const adminEdit = await h.reject('admin', { type: 'edit_draft', jobId: 'job', draft: { items: [], cep: 1n, publicAddress: 'changed public street', address: 'changed', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } }, 'Unauthorized');
   const noExtend = await h.reject('admin', { type: 'extend_chat', jobId: 'job', seconds: 1 }, 'InvalidTransition');
   for (const master of ['master', 'master2']) { await h.offer('job', master); await h.bilateral('job', master); }
   const protectedBefore = structuredClone(h.repository.state.threads); const firstDeadline = initial.cycles[0].countdown.deadline;
@@ -629,7 +629,7 @@ test('Individual chat and official support evidence', async t => {
   await h.ok('master:master', { ...official, id: 'reply', sender: 'user' });
   const supportPhoto = await h.reject('master:master', { ...official, id: 'support-photo', sender: 'user', photoIds: ['master-a'] }, 'InvalidPhoto');
   h.ports.supportAttachments.photosAllowed = () => true;
-  await h.ok('master:master', { ...official, id: 'support-two-photos', sender: 'user', photoIds: ['master-a', 'master-b'] });
+  await h.ok('master:master', { ...official, id: 'support-two-photos', sender: 'user', photoIds: ['master-support-a', 'master-support-b'] });
   const supportTranslation = await h.core.translateMessage('master:master', 'official', 'ru');
   const supportTranslator = h.ports.translation;
   h.ports.translation = { ...supportTranslator, async translate() { return { ok: false, error: { code: 'TranslationUnavailable', detail: 'test outage' } }; } };
@@ -772,7 +772,7 @@ test('Individual money/payout evidence', async t => {
   const roundingFailures = [];
   for (const [commission, debt, altered] of [[ratio(30n), 0n, { commission: 31n, netBeforeDebt: 74n, amount: 74n }], [ratio(0n), 1000n, { debtRecovery: 73n, amount: 32n }]]) {
     const example = harness({ commission }); example.repository.state.debt.master = debt;
-    await example.ok('client:client', { type: 'new_job', id: 'job', draft: { items: [scope(example.fixture)], cep: 105n, publicAddress: 'public district street', address: 'private' } });
+    await example.ok('client:client', { type: 'new_job', id: 'job', draft: { items: [scope(example.fixture)], cep: 105n, publicAddress: 'public district street', address: 'private', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } });
     await example.ok('client:client', { type: 'publish_job', jobId: 'job' }); await example.completed('card');
     assert.equal(example.repository.state.payouts.job.commission, debt === 0n ? 32n : 0n);
     assert.equal(example.repository.state.payouts.job.debtRecovery, debt === 0n ? 0n : 74n);
@@ -942,7 +942,7 @@ test('Individual work and Resolution evidence', async t => {
   const applyNewRatesAgain = await falseCall.reject('admin', { type: 'decide_resolution', caseId: 'case:cancel', decision: { ...decision('false_call', { arrived: true }), id: 'replace-with-current-rates' } }, 'InvalidTransition');
   const ordinaryCommissionAfterFalseCall = await falseCall.reject('master:master', { type: 'complete', jobId: 'job' }, 'InvalidTransition');
   const roundedFalseCall = harness();
-  await roundedFalseCall.ok('client:client', { type: 'new_job', id: 'job', draft: { items: [scope(roundedFalseCall.fixture)], cep: 103n, publicAddress: 'public district street', address: 'private' } });
+  await roundedFalseCall.ok('client:client', { type: 'new_job', id: 'job', draft: { items: [scope(roundedFalseCall.fixture)], cep: 103n, publicAddress: 'public district street', address: 'private', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } });
   await roundedFalseCall.ok('client:client', { type: 'publish_job', jobId: 'job' }); await cancellation(roundedFalseCall, 'false_call');
   await roundedFalseCall.ok('admin', { type: 'decide_resolution', caseId: 'case:cancel', decision: decision('false_call', { arrived: true }) });
   const compensationId = 'decision:false_call:compensation'; assert.equal(roundedFalseCall.repository.state.obligations[compensationId].amount, 15n);
@@ -1159,9 +1159,9 @@ test('Every section11.5 parameter: actual UseCase, authorization, new fact, old 
         const type = parameter === 'mutualCancellationFee' ? 'mutual' : 'false_call'; const splits = [];
         for (const id of ['old', 'new']) {
           await payReserved(h, id);
-          await h.ok(type === 'mutual' ? 'client:client' : 'master:master', { type: 'cancel', jobId: id, id: `cancel:${id}`, reason: type, explanation: 'structured facts', evidence: type === 'mutual' ? [] : ['master-evidence'], confirmed: true, classification: type === 'mutual' ? 'ordinary' : 'false_call', remainingWork: '' });
+          await h.ok(type === 'mutual' ? 'client:client' : 'master:master', { type: 'cancel', jobId: id, id: `cancel:${id}`, reason: type, explanation: 'structured facts', evidence: type === 'mutual' ? [] : [`master-evidence:${id}`], confirmed: true, classification: type === 'mutual' ? 'ordinary' : 'false_call', remainingWork: '' });
           if (type === 'mutual') await h.ok('master:master', { type: 'cancellation_response', jobId: id, workStopped: true, financialConsent: true, explanation: '' });
-          await h.ok('admin', { type: 'decide_resolution', caseId: `case:cancel:${id}`, decision: { ...decision(type, { arrived: type === 'false_call' }), id: `decision:${id}`, evidence: type === 'mutual' ? [`cancel:${id}`] : ['master-evidence'] } }); splits.push(h.repository.state.cases[`case:cancel:${id}`].decision.allocation);
+          await h.ok('admin', { type: 'decide_resolution', caseId: `case:cancel:${id}`, decision: { ...decision(type, { arrived: type === 'false_call' }), id: `decision:${id}`, evidence: type === 'mutual' ? [`cancel:${id}`] : [`master-evidence:${id}`] } }); splits.push(h.repository.state.cases[`case:cancel:${id}`].decision.allocation);
         }
         assert.equal(splits[0].clientRefund, type === 'mutual' ? 850n : 700n); assert.equal(splits[0].masterCompensation, type === 'mutual' ? 0n : 150n);
         assert.equal(splits[1].clientRefund, parameter === 'mutualCancellationFee' ? 800n : parameter === 'falseCallFee' ? 600n : 700n);
@@ -1236,17 +1236,26 @@ test('Remaining structural and personal parameters of section11.5', async t => {
     'threshold/debtView/chooseCash', 'apps/backend/src/domain/finance.ts; apps/backend/src/application/domain-core.ts', ['AtomicRepository', 'Clock']);
   const notify = harness(); let calls = 0; notify.ports.notifications.deliver = async () => { calls++; return { ok: true, value: 'delivered' }; };
   await notify.published('old'); const oldEvent = structuredClone(notify.repository.state.events.find(e => e.type === 'job_published'));
-  const unavailableDelivery = await notify.core.dispatchNotification('admin', oldEvent.id, 'master', 'test-channel', 'not-configured'); err(unavailableDelivery, 'RouteUnavailable');
+  const defaultSettings = await query(notify.repository, notify.ports.auth, notify.clock, 'master:master', { type: 'notification_settings' }, notify.ports);
+  assert.equal(defaultSettings.value.preference.soundRequested, true);
+  assert.ok(defaultSettings.value.preference.eventTypes.includes('job_published'));
+  assert.deepEqual(defaultSettings.value.preference.channels, ['test-channel']);
+  const defaultDelivery = await notify.core.dispatchNotification('admin', oldEvent.id, 'master', 'test-channel', 'default-delivery');
+  assert.equal(defaultDelivery.ok, true);
+  err(await notify.core.dispatchNotification('admin', oldEvent.id, 'master', 'unknown-channel', 'unknown-channel'), 'RouteUnavailable');
   const invalidPreference = await notify.reject('master:master', { type: 'preferences', preference: { userId: 'master', eventTypes: ['unknown'], channels: ['test-channel'], soundRequested: true } }, 'InvalidConfiguration');
   const foreignPreference = await notify.reject('master:master', { type: 'preferences', preference: { userId: 'master2', eventTypes: ['job_published'], channels: ['test-channel'], soundRequested: false } }, 'Unauthorized');
   await notify.ok('master:master', { type: 'preferences', preference: { userId: 'master', eventTypes: ['job_published'], channels: ['test-channel'], soundRequested: false } }, 'preferences-v2');
-  assert.equal((await notify.core.dispatchNotification('admin', oldEvent.id, 'master', 'test-channel', 'delivery1')).ok, true);
+  await notify.published('configured');
+  const configuredEvent = notify.repository.state.events.filter(e => e.type === 'job_published').at(-1);
+  assert.equal((await notify.core.dispatchNotification('admin', configuredEvent.id, 'master', 'test-channel', 'delivery1')).ok, true);
+  err(await notify.core.dispatchNotification('admin', configuredEvent.id, 'master', 'test-channel', 'duplicate-delivery'), 'Conflict');
   await notify.ok('master:master', { type: 'preferences', preference: { userId: 'master', eventTypes: [], channels: [], soundRequested: false } }); await notify.published('new');
   const newEvent = notify.repository.state.events.filter(e => e.type === 'job_published').at(-1);
   err(await notify.core.dispatchNotification('admin', newEvent.id, 'master', 'test-channel', 'disabled'), 'RouteUnavailable');
   assert.deepEqual(notify.repository.state.events.find(e => e.id === oldEvent.id), oldEvent); assert.equal(notify.repository.state.deliveries.delivery1.status, 'delivered');
-  matrix.push({ parameter: 'notificationPreferences', initialValue: 'unconfigured: no route invented', nextValue: ['job_published', 'test-channel', 'soundRequested:false'], effectiveVersion: 'preferences-v2 (operation/audit identity)', oldFact: oldEvent, newFact: newEvent, oldUnchanged: true, invalidValue: invalidPreference.error, authorization: 'owner preferences; Admin global intervals covered by timer parameters; channel capability injected' });
-  await proofs(t, [['CFG.notificationPreferences', calls === 1 && foreignPreference.error.code === 'Unauthorized' && (await read(notify, 'master:master', { type: 'feed' })).value.jobs.length === 2, invalidPreference, 'InvalidConfiguration', 'typed own preferences affect only new delivery decisions, not feed/events/already delivered facts; disabled/unknown channels/events rejected']],
+  matrix.push({ parameter: 'notificationPreferences', initialValue: 'RE16: applicable events, supported channels and requested sound enabled', nextValue: ['job_published', 'test-channel', 'soundRequested:false'], effectiveVersion: 'preferences-v2 (operation/audit identity)', oldFact: oldEvent, newFact: newEvent, oldUnchanged: true, invalidValue: invalidPreference.error, authorization: 'owner preferences; Admin global intervals covered by timer parameters; channel capability injected' });
+  await proofs(t, [['CFG.notificationPreferences', calls === 2 && foreignPreference.error.code === 'Unauthorized' && (await read(notify, 'master:master', { type: 'feed' })).value.jobs.length === 3, invalidPreference, 'InvalidConfiguration', 'RE16 effective defaults and explicit empty preferences affect delivery, not feed/events/already delivered facts; disabled/unknown channels/events and duplicate delivery rejected']],
     'preferences/dispatchNotification/feed', 'apps/backend/src/application/domain-core.ts', ['AtomicRepository', 'NotificationPort', 'AuthenticationPort']);
 });
 
@@ -1383,7 +1392,7 @@ test('Individual architecture and deferred-stage boundaries', async t => {
   for (const layer of ['domain', 'application']) for (const name of await readdir(path.join(root, 'apps/backend/src', layer))) if (name.endsWith('.ts')) {
     const file = path.join(root, 'apps/backend/src', layer, name); files.push(file); sources.push({ layer, file, text: await readFile(file, 'utf8') });
   }
-  const options = { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, lib: ['lib.es2023.d.ts'], types: [], strict: true, noEmit: true, exactOptionalPropertyTypes: true, noUncheckedIndexedAccess: true };
+  const options = { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, lib: ['lib.es2023.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'], types: [], strict: true, noEmit: true, exactOptionalPropertyTypes: true, noUncheckedIndexedAccess: true };
   const program = ts.createProgram(files, options); assert.equal(ts.getPreEmitDiagnostics(program).length, 0);
   const host = ts.createCompilerHost(options); const originalGet = host.getSourceFile;
   host.getSourceFile = (file, ...rest) => file === '/virtual/runtime-probe.ts' ? ts.createSourceFile(file, 'process.env.SECRET; fetch("https://invalid.test");', ts.ScriptTarget.ES2023, true) : originalGet(file, ...rest);
@@ -1421,15 +1430,15 @@ test('Individual architecture and deferred-stage boundaries', async t => {
 
 test('Verified email and each Master completeness field independently enforced for Google and Phone OTP onboarding', async () => {
   const h = harness(); const base = { purpose: 'login', email: null, phone: null, ownerId: null, expiresAt: 1000 };
-  h.photoMetadata.set('portrait', { id: 'portrait', ownerId: 'google-user', present: true, format: 'image/jpeg' });
+  h.photoMetadata.set('portrait', { id: 'portrait', ownerId: 'google-user', present: true, format: 'image/jpeg', businessRef:{kind:'profile',id:'google-user'} });
   h.claims.set('unverified-google', { ...base, id: 'unverified-google', identity: { method: 'google', subject: 'unverified-google' } });
   assert.equal((await h.core.authenticate('unverified-google', 'google-user', 'google-user')).ok, true);
   await h.ok('google-user:client', { type: 'profile', displayName: 'Name', photoId: 'portrait', specialization: { categoryIds: ['appliance'], entityIds: [] } });
   await h.reject('google-user:client', { type: 'activate', role: 'client' }, 'ProfileIncomplete');
   h.claims.set('phone-login', { ...base, id: 'phone-login', identity: { method: 'phone_otp', subject: '+669999' }, phone: '+669999' });
   assert.equal((await h.core.authenticate('phone-login', 'phone-user', 'phone-user')).ok, true);
-  h.photoMetadata.set('portrait', { id: 'portrait', ownerId: 'phone-user', present: true, format: 'image/jpeg' });
-  await h.ok('phone-user:master', { type: 'profile', displayName: 'Name', photoId: 'portrait', specialization: { categoryIds: ['appliance'], entityIds: [] } });
+  h.photoMetadata.set('phone-portrait', { id: 'phone-portrait', ownerId: 'phone-user', present: true, format: 'image/jpeg', businessRef:{kind:'profile',id:'phone-user'} });
+  await h.ok('phone-user:master', { type: 'profile', displayName: 'Name', photoId: 'phone-portrait', specialization: { categoryIds: ['appliance'], entityIds: [] } });
   await h.reject('phone-user:master', { type: 'activate', role: 'master' }, 'ProfileIncomplete');
   h.claims.set('email-bind', { ...base, id: 'email-bind', purpose: 'bind', ownerId: 'phone-user', identity: { method: 'email_otp', subject: 'phone-user@test.invalid' }, email: 'phone-user@test.invalid' });
   await h.ok('phone-user:master', { type: 'bind_contact', proof: 'email-bind' }); await h.ok('phone-user:master', { type: 'activate', role: 'master' });
@@ -1466,7 +1475,7 @@ test('Individual owner-approved self-order prohibition evidence', async t => {
   const originalLookup = h.ports.photos.lookup;
   h.ports.photos.lookup = async ids => { const result = await originalLookup(ids); return { ok: true, value: result.value.map(photo => photo.id.startsWith('stranger-') ? { ...photo, ownerId: 'stranger' } : photo) }; };
   const otherScope = scope(h.fixture, 'washer', 'install_connect', 'stranger');
-  await h.ok('stranger:client', { type: 'new_job', id: 'other', draft: { items: [otherScope], cep: 1000n, publicAddress: 'other public district street', address: 'other client address' } });
+  await h.ok('stranger:client', { type: 'new_job', id: 'other', draft: { items: [otherScope], cep: 1000n, publicAddress: 'other public district street', address: 'other client address', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } });
   await h.ok('stranger:client', { type: 'publish_job', jobId: 'other' });
   const available = await read(h, 'client:master', { type: 'feed' });
   assert.deepEqual(available.value.jobs.map(job => job.id), ['other']);

@@ -384,14 +384,14 @@ test('UX: category and service navigation constrain the next object list', async
   const next = [...root.querySelectorAll('.catalog-editor > button')].find(button => button.textContent.includes('→'));
   assert.ok(next);
   next.click();
-  assert.equal(root.querySelectorAll('.object-list button').length, services.length);
+  assert.equal(root.querySelectorAll('.catalog-editor .object-list button').length, services.length);
   if (services.length) {
     const service = services[0];
     [...root.querySelectorAll('.catalog-editor > button')].find(button => button.textContent.includes('→')).click();
-    assert.equal(root.querySelectorAll('.object-list button').length, source.scenarios.filter(item => item.entityId === service.id).length);
+    assert.equal(root.querySelectorAll('.catalog-editor .object-list button').length, source.scenarios.filter(item => item.entityId === service.id).length);
     assert.equal(root.querySelectorAll('.editor-context button').length, 2);
     [...root.querySelectorAll('.editor-context button')].at(-1).click();
-    assert.equal(root.querySelectorAll('.object-list button').length, services.length);
+    assert.equal(root.querySelectorAll('.catalog-editor .object-list button').length, services.length);
   }
   assert.equal(root.querySelector('.technical-details'), null);
 });

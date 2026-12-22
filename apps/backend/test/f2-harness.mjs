@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { DomainCore } from '../dist/application/domain-core.js';
 import { checked, failure, success } from '../dist/domain/core.js';
 import { catalog, policy, scope } from './f2-fixtures.mjs';
+import { command as validateCommand } from '../dist/application/validation.js';
+import {repaymentFormats} from '../dist/infrastructure/payment-formats.js';
 
-export const admin = { userId: 'admin', role: 'admin', permissions: ['policy', 'catalog', 'content_approval', 'finance', 'support', 'scheduler', 'provider', 'resolution', 'reviews', 'accounts', 'negotiation', 'retention'] };
+export const admin = { userId: 'admin', role: 'admin', permissions: ['policy', 'system_settings', 'catalog', 'content_approval', 'finance', 'support', 'scheduler', 'provider', 'resolution', 'reviews', 'accounts', 'negotiation', 'retention'] };
 export class FakeRepository {
   constructor(state, receipts = new Map()) { this.state = structuredClone(state); this.receipts = receipts; this.queue = Promise.resolve(); this.failNextCommit = false; }
   async read() { return structuredClone(this.state); }
@@ -45,16 +47,17 @@ export function harness(changes = {}) {
     consumedClaims: {}, drafts: {}, published: { 'test-catalog:1': fixture }, current: 'test-catalog:1', policies: [config], jobs: {}, refusalStreak: {}, refusals: {},
     threads: {}, messages: {}, debt: {}, thresholds: {}, ledger: {}, payouts: {}, repayments: {}, receipts: {}, cases: {}, obligations: {}, reviews: {}, hiddenHistory: {}, events: [], preferences: {}, deliveries: {}, inbox: {}, feedback: {}, retention: {}, retentionOrigins: {}, corrections: {}, thresholdHistory: [] };
   const repository = new FakeRepository(state); const claims = new Map(), outcomes = new Map(), instructions = new Map(), photoMetadata = new Map();
+  for(const id of ['master','master2'])photoMetadata.set(`photo:${id}`,{id:`photo:${id}`,ownerId:id,present:true,format:'image/jpeg',businessRef:{kind:'profile',id}});
   const clock = { value: 100, now() { return this.value; }, add(anchor, period) {
     if (period.unit === 'seconds') return anchor + period.value;
     if (period.unit === 'days') return anchor + period.value * 86400;
     const date = new Date(anchor * 1000); date.setUTCFullYear(date.getUTCFullYear() + period.value); return date.getTime() / 1000;
   } };
   let translatorFails = false, translationCalls = 0;
-  const ports = { repository, clock,
+  const ports = { repository, clock, repaymentFormats,
+    repaymentMethods:[{method:'cash',revision:'controlled-cash-v1',instruction:'SYNTHETIC CASH HANDOVER: contact the controlled cashier.'},{method:'bank_transfer',revision:'controlled-bank-v1',recipient:'SYNTHETIC HELPY',bank:'SYNTHETIC BANK',account:'TEST-ONLY-ACCOUNT',instruction:'SYNTHETIC bank transfer; no real funds.'},...['wallet','card'].map(method=>({method,revision:'controlled-'+method+'-v1',instruction:'SYNTHETIC provider action; no real funds.',actionUrl:'https://payments.example.invalid/'+method})),{method:'promptpay',revision:'controlled-promptpay-v1',recipient:'SYNTHETIC HELPY',promptPayId:'TEST-ONLY',qrPng:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',instruction:'SYNTHETIC QR; not payable.'}],
     auth: { async authenticate(session) { if (session === 'admin') return success(admin); const [id, role] = session.split(':'); return repository.state.users[id] && ['client', 'master'].includes(role) ? success({ userId: id, role, permissions: [] }) : failure('Unauthorized'); }, async verifyClaim(proof) { return claims.has(proof) ? success(claims.get(proof)) : failure('ContactUnverified'); } },
-    photos: { async lookup(ids) { return success(ids.map(id => photoMetadata.get(id) ?? ({ id, present: !id.startsWith('missing'),
-      ownerId: id.startsWith('master') || id === 'photo:master' ? 'master' : id === 'photo:master2' ? 'master2' : 'client', format: 'image/jpeg' }))); } },
+    photos: { async lookup(ids) { return success(ids.flatMap(id=>photoMetadata.has(id)?[structuredClone(photoMetadata.get(id))]:[])); } },
     translation: { async translate(original, source, target) { translationCalls++; return translatorFails ? failure('TranslationUnavailable') : success(`${target}:${original}`); }, async detect(original) { return success({ language: original.startsWith('RU:') ? 'ru' : 'en', reliable: !original.startsWith('?') }); } },
     // Deliberately synthetic classification, not a production recognizer.
     textSafety: { async inspect({ text, purpose }) {
@@ -65,14 +68,26 @@ export function harness(changes = {}) {
       const value = outcomes.get(proof); if (!value) return failure('ProviderConflict');
       const instruction = instructions.get(value.operationId); if (!instruction) return failure('ProviderConflict');
       return success({ binding: structuredClone(instruction.binding), ...value });
-    }, async payoutDestination(masterId) { return success({ id: 'bank', masterId, route: 'bank_transfer', verified: true, available: true }); },
+    },async repaymentAction(configuration){return ['wallet','card'].includes(configuration.method)&&configuration.actionUrl===`https://payments.example.invalid/${configuration.method}`?success({method:configuration.method,revision:configuration.revision,actionUrl:configuration.actionUrl,available:true}):failure('RouteUnavailable');}, async payoutDestination(masterId) { return success({ id: 'bank', masterId, route: 'bank_transfer', verified: true, available: true }); },
       async settlementDestination(obligation) { return success({ id: 'original-route', beneficiaryId: obligation.beneficiaryId, route: 'bank_transfer', verified: true, available: true, sourcePaymentId: obligation.sourcePaymentId }); } },
-    notifications: { supportedChannels: ['test-channel'], async deliver() { return success('delivered'); } },
+    notifications: { supportedChannels: ['test-channel'],async capability(channel){return success({providerId:'f2-controlled-notifications',channel,kind:'test',available:true,authenticatedOutcomes:true,idempotentDelivery:false,reconciliation:false,safeRetry:false,maxAttempts:1,retrySeconds:0});}, async deliver() { return success('delivered'); } },
     directory: { async admins() { return ['admin']; } }, supportAttachments: { photosAllowed() { return false; } },
     legalRetention: { validate() { return success(undefined); }, restrictions() { return success({ hold: false, notBefore: null }); } },
   };
   let sequence = 0; const core = new DomainCore(ports);
+  // Controlled fixture upload, outside the tested command. A registered ID is
+  // never rebound to a different resource, even for the same synthetic owner.
+  const registerPhotos=(session,command)=>{
+    if(!checked(()=>validateCommand(command)).ok)return;
+    let ref,ids=[];
+    if(command.type==='new_job'||command.type==='edit_draft'){ref={kind:'job',id:command.id??command.jobId};ids=command.draft.items.flatMap(item=>Object.values(item.photos).flat());}
+    if(command.type==='profile'){ref={kind:'profile',id:session.split(':')[0]};ids=command.photoId?[command.photoId]:[];}
+    if(command.type==='message'){ref={kind:'chat',id:command.chatId};ids=command.photoIds;}
+    if(command.type==='submit_result'||command.type==='cancel'){ref={kind:'job',id:command.jobId};ids=command.photoIds??command.evidence;}
+    for(const id of ids)if(!photoMetadata.has(id))photoMetadata.set(id,{id,ownerId:id.startsWith('master')?'master':id.startsWith('client')?'client':session.split(':')[0],present:!id.startsWith('missing'),format:'image/jpeg',businessRef:ref});
+  };
   const execute = async (session, command, id = `op${++sequence}`) => {
+    registerPhotos(session,command);
     const result = await core.execute(session, id, command);
     if (result.ok) {
       // Provider metadata is independent of later repository corruption.
@@ -91,7 +106,11 @@ export function harness(changes = {}) {
     return result;
   };
   async function published(id = 'job', entity = 'washer', action = 'install_connect', items = null) {
-    const draft = { items: items ?? [scope(fixture, entity, action)], cep: 1000n, publicAddress: 'PUBLIC DISTRICT STREET', address: 'PRIVATE EXACT ADDRESS' };
+    const scoped=structuredClone(items??[scope(fixture,entity,action)]);
+    for(const item of scoped)for(const [key,ids] of Object.entries(item.photos))item.photos[key]=ids.map(photo=>{
+      const old=photoMetadata.get(photo);return old&&(old.businessRef.kind!=='job'||old.businessRef.id!==id)?`${id}:${photo}`:photo;
+    });
+    const draft = { items: scoped, cep: 1000n, publicAddress: 'PUBLIC DISTRICT STREET', address: 'PRIVATE EXACT ADDRESS',point: { latitude: 13.7, longitude: 100.5 }, details:{building:'SYNTHETIC BUILDING'} };
     await ok('client:client', { type: 'new_job', id, draft }); await ok('client:client', { type: 'publish_job', jobId: id }); return repository.state.jobs[id];
   }
   async function offer(jobId = 'job', masterId = 'master') { return ok(`${masterId}:master`, { type: 'initial_offer', jobId, id: `offer:${jobId}:${masterId}`, chatId: `chat:${jobId}:${masterId}` }); }
@@ -115,6 +134,6 @@ export function harness(changes = {}) {
     const job = repository.state.jobs[inspection.outcome.resolution.jobId];
     return [job.acceptanceOperationId, inspection.events.find(event => event.type === 'resolution_inspected').id];
   }
-  return { core, ports, repository, clock, claims, outcomes, photoMetadata, fixture, config, execute, ok, reject, published, offer, message, bilateral, reserved, assigned, completed, reviewedCompletion,
+  return { core, ports, repository, clock, claims, outcomes, photoMetadata, registerPhotos, fixture, config, execute, ok, reject, published, offer, message, bilateral, reserved, assigned, completed, reviewedCompletion,
     setTranslatorFailure(value) { translatorFails = value; }, get translationCalls() { return translationCalls; }, checked };
 }

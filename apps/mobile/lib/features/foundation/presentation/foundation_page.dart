@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:helpy_contracts/helpy_contracts.dart';
 
+import '../../../core/design/helpy_theme.dart';
+import '../../../core/design/helpy_app_bar.dart';
 import '../../../core/localization/language_cubit.dart';
 import '../../../core/localization/language_menu.dart';
 
@@ -13,11 +15,15 @@ class FoundationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       BlocBuilder<LanguageCubit, LanguageState>(
-        builder: (context, state) => Scaffold(
-          appBar: AppBar(actions: [LanguageMenu(catalog: catalog)]),
+        builder: (context, state) => HelpyScaffold(
+          appBar: HelpyAppBar(
+            inboxCatalog: catalog,
+            title: catalog.text(state.language, TextKey.title),
+            actions: [LanguageMenu(catalog: catalog)],
+          ),
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(HelpyDesign.screenPadding),
               child: Align(
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(

@@ -227,12 +227,14 @@ export interface ScopeItem extends RouteTarget {
   readonly photos: Readonly<Record<string, readonly string[]>>;
   readonly tables: Readonly<Record<string, readonly Readonly<Record<string, Answer>>[]>>;
 }
-export interface PhotoMetadata { readonly id: string; readonly ownerId: string; readonly present: boolean; readonly format: string }
-export function requirePhotos(ids: readonly string[], photos: readonly PhotoMetadata[], userId: string): void {
+export interface PhotoMetadata { readonly id: string; readonly ownerId: string; readonly present: boolean; readonly format: string;
+  readonly businessRef: { readonly kind: 'profile' | 'job' | 'chat' | 'support_draft'; readonly id: string } }
+export function requirePhotos(ids: readonly string[], photos: readonly PhotoMetadata[], userId: string, references?: readonly PhotoMetadata['businessRef'][]): void {
   requireThat(Array.isArray(ids) && ids.every(id => typeof id === 'string' && id.trim()) && Array.isArray(photos) &&
     new Set(ids).size === ids.length && photos.length === ids.length && new Set(photos.map(photo => photo?.id)).size === ids.length &&
     photos.every(photo => photo && ids.includes(photo.id) && photo.ownerId === userId && photo.present === true &&
-      typeof photo.format === 'string' && /^image\/[a-z0-9.+-]+$/.test(photo.format)), 'InvalidPhoto');
+      typeof photo.format === 'string' && /^image\/[a-z0-9.+-]+$/.test(photo.format) &&
+      (!references || references.some(ref => photo.businessRef?.kind === ref.kind && photo.businessRef.id === ref.id))), 'InvalidPhoto');
 }
 function active(conditions: readonly Condition[] = [], answers: ScopeItem['answers']): boolean {
   return conditions.every(condition => own(answers, condition.questionId) === condition.equals);

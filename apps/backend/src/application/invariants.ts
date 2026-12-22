@@ -1,13 +1,15 @@
-import { own, portion, put, requireDifferentJobParties, requireThat, unwrap } from '../domain/core.js';
+import { notificationTypes, visibleNotification, own, portion, put, requireDifferentJobParties, requireThat, unwrap } from '../domain/core.js';
 import { compoundId, sameFact } from '../domain/provenance.js';
 import type { TimerFact } from '../domain/provenance.js';
 import type { Job } from '../domain/marketplace.js';
+import { validateAddressLocation } from '../domain/marketplace.js';
 import { allocation, confirmedPayment, requireOperation, requirePaymentOperation, requirePayoutCalculation, requireTransferState, validateFinancialSnapshot } from '../domain/finance.js';
 import type { FailureReason, PaymentOperation, ProviderStatus, TransferAttempt } from '../domain/finance.js';
 import { retentionFact } from '../domain/policy.js';
 import type { RetentionFact } from '../domain/policy.js';
 import type { Clock, NotificationPreference, Role } from '../domain/core.js';
-import { messageRecords, requireSupportContext } from '../domain/messaging.js';
+import { discardedChat, messageRecords, requireSupportContext } from '../domain/messaging.js';
+import { requirePurgedContent } from './chat-content.js';
 import { requireAcceptance, requireFunding, requireWorkEvidence } from '../domain/work.js';
 import type { CoreState } from './ports.js';
 import { catalogKey } from '../domain/catalog.js';
@@ -16,8 +18,10 @@ import { validateCatalog } from '../domain/catalog.js';
 import { debtView as financialDebtView } from '../domain/finance.js';
 import type { Policy } from '../domain/policy.js';
 import * as Validate from './validation.js';
+import { validateSupportRequest, validateAttachmentSet } from '../domain/support-requests.js';
 
-export function catalogByKey(state: CoreState, key: string, collection: 'drafts' | 'published'): CatalogRevision {
+type CatalogState = Pick<CoreState, 'drafts' | 'published' | 'current' | 'events'>;
+export function catalogByKey(state: CatalogState, key: string, collection: 'drafts' | 'published'): CatalogRevision {
   requireCatalogInventory(state);
   const catalog = own(state[collection], key); requireThat(catalog && catalogKey(catalog) === key, 'InvalidReference');
   Validate.catalog(catalog);
@@ -53,7 +57,7 @@ export function catalogByKey(state: CoreState, key: string, collection: 'drafts'
   return catalog;
 }
 
-function requireCatalogInventory(state: CoreState): void {
+function requireCatalogInventory(state: CatalogState): void {
   const records = state.events.filter(record => ['operation:save_catalog', 'operation:approve_text', 'operation:approve_content_set', 'operation:publish_catalog'].includes(record.type));
   if (!records.length) return;
   const first = records[0]!.proof; requireThat(first?.kind === 'catalog' && first.initial, 'InvalidReference');
@@ -66,7 +70,7 @@ function requireCatalogInventory(state: CoreState): void {
   requireThat(published.size === Object.keys(state.published).length && [...published].every(key => Object.hasOwn(state.published, key)), 'InvalidReference');
 }
 
-export function currentCatalog(state: CoreState): CatalogRevision {
+export function currentCatalog(state: CatalogState): CatalogRevision {
   requireCatalogInventory(state);
   requireThat(state.current && own(state.published, state.current), 'InvalidConfiguration', 'Published catalog missing');
   const publications = state.events.filter(record => record.type === 'operation:publish_catalog');
@@ -89,11 +93,47 @@ export function correctionKey(state: CoreState, oldCatalogKey: string, textId: s
   return saved ?? oldCatalogKey;
 }
 
-export function notificationPreference(state: CoreState, userId: string, role: Role): NotificationPreference | undefined {
+export function notificationPreference(state: Pick<CoreState, 'preferences' | 'events'>, userId: string, role: Role, channels: readonly string[] = []): NotificationPreference {
   const source = state.events.filter(record => record.type === 'operation:preferences' && record.actorId === userId && record.actorRole === role).at(-1);
   const current = own(state.preferences, `${userId}:${role}`);
   if (source) requireThat(source.proof?.kind === 'preferences' && sameFact(current, source.proof.preference), 'InvalidReference');
-  return current;
+  const preference = current ?? { userId, role, eventTypes: notificationTypes, channels: [...channels], soundRequested: true };
+  const pushEnabled = role !== 'admin' && channels.includes('fcm') && !preference.channels.includes('fcm') &&
+    !state.events.some(record => record.type === 'operation:preferences' && record.actorId === userId && record.actorRole === role && record.facts.pushAvailable === true);
+  return { ...preference, channels: role === 'admin' ? preference.channels.filter(channel => channel !== 'fcm') : pushEnabled ? [...preference.channels, 'fcm'] : preference.channels,
+    eventTypes: preference.eventTypes.filter(type => visibleNotification(type, role)) };
+}
+export function notificationDelivery(state:CoreState,id:string):CoreState['deliveries'][string]{
+  const delivery=own(state.deliveries,id);requireThat(delivery,'NotFound');Validate.delivery(delivery);
+  if(delivery.channel==='fcm'){
+    const source=state.events.find(record=>record.id===delivery.eventId);
+    const binding=state.events.filter(record=>record.type==='operation:notification_bound'&&record.subjectId===id);
+    requireThat(delivery.attempt===1&&delivery.recipientRole!=='admin'&&delivery.status!=='delivered'&&
+      source?.recipients.includes(delivery.recipientId)&&own(source.recipientRoles,delivery.recipientId)===delivery.recipientRole&&
+      binding.length===1&&binding[0]!.actorRole==='admin'&&binding[0]!.facts.channel==='fcm'&&binding[0]!.facts.idempotentDelivery===false,'InvalidReference');
+    const targets=[...pushTargetViews(delivery,state.events).values()];
+    if(delivery.status==='requested')requireThat(!targets.length,'InvalidReference');
+    if(delivery.status==='accepted'||delivery.status==='failed'||delivery.status==='unknown'){
+      const expected=targets.some(target=>target.status==='unknown')?'unknown':targets.some(target=>target.status==='accepted')?'accepted':'failed';
+      requireThat(delivery.status===expected&&!targets.some(target=>target.status==='pending')&&state.events.some(record=>record.type==='operation:notification_result'&&
+        record.subjectId===id&&record.facts.eventId===delivery.eventId&&record.facts.channel==='fcm'&&record.facts.status===delivery.status),'InvalidReference');
+    }
+    return delivery;
+  }
+  requireThat(delivery.status!=='accepted'&&delivery.status!=='unknown','InvalidReference');
+  if(delivery.attempt>1){
+    const binding=state.events.find(record=>record.type==='operation:notification_bound'&&record.subjectId===id);
+    requireThat(binding?.actorRole==='admin'&&binding.facts.safeRetry===true&&binding.facts.idempotentDelivery===true&&binding.facts.channel===delivery.channel&&typeof binding.facts.maxAttempts==='number'&&binding.facts.maxAttempts>=delivery.attempt&&typeof binding.facts.retrySeconds==='number','InvalidReference');
+    const source=state.events.find(record=>record.id===delivery.eventId);
+    requireThat(source?.recipients.includes(delivery.recipientId)&&source.recipientRoles[delivery.recipientId]===delivery.recipientRole,'InvalidReference');
+    const retries=state.events.filter(record=>record.type==='operation:notification_retry'&&record.subjectId===id);
+    requireThat(retries.length===delivery.attempt-1&&retries.every((record,index)=>{
+      const previous=state.events.findLast(value=>value.type==='operation:notification_result'&&value.subjectId===id&&value.facts.attempt===index+1);
+      return record.actorRole==='admin'&&record.facts.attempt===index+2&&record.facts.eventId===delivery.eventId&&record.facts.channel===delivery.channel&&previous?.facts.status==='failed'&&record.at>=previous.at+Number(binding.facts.retrySeconds);
+    }),'InvalidReference');
+    if(delivery.status==='delivered'||delivery.status==='failed')requireThat(state.events.some(record=>record.type==='operation:notification_result'&&record.subjectId===id&&record.facts.attempt===delivery.attempt&&record.facts.status===delivery.status),'InvalidReference');
+  }
+  return delivery;
 }
 
 export function completedJobs(state: CoreState, belongs: (clientId: string, masterId: string | null) => boolean): readonly Job[] {
@@ -167,6 +207,8 @@ export function jobById(state: CoreState, id: string) {
   const job = own(state.jobs, id); requireThat(job && job.id === id, 'NotFound');
   if (job.selectedMasterId === job.clientId) requireDifferentJobParties(job.clientId, job.selectedMasterId!);
   Validate.job(job);
+  if (job.draft) validateAddressLocation(job.draft, 'InvalidReference');
+  if (job.snapshot) validateAddressLocation(job.snapshot, 'InvalidReference');
   requireThat(['draft', 'published', 'reserved', 'assigned', 'working', 'client_accepted', 'completed', 'expired', 'cancelled'].includes(job.state), 'InvalidReference');
   requireThat(own(state.users, job.clientId)?.id === job.clientId, 'InvalidReference');
   const births = state.events.filter(record => record.type === 'operation:new_job' && record.context.kind === 'job' && record.context.jobId === id);
@@ -290,6 +332,7 @@ export function jobById(state: CoreState, id: string) {
   if (job.cancellation && job.state !== 'client_accepted') requireCancellation(state, job);
   requireWorkEvidence(job, state.events);
   requireOffers(state, job);
+  requirePurgedContent(state, job.id);
   requireJobTimers(state, job);
   const closures = state.events.filter(record => ['publication_closed', 'reservation_released'].includes(record.type) &&
     record.context.kind === 'job' && record.context.jobId === id);
@@ -306,11 +349,62 @@ export function jobById(state: CoreState, id: string) {
   return job;
 }
 
+export function supportAttachmentSetById(state: CoreState, id: string) {
+  const set = own(state.supportAttachmentSets ?? {}, id); requireThat(set && set.id === id, 'NotFound'); validateAttachmentSet(set);
+  const records = state.events.filter(event => event.proof?.kind === 'support_attachments' && event.proof.set.id === id);
+  const created = records.filter(event => event.type === 'operation:prepare_support_attachments'), initial = created[0];
+  requireThat(created.length === 1 && initial?.proof?.kind === 'support_attachments' && initial.actorId === set.userId && initial.actorRole === set.userRole && initial.at === set.createdAt &&
+    sameFact(initial.proof.set, { ...set, status: 'open', requestId: null }), 'InvalidReference');
+  const cancelled = records.filter(event => event.type === 'operation:cancel_support_attachments');
+  requireThat(records.length === 1 + cancelled.length && cancelled.every(event => event.actorId === set.userId && event.actorRole === set.userRole &&
+    event.proof?.kind === 'support_attachments' && sameFact(event.proof.set, set) && state.events.indexOf(event) > state.events.indexOf(initial)), 'InvalidReference');
+  if (set.status === 'cancelled') requireThat(cancelled.length > 0, 'InvalidReference');
+  else requireThat(cancelled.length === 0, 'InvalidReference');
+  if (set.status === 'submitted') {
+    const request = own(state.supportRequests ?? {}, set.requestId!);
+    requireThat(request && request.attachmentSetId === id && request.userId === set.userId && request.userRole === set.userRole, 'InvalidReference');
+    validateSupportRequest(request);
+  }
+  return set;
+}
+
+export function supportRequestById(state: CoreState, id: string) {
+  const request = own(state.supportRequests ?? {}, id); requireThat(request && request.id === id, 'NotFound'); validateSupportRequest(request);
+  const records = state.events.filter(event => event.proof?.kind === 'support_request' && event.proof.request.id === id);
+  const created = records.filter(event => event.type === 'operation:request_support'), initial = created[0];
+  requireThat(created.length === 1 && initial?.proof?.kind === 'support_request' && initial.actorId === request.userId && initial.actorRole === request.userRole && initial.at === request.createdAt &&
+    initial.policyVersion === request.policyVersion && sameFact(initial.proof.request, { ...request, status: 'pending', chatId: null }), 'InvalidReference');
+  requireThat(state.events.filter(event => event.type === 'contact_requested' && event.operationId === initial.operationId && event.subjectId === id).length === 1, 'InvalidReference');
+  const withdrawn = records.filter(event => event.type === 'operation:withdraw_support_request'), opened = records.filter(event => event.type === 'operation:support');
+  requireThat(records.length === 1 + withdrawn.length + opened.length && opened.length <= 1 &&
+    withdrawn.every(event => event.actorId === request.userId && event.actorRole === request.userRole) && opened.every(event => event.actorRole === 'admin') &&
+    [...withdrawn, ...opened].every(event => event.proof?.kind === 'support_request' && sameFact(event.proof.request, request) && state.events.indexOf(event) > state.events.indexOf(initial)), 'InvalidReference');
+  if (request.status === 'pending') requireThat(!withdrawn.length && !opened.length, 'InvalidReference');
+  if (request.status === 'withdrawn') requireThat(withdrawn.length > 0 && !opened.length, 'InvalidReference');
+  if (request.status === 'opened') {
+    const thread = own(state.threads, request.chatId!);
+    requireThat(opened.length === 1 && !withdrawn.length && thread?.context.type === 'support' && thread.context.basis === 'contact' && thread.context.basisId === id &&
+      thread.context.userId === request.userId && thread.context.userRole === request.userRole, 'InvalidReference');
+    requireSupportContext(thread, state.events);
+  }
+  if (request.attachmentSetId !== null) {
+    const set = supportAttachmentSetById(state, request.attachmentSetId);
+    requireThat(set.status === 'submitted' && set.requestId === request.id, 'InvalidReference');
+  }
+  return request;
+}
+
+export function supportRequestInventory(state: CoreState): void {
+  const ids = state.events.flatMap(event => event.type === 'operation:request_support' && event.proof?.kind === 'support_request' ? [event.proof.request.id] : []);
+  requireThat(new Set(ids).size === ids.length && ids.length === Object.keys(state.supportRequests ?? {}).length && ids.every(id => own(state.supportRequests ?? {}, id)), 'InvalidReference');
+}
+
 export function threadById(state: CoreState, id: string) {
   const thread = own(state.threads, id); requireThat(thread && thread.id === id, 'NotFound');
   Validate.thread(thread);
   if (thread.context.type === 'job') {
     const job = jobById(state, thread.context.jobId); const offer = own(job.offers, thread.context.masterId);
+    requireThat(!discardedChat(thread, state.events), 'NotFound');
     requireThat(offer?.chatId === id && thread.context.clientId === job.clientId, 'InvalidReference');
     if (thread.mode === 'working') requireThat(job.chatId === id && job.selectedMasterId === thread.context.masterId, 'InvalidReference');
   } else {
@@ -318,6 +412,9 @@ export function threadById(state: CoreState, id: string) {
     if (thread.context.basis === 'repayment') {
       const request = own(state.repayments, thread.context.basisId);
       requireThat(request?.masterId === thread.context.userId && request.supportChatId === id && thread.context.userRole === 'master', 'InvalidReference');
+    } else if (thread.context.basis === 'contact') {
+      const request = supportRequestById(state, thread.context.basisId);
+      requireThat(request.status === 'opened' && request.chatId === id && request.userId === thread.context.userId && request.userRole === thread.context.userRole, 'InvalidReference');
     } else {
       requireThat(thread.context.basis === 'resolution', 'InvalidReference');
       const resolution = own(state.cases, thread.context.basisId); requireThat(resolution, 'InvalidReference');
@@ -610,7 +707,7 @@ export function repaymentById(state: CoreState, id: string) {
   return request;
 }
 
-export function requireNewIdentity(state: CoreState, kind: 'job' | 'catalog' | 'repayment' | 'chat' | 'message' | 'inbox' | 'feedback' | 'offer' | 'cancellation' | 'resolution' | 'decision' | 'review', id: string): void {
+export function requireNewIdentity(state: CoreState, kind: 'job' | 'catalog' | 'repayment' | 'chat' | 'message' | 'inbox' | 'feedback' | 'offer' | 'cancellation' | 'resolution' | 'decision' | 'review' | 'support_request' | 'support_attachments', id: string): void {
   // Losing a mutable projection does not retire its original business identity.
   if (kind === 'catalog') requireCatalogInventory(state);
   const used = state.events.some(record => {
@@ -626,6 +723,8 @@ export function requireNewIdentity(state: CoreState, kind: 'job' | 'catalog' | '
       case 'message': return record.type === 'chat_message' && record.subjectId === id || proof?.kind === 'message' && proof.message.id === id;
       case 'inbox': return record.type === 'inbox_message' && record.subjectId === id || proof?.kind === 'inbox' && proof.message.id === id;
       case 'feedback': return record.type === 'feedback_received' && record.subjectId === id;
+      case 'support_request': return proof?.kind === 'support_request' && proof.request.id === id || record.context.kind === 'contact' && record.context.requestId === id;
+      case 'support_attachments': return proof?.kind === 'support_attachments' && proof.set.id === id || proof?.kind === 'support_request' && proof.request.attachmentSetId === id;
       case 'offer': return record.type === 'initial_offer_sent' && record.subjectId === id || proof?.kind === 'offer' && proof.offer.id === id;
       case 'cancellation': return proof?.kind === 'cancellation' && proof.request.id === id || proof?.kind === 'resolution' && proof.resolution.requestId === id;
       case 'resolution': return ['resolution_opened', 'resolution_decided', 'resolution_inspected'].includes(record.type) && record.subjectId === id ||
@@ -672,7 +771,7 @@ export function financialRecords(state: CoreState): readonly { readonly id: stri
     ...Object.values(state.obligations).flatMap(obligation => obligation.attempts.map(attempt => ({ id: `transfer:${attempt.id}`, at: attempt.initiatedAt })))];
 }
 
-export function registerRetention(state: CoreState, id: string, fact: RetentionFact): void {
+export function registerRetention(state: Pick<CoreState, 'retention' | 'retentionOrigins'>, id: string, fact: RetentionFact): void {
   const previous = own(state.retentionOrigins, id);
   requireThat(!previous || previous.anchor === null && fact.anchor !== null &&
     ['communication', 'evidence'].includes(previous.kind) && previous.kind === fact.kind, 'RetentionBlocked');
@@ -707,3 +806,4 @@ export function retentionById(state: CoreState, id: string, clock: Clock): Reten
   }
   return fact;
 }
+import {pushTargetViews} from './device-push.js';

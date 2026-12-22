@@ -36,8 +36,23 @@ async function channel(t, dom, host) {
 
 test('Third O-D01 all editor directions, selection/language, save and server reread share one draft', async t => {
   const h = harness(), server = createNodeServer({ core: h.core, ports: h.ports, photos: {} });
+  // CPU-heavy JSDOM and this fixture share an event loop; do not race a pooled
+  // socket's default idle close while synchronous editor operations block it.
+  server.keepAliveTimeout = 60_000;
   server.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => { server.closeAllConnections(); server.close(); });
-  const workspace = new CatalogWorkspace(new BrowserApi((url, init) => fetch(`http://127.0.0.1:${server.address().port}${url}`, init)));
+  const failures = [];
+  const api = new BrowserApi(async (url, init) => {
+    try { return await fetch(`http://127.0.0.1:${server.address().port}${url}`, init); }
+    catch (error) { failures.push({ path: url, name: error.name, code: error.code, causeName: error.cause?.name, causeCode: error.cause?.code }); throw error; }
+  });
+  for (const method of ['query', 'command']) {
+    const original = api[method].bind(api);
+    api[method] = async (...args) => {
+      try { return await original(...args); }
+      catch (error) { failures.push({ method, kind: error.kind, code: error.code, outcomeUnknown: error.outcomeUnknown }); throw error; }
+    };
+  }
+  const workspace = new CatalogWorkspace(api);
   await workspace.connect('admin'); const candidate = workspace.candidate(); await workspace.save(candidate, candidate);
   const dom = new JSDOM('<section></section>', { url: 'http://localhost/' }); t.after(() => dom.window.close());
   const root = dom.window.document.querySelector('section'); t.after(mountAdmin(root, new LanguageSettings({ read: () => 'en', write() {} }), workspace));
@@ -59,9 +74,11 @@ test('Third O-D01 all editor directions, selection/language, save and server rer
   for (const locale of ['th', 'ru', 'en']) { const menu = root.querySelector('#interface-language'); menu.value = locale; menu.dispatchEvent(new dom.window.Event('change')); }
   const tabs = root.querySelectorAll('.editor-tabs button'); tabs[2].click(); root.querySelectorAll('.editor-tabs button')[0].click();
   assert.equal(Number(root.querySelector('.catalog-editor input[type=number]').value), 9); assert.equal(root.querySelector('textarea[lang=th]').value, 'TH advanced');
+  // Keep the pooled-socket regression reproducible without a CPU spin loop.
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 6500);
   root.querySelector('[data-action=saveDraft]').click();
   for (let i = 0; i < 200 && workspace.busy; i++) await settle();
-  assert.equal(workspace.status, 'saved');
+  assert.equal(workspace.status, 'saved', JSON.stringify(failures));
   await workspace.refresh();
   assert.equal(workspace.drafts[0].texts[0].editions.en.text, 'EN after advanced');
   assert.equal(workspace.drafts[0].texts[0].editions.ru.text, 'RU after structure');

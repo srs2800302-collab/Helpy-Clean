@@ -11,7 +11,7 @@ export const policy = (changes = {}) => ({
   inactivityFirstReminder: 36 * 3600, inactivityRepeatReminder: 6 * 3600, inactivityThreshold: 120 * 3600,
   historyLimit: 60, communicationRetention: { value: 90, unit: 'days' }, evidenceRetention: { value: 90, unit: 'days' },
   financialRetention: { value: 1, unit: 'years' }, auditRetention: { value: 1, unit: 'years' }, accountRetention: { value: 1, unit: 'years' },
-  locales: ['th', 'ru', 'en'], ...changes,
+  locales: ['th', 'ru', 'en'], supportRequestPhotoLimit: 5, ...changes,
 });
 const groups = [
   ['air', 'scenario_first', ['air-service', 'air-install', 'air-replace']],

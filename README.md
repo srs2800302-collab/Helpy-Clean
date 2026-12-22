@@ -4,14 +4,12 @@
 
 ## Статус
 
-F1–F4 приняты владельцем.
+F1–F5 приняты владельцем. F5 R70 — завершённый архитектурный фундамент
+Mobile, Backend и Admin, включая D1 P. Публикация исходников и CI не
+равнозначны развёртыванию продукта или подключению внешних сервисов.
 
-F4 R11 — Flutter, Admin, управляемый каталог услуг
-и изолированный интерактивный предпросмотр.
-
-Станционная и ручная приёмка завершены 29.11.2026.
-Реальные внешние интеграции и физические
-эксплуатационные испытания выполняются отдельно.
+Сводка приёмки: [F5_ACCEPTANCE.md](docs/f5/F5_ACCEPTANCE.md).
+Воспроизводимые команды: [F5_RUNBOOK.md](docs/f5/F5_RUNBOOK.md).
 
 ## Документы
 
@@ -22,9 +20,11 @@ F4 R11 — Flutter, Admin, управляемый каталог услуг
 - `docs/foundation/F1_SCOPE.md` — границы F1.
 - `docs/foundation/F1_IMPLEMENTATION.md` — структура, решения и команды F1;
 - `docs/foundation/F1_REPORT.md` — технический отчёт и ограничения проверки.
-- `docs/HELPY_F4_FLUTTER_ADMIN_CONTRACT.md` — утверждённый контракт F4 R11;
-- `docs/f4/F4_ACCEPTANCE.md` — итоговое заключение по F4;
-- `docs/f4/F4_RUNBOOK.md` — независимый запуск и испытание APK.
+- `docs/HELPY_F4_FLUTTER_ADMIN_CONTRACT.md` — утверждённый контракт F4 R10;
+- `docs/f4/F4_ACCEPTANCE.md` — доказательства локального кандидата F4;
+- `docs/f4/F4_RUNBOOK.md` — исторический runbook F4.
+- `docs/HELPY_F5_INTEGRATION_ACCEPTANCE_CONTRACT_RU.md` — норматив F5.
+- `apps/backend/d1-target/README.md` — схема D1 P и правила использования.
 
 ## Инструменты
 
@@ -66,8 +66,8 @@ flutter build apk --debug --flavor production
 ```
 
 Все lock files входят в состав проекта. GitHub Actions самостоятельно
-устанавливает toolchains, выполняет проверки и Android debug build.
-Факт успешного запуска CI до публикации не заявляется.
+устанавливает toolchains, выполняет проверки, сборки трёх вариантов APK и Admin dist.
+Результаты конкретного CI-прохода — в GitHub Actions.
 HTTP-интеграционные Mobile tests используют Node fixture из `apps/backend`.
 До `flutter test` нужен `npm run build` из корня, как предусмотрено в CI.
 

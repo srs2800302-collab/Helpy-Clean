@@ -24,7 +24,7 @@ function customer() {
     assert.deepEqual({ state: h.repository.state, receipts: h.repository.receipts }, before); return result;
   };
   const publish = async (id, amount = 1000n) => {
-    const draft = { items: [scope(h.fixture)], cep: amount, publicAddress: `PUBLIC DISTRICT STREET ${id}`, address: `PRIVATE CUSTOMER SITE ${id}` };
+    const draft = { items: [scope(h.fixture,'washer','install_connect',id)], cep: amount, publicAddress: `PUBLIC DISTRICT STREET ${id}`, address: `PRIVATE CUSTOMER SITE ${id}`, point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } };
     await send(C, { type: 'new_job', id, draft }); await send(C, { type: 'publish_job', jobId: id });
   };
   const reserve = async (id, amount = 1000n, chatId = `dialogue:${id}`) => {
@@ -155,7 +155,7 @@ test('CUSTOMER catalog: disabling a current service does not rewrite an already 
   await send(A, { type: 'save_catalog', draft, expectedSequence: null });
   await send(A, { type: 'approve_content_set', key: 'test-catalog:2', sequence: 1, confirmed: true, revisions: draft.texts.map(text => ({ textId: text.id, revision: text.revision })) });
   await send(A, { type: 'publish_catalog', key: 'test-catalog:2', sequence: 2 });
-  await refuse(C, { type: 'new_job', id: 'new', draft: { items: [scope(h.fixture)], cep: 105n, publicAddress: 'Public district street', address: 'New site' } }, ['InactiveEntity']);
+  await refuse(C, { type: 'new_job', id: 'new', draft: { items: [scope(h.fixture)], cep: 105n, publicAddress: 'Public district street', address: 'New site', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } }, ['InactiveEntity']);
   assert.equal((await read(C, { type: 'job', jobId: 'old' })).job.cep, 105n);
   assert.deepEqual(h.repository.state.jobs.old.snapshot, original);
 });
@@ -177,7 +177,7 @@ for (const entity of ['job', 'repayment', 'inbox', 'feedback', 'draft', 'support
   const { h, send, refuse, publish, reserve, finish, assign } = customer(); let command, session = C;
   if (entity === 'job') {
     await finish('permanent', 105n); delete h.repository.state.jobs.permanent;
-    command = { type: 'new_job', id: 'permanent', draft: { items: [scope(h.fixture)], cep: 999n, publicAddress: 'Public district street', address: 'Replacement obligation' } };
+    command = { type: 'new_job', id: 'permanent', draft: { items: [scope(h.fixture)], cep: 999n, publicAddress: 'Public district street', address: 'Replacement obligation', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } };
   } else if (entity === 'repayment') {
     await finish('cash', 1000n); await send(M, { type: 'request_repayment', id: 'request', amount: 100n, confirmed: true });
     delete h.repository.state.repayments.request; session = M; command = { type: 'request_repayment', id: 'request', amount: 100n, confirmed: true };
@@ -221,13 +221,13 @@ for (const entity of ['job', 'repayment', 'inbox', 'feedback', 'draft', 'support
     const decision = { id: 'permanent-decision', type: 'false_call', reason: 'Arrival and photos reviewed', evidence: ['master-photo'],
       facts: { arrived: true, partialWork: false, voluntaryRefusalProven: false, acceptanceReviewed: false, historyReviewed: true } };
     for (const id of ['old-decision', 'new-decision']) {
-      await assign(id); await send(M, { type: 'cancel', jobId: id, id: `request:${id}`, reason: 'Arrived', explanation: 'Cannot perform the agreed work here', confirmed: true, classification: 'false_call', evidence: ['master-photo'], remainingWork: '' });
+       await assign(id); await send(M, { type: 'cancel', jobId: id, id: `request:${id}`, reason: 'Arrived', explanation: 'Cannot perform the agreed work here', confirmed: true, classification: 'false_call', evidence: [`master-photo:${id}`], remainingWork: '' });
       if (id === 'old-decision') {
-        await send(A, { type: 'decide_resolution', caseId: h.repository.state.jobs[id].resolutionId, decision });
+         await send(A, { type: 'decide_resolution', caseId: h.repository.state.jobs[id].resolutionId, decision:{...decision,evidence:[`master-photo:${id}`]} });
         delete h.repository.state.cases[h.repository.state.jobs[id].resolutionId];
       }
     }
-    session = A; command = { type: 'decide_resolution', caseId: h.repository.state.jobs['new-decision'].resolutionId, decision };
+    session = A; command = { type: 'decide_resolution', caseId: h.repository.state.jobs['new-decision'].resolutionId, decision:{...decision,evidence:['master-photo:new-decision']} };
   } else {
     await publish('old-payment'); await reserve('old-payment');
     await send(C, { type: 'initiate_payment', jobId: 'old-payment', id: 'permanent-payment', route: 'card' });
@@ -282,7 +282,7 @@ test('CUSTOMER message identity: a remaining original business fact prevents rep
 
 test('CUSTOMER replay: the same authorized operation returns its receipt without recreating a missing projection', async () => {
   const { h, send } = customer();
-  const command = { type: 'new_job', id: 'stable', draft: { items: [scope(h.fixture)], cep: 105n, publicAddress: 'Public district street', address: 'Original site' } };
+  const command = { type: 'new_job', id: 'stable', draft: { items: [scope(h.fixture)], cep: 105n, publicAddress: 'Public district street', address: 'Original site', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } };
   const first = await send(C, command, 'original-operation'); delete h.repository.state.jobs.stable;
   const before = structuredClone({ state: h.repository.state, receipts: h.repository.receipts });
   assert.deepEqual(await send(C, command, 'original-operation'), first);

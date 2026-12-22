@@ -48,7 +48,7 @@ test('R11 opening preview reauthorizes and logout clears it; no anonymous or sta
   let loads = 0; globalThis.fetch = async () => { loads++; return Response.json({ version: '0123456789abcdef' }); };
   await preview.open(draft, true, 'en');
   const frame = dom.window.document.querySelector('iframe'); assert.ok(frame); assert.equal(frame.getAttribute('sandbox'), 'allow-scripts');
-  assert.equal(frame.src, 'http://localhost/preview/0123456789abcdef/');
+  assert.equal(frame.src, 'http://localhost/preview/0123456789abcdef/index.html');
   const sent = []; frame.contentWindow.postMessage = (...args) => sent.push(args);
   for (const [origin, source] of [['http://attacker.invalid', frame.contentWindow], ['null', dom.window]]) dom.window.dispatchEvent(new dom.window.MessageEvent('message', { origin, source, data: { type: 'helpy.preview.ready' } }));
   assert.equal(sent.length, 0);
@@ -360,4 +360,40 @@ test('R11 preview pauses on an empty translation and resumes on the same engine 
   workspace.disconnect();
   assert.equal(preview.visible, false);
   assert.equal(root.querySelector('iframe'), null);
+});
+
+test('P01 A3 identical Preview redraws keep the acknowledged frame; actual edits and translation recovery send new snapshots', { timeout: 5000 }, async t => {
+  const dom = new JSDOM('<section></section>', { url: 'http://localhost/' });
+  const draft = { ...structuredClone(harness().fixture), status: 'draft', version: 2 };
+  const workspace = new CatalogWorkspace({ open() {}, async query() { return { type: 'admin_catalog', current: null, drafts: [draft] }; } });
+  const host = dom.window.document.querySelector('section'), preview = new FlutterPreview(host, workspace);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ version: '0123456789abcdef' });
+  t.after(() => { preview.dispose(); dom.window.close(); globalThis.fetch = originalFetch; });
+  await workspace.connect('admin'); await preview.open(draft, false, 'en');
+  const frame = host.querySelector('iframe'); assert.ok(frame);
+  let peer;
+  frame.contentWindow.postMessage = (_message, _origin, ports) => { peer = ports[0]; };
+  dom.window.dispatchEvent(new dom.window.MessageEvent('message', { origin: 'null', source: frame.contentWindow, data: { type: 'helpy.preview.ready' } }));
+  assert.ok(peer); t.after(() => peer.close());
+  const next = () => new Promise(resolve => { peer.onmessage = event => resolve(event.data); });
+  const acknowledge = async payload => {
+    peer.postMessage({ type: 'helpy.preview.applied', serial: payload.serial });
+    for (let i = 0; i < 100 && host.dataset.ready !== 'true'; i++) await new Promise(resolve => setImmediate(resolve));
+    assert.equal(host.dataset.ready, 'true');
+  };
+  const first = await next(); assert.equal(first.type, 'helpy.preview.snapshot'); await acknowledge(first);
+  const edited = structuredClone(draft);
+  for (let i = 0; i < 30; i++) preview.update(edited, true);
+  assert.equal(host.dataset.ready, 'true'); assert.equal(host.dataset.unsaved, 'true'); assert.equal(host.querySelector('iframe'), frame);
+  const text = edited.texts.find(item => item.id === edited.categories[0].title);
+  text.editions.en.text += ' changed';
+  let pending = next(); preview.update(edited, true);
+  const second = await pending; assert.equal(second.serial, first.serial + 1); assert.ok(second.catalog.texts.some(item => item.editions.en.endsWith(' changed'))); await acknowledge(second);
+  text.editions.en.text = ''; preview.update(edited, true); preview.update(edited, true);
+  assert.equal(host.dataset.snapshot, undefined); assert.equal(frame.parentElement.style.visibility, 'hidden');
+  text.editions.en.text = 'Recovered'; pending = next(); preview.update(edited, true);
+  const third = await pending; assert.equal(third.type, 'helpy.preview.snapshot'); assert.ok(third.catalog.texts.some(item => item.editions.en === 'Recovered'));
+  await acknowledge(third); assert.equal(frame.parentElement.style.visibility, '');
+  workspace.disconnect(); assert.equal(host.querySelector('iframe'), null);
 });

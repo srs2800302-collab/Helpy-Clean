@@ -10,6 +10,7 @@ final class DecimalMoney {
 
 enum ApiErrorCode {
   Unauthorized,
+  Forbidden,
   NotFound,
   Conflict,
   InvalidConfiguration,
@@ -21,6 +22,7 @@ enum ApiErrorCode {
   ProfileIncomplete,
   InvalidLocale,
   TranslationUnavailable,
+  TranslationPending,
   ApprovalRequired,
   StaleRevision,
   InvalidReference,
@@ -64,19 +66,33 @@ enum ApiErrorCode {
   BadRequest,
   UnsupportedMediaType,
   InfrastructureUnavailable,
+  RateLimited,
 }
 
 const methodRoutes = {
   "login": "/api/v1/account/access",
   "recover": "/api/v1/account/access",
   "translateMessage": "/api/v1/translations/message",
+  "translateSupportRequest": "/api/v1/translations/support-request",
   "draftTranslation": "/api/v1/translations/draft",
   "dispatchNotification": "/api/v1/notifications/dispatch",
+  "notificationDevice": "/api/v1/notifications/device",
+  "adminSettingsAccess": "/api/v1/account/access",
 };
 const Map<String, Map<String, String>> commandFields = {
-  "publish_policy": {"policy": "object"},
+  "configure_repayment_method": {
+    "configuration": "@RepaymentMethod",
+    "expectedRevision": "string?",
+  },
+  "mark_chat_read": {"chatId": "string", "messageIds": "list:string"},
+  "mark_inbox_read": {"eventIds": "list:string", "inboxIds": "list:string"},
+  "purge_chat_content": {"jobId": "string"},
+  "publish_policy": {
+    "policy": "@PolicyConfiguration",
+    "expectedVersion": "string",
+  },
   "threshold": {"masterId": "string", "amount": "money?"},
-  "save_catalog": {"draft": "object", "expectedSequence": "number?"},
+  "save_catalog": {"draft": "@CatalogRevision", "expectedSequence": "number?"},
   "approve_text": {
     "key": "string",
     "textId": "string",
@@ -87,7 +103,7 @@ const Map<String, Map<String, String>> commandFields = {
   "approve_content_set": {
     "key": "string",
     "sequence": "number",
-    "revisions": "array",
+    "revisions": "list:@TextRevisionReference",
     "confirmed": "boolean",
   },
   "publish_catalog": {"key": "string", "sequence": "number"},
@@ -100,14 +116,18 @@ const Map<String, Map<String, String>> commandFields = {
   "profile": {
     "displayName": "string",
     "photoId": "string?",
-    "specialization": "object",
+    "specialization": "@MasterSpecialization",
   },
   "activate": {"role": "string"},
   "switch_role": {"role": "string"},
   "locale": {"locale": "string"},
   "bind_contact": {"proof": "string"},
-  "new_job": {"id": "string", "draft": "object"},
-  "edit_draft": {"jobId": "string", "draft": "object"},
+  "new_job": {"id": "string", "draft": "@JobDraft"},
+  "edit_draft": {
+    "jobId": "string",
+    "draft": "@JobDraft",
+    "expectedDraftRevision": "optional:string",
+  },
   "publish_job": {"jobId": "string"},
   "link_jobs": {"jobId": "string", "linkedJobId": "string"},
   "initial_offer": {"jobId": "string", "id": "string", "chatId": "string"},
@@ -115,7 +135,7 @@ const Map<String, Map<String, String>> commandFields = {
     "chatId": "string",
     "id": "string",
     "original": "string",
-    "photoIds": "array",
+    "photoIds": "list:string",
     "sender": "string",
   },
   "revise_price": {
@@ -164,7 +184,7 @@ const Map<String, Map<String, String>> commandFields = {
   "submit_result": {
     "jobId": "string",
     "explanation": "string",
-    "photoIds": "array",
+    "photoIds": "list:string",
   },
   "complete": {"jobId": "string"},
   "cancel": {
@@ -172,7 +192,7 @@ const Map<String, Map<String, String>> commandFields = {
     "id": "string",
     "reason": "string",
     "explanation": "string",
-    "evidence": "array",
+    "evidence": "list:string",
     "confirmed": "boolean",
     "classification": "string",
     "remainingWork": "string",
@@ -183,10 +203,17 @@ const Map<String, Map<String, String>> commandFields = {
     "financialConsent": "boolean",
     "explanation": "string",
     "remainingWork": "optional:string",
-    "evidence": "optional:array",
+    "evidence": "optional:list:string",
   },
-  "open_resolution": {"jobId": "string", "id": "string", "evidence": "array"},
-  "decide_resolution": {"caseId": "string", "decision": "object"},
+  "open_resolution": {
+    "jobId": "string",
+    "id": "string",
+    "evidence": "list:string",
+  },
+  "decide_resolution": {
+    "caseId": "string",
+    "decision": "@ResolutionDecisionInput",
+  },
   "inspect_resolution": {"caseId": "string"},
   "reminders": {"jobId": "string"},
   "start_payout": {"jobId": "string", "attemptId": "string"},
@@ -212,6 +239,8 @@ const Map<String, Map<String, String>> commandFields = {
     "agreementId": "string",
     "actuallyReceived": "boolean",
     "evidence": "string",
+    "incoming": "optional:@IncomingRepaymentReference",
+    "proof": "optional:string",
   },
   "close_repayment": {"requestId": "string", "reason": "string"},
   "support": {
@@ -222,24 +251,92 @@ const Map<String, Map<String, String>> commandFields = {
     "basisId": "string",
   },
   "close_support": {"chatId": "string"},
+  "prepare_support_attachments": {"id": "string"},
+  "cancel_support_attachments": {"setId": "string"},
+  "request_support": {
+    "id": "string",
+    "reason": "string",
+    "photoIds": "list:string",
+    "attachmentSetId": "string?",
+  },
+  "withdraw_support_request": {"requestId": "string"},
   "review": {
     "jobId": "string",
     "id": "string",
     "stars": "number",
-    "marks": "array",
+    "marks": "list:string",
     "comment": "string",
   },
   "hide_review": {"reviewId": "string", "reason": "string"},
   "hide_history": {"jobId": "string"},
-  "preferences": {"preference": "object"},
+  "preferences": {"preference": "@NotificationPreference"},
   "inbox": {"id": "string", "recipientId": "string", "original": "string"},
   "feedback": {"id": "string", "original": "string"},
   "evaluate_retention": {"factId": "string"},
 };
 const Map<String, Map<String, String>> queryFields = {
+  "repayment_methods": {},
+  "read_state": {
+    "eventIds": "list:string",
+    "inboxIds": "list:string",
+    "chatId": "optional:string",
+  },
   "public_catalog": {},
   "public_jobs": {},
   "admin_catalog": {},
+  "session": {},
+  "configuration": {},
+  "admin_policy": {},
+  "dialogs": {},
+  "reverse_geocode": {
+    "jobId": "string",
+    "point": "@GeoPoint",
+    "locale": "string",
+  },
+  "support_requests": {},
+  "support_attachment_set": {"setId": "string"},
+  "search_place": {"jobId": "string", "text": "string", "locale": "string"},
+  "financial_overview": {
+    "masterId": "string?",
+    "cursor": "string?",
+    "limit": "number",
+  },
+  "platform_inbox": {
+    "cursor": "string?",
+    "limit": "number",
+    "audience": "optional:string",
+    "employeeId": "optional:string?",
+    "from": "optional:number",
+    "to": "optional:number",
+    "eventType": "optional:string?",
+    "needsAction": "optional:boolean",
+    "unreadOnly": "optional:boolean",
+  },
+  "notification_settings": {},
+  "administrative_resource": {"kind": "string", "id": "string"},
+  "master_search": {"text": "string", "limit": "number"},
+  "repayment_reference": {"requestId": "string", "proof": "string"},
+  "notification_target": {"eventId": "string"},
+  "notification_updates": {"after": "string?"},
+  "addressed_updates": {"after": "string?"},
+  "admin_audit": {
+    "from": "number",
+    "to": "number",
+    "operation": "string?",
+    "status": "string?",
+    "identifier": "string?",
+    "cursor": "number?",
+    "limit": "number",
+  },
+  "admin_diagnostics": {
+    "from": "number",
+    "to": "number",
+    "category": "string?",
+    "outcome": "string?",
+    "identifier": "string?",
+    "cursor": "number?",
+    "limit": "number",
+  },
   "feed": {},
   "job": {"jobId": "string"},
   "payment": {"jobId": "string"},
@@ -247,7 +344,7 @@ const Map<String, Map<String, String>> queryFields = {
   "cash_availability": {"masterId": "string"},
   "information": {
     "catalogKey": "string",
-    "targets": "array",
+    "targets": "list:@CatalogTarget",
     "locale": "string",
     "jobId": "optional:string",
   },
@@ -268,38 +365,133 @@ const Map<String, Map<String, String>> queryFields = {
   "inbox": {},
 };
 const Map<String, Map<String, String>> queryViewFields = {
-  "feed": {"jobs": "array"},
-  "job": {"job": "object"},
-  "payment": {"view": "object"},
-  "debt": {"view": "object"},
-  "cash_availability": {"mode": "string"},
+  "repayment_methods": {"methods": "list:@RepaymentMethod"},
+  "feed": {"jobs": "list:@FeedProjection"},
+  "job": {"job": "@JobProjection"},
+  "payment": {"view": "@PaymentProjection"},
+  "debt": {"view": "@DebtProjection"},
+  "cash_availability": {"mode": "enum:cash_and_noncash|noncash_only"},
+  "session": {
+    "userId": "string",
+    "role": "enum:client|master|admin",
+    "displayName": "string",
+    "capabilities": "@SessionCapabilities",
+    "administrativeLevel": "optional:enum:superadmin|administrator",
+    "accessGeneration": "optional:string",
+    "work": "optional:@AdministrativeWork",
+  },
+  "configuration": {
+    "version": "string",
+    "effectiveAt": "number",
+    "supportRequestPhotoLimit": "number",
+    "locales": "list:string",
+    "map": "@MapConfiguration?",
+  },
+  "admin_policy": {
+    "current": "@PolicyConfiguration",
+    "latestVersion": "string",
+    "revisions": "list:@PolicyRevision",
+  },
+  "dialogs": {
+    "dialogs": "list:@DialogProjection",
+    "repaymentRequests": "optional:list:@RepaymentSupportView",
+  },
+  "reverse_geocode": {
+    "point": "@GeoPoint",
+    "publicAddress": "string",
+    "building": "optional:string",
+  },
+  "search_place": {
+    "point": "@GeoPoint",
+    "publicAddress": "string",
+    "building": "optional:string",
+    "verifiedInput": "optional:enum:street|building|street_and_building",
+  },
+  "support_requests": {"requests": "list:@SupportRequestView"},
+  "support_attachment_set": {"set": "@SupportAttachmentSetView"},
+  "financial_overview": {
+    "debt": "@DebtProjection?",
+    "records": "list:@FinancialRecordView",
+    "nextCursor": "string?",
+    "masterId": "optional:string?",
+    "masterName": "optional:string?",
+    "repaymentRoutes": "optional:list:string",
+    "activeRepaymentId": "optional:string?",
+  },
+  "read_state": {
+    "unreadCount": "number",
+    "dialogs": "list:@UnreadDialogView",
+    "chatMessages": "list:@ReadItemView",
+    "events": "list:@ReadItemView",
+    "inboxMessages": "list:@ReadItemView",
+  },
+  "platform_inbox": {
+    "events": "list:@SystemNotificationView",
+    "messages": "list:@InboxProjection",
+    "nextCursor": "string?",
+    "employees": "optional:list:string",
+  },
+  "administrative_resource": {"resource": "@AdministrativeResource"},
+  "master_search": {"masters": "list:@MasterSearchEntry"},
+  "repayment_reference": {"reference": "@VerifiedRepaymentReference"},
+  "notification_settings": {
+    "preference": "@NotificationPreference?",
+    "channels": "list:string",
+    "eventTypes": "list:string",
+    "emailChannels": "optional:list:string",
+  },
+  "notification_target": {"target": "@NotificationTarget?"},
+  "notification_updates": {
+    "after": "string?",
+    "events": "list:@NotificationUpdate",
+  },
+  "addressed_updates": {"after": "string?", "events": "list:@AddressedUpdate"},
+  "admin_audit": {
+    "rows": "list:@AuditRecordView",
+    "nextCursor": "number?",
+    "operations": "list:string",
+    "summary": "@AuditSummaryView",
+  },
+  "admin_diagnostics": {
+    "entries": "list:@DiagnosticSampleView",
+    "nextCursor": "number?",
+    "readiness": "@DependencyReadinessView",
+    "dropped": "number",
+    "capacity": "optional:number?",
+  },
   "public_catalog": {"catalog": "@CatalogProjection?"},
   "public_jobs": {"jobs": "list:@JobCard"},
   "admin_catalog": {
     "current": "@CatalogRevision?",
     "drafts": "list:@CatalogRevision",
   },
-  "information": {"blocks": "array"},
+  "information": {"blocks": "list:@InformationProjection"},
   "published_text": {"text": "string"},
-  "chat_history": {"messages": "array"},
-  "history": {"jobs": "array"},
-  "reputation": {"summary": "object"},
-  "contacts": {"contacts": "object"},
+  "chat_history": {"messages": "list:@MessageProjection"},
+  "history": {"jobs": "list:@JobProjection"},
+  "reputation": {"summary": "@ReputationProjection"},
+  "contacts": {"contacts": "contacts"},
   "role_counts": {"clientProfiles": "number", "masterProfiles": "number"},
-  "repayment": {"request": "object"},
+  "repayment": {"request": "@RepaymentProjection"},
   "payout": {
     "amount": "money",
     "settled": "boolean",
-    "state": "string",
-    "providerStatus": "string?",
+    "state": "enum:ready|needsResolution|settled",
+    "providerStatus": "enum:pending|unknown|success|failed?",
     "operationId": "string?",
     "deadline": "number?",
-    "reason": "string?",
+    "reason": "enum:provider_outcome_unknown?",
     "failureReason": "string?",
   },
-  "inbox": {"messages": "array"},
+  "inbox": {"messages": "list:@InboxProjection"},
 };
 const Map<String, Map<String, String>> modelFields = {
+  "UnreadDialogView": {
+    "chatId": "string",
+    "unreadCount": "number",
+    "firstUnreadMessageId": "string",
+  },
+  "ReadItemView": {"id": "string", "read": "boolean"},
   "LocalizedStrings": {"th": "string", "ru": "string", "en": "string"},
   "CatalogCondition": {"questionId": "string", "equals": "scalar"},
   "CatalogChoice": {"id": "string", "textId": "string"},
@@ -442,7 +634,633 @@ const Map<String, Map<String, String>> modelFields = {
     "catalogKey": "string",
     "cep": "money",
     "publicAddress": "string",
+    "building": "optional:string",
+    "point": "optional:@GeoPoint",
     "services": "list:@JobService",
+  },
+  "ScopeItem": {
+    "id": "string",
+    "categoryId": "string",
+    "entityId": "string",
+    "scenarioId": "string",
+    "answers": "map:answer",
+    "photos": "map:list:string",
+    "tables": "map:list:map:answer",
+  },
+  "GeoPoint": {"latitude": "real", "longitude": "real"},
+  "MapConfiguration": {
+    "urlTemplate": "string",
+    "attribution": "string",
+    "attributionUrl": "string",
+    "userAgent": "string",
+    "initialCenter": "@GeoPoint",
+    "initialZoom": "number",
+  },
+  "PrivateAddressDetails": {
+    "building": "optional:string",
+    "floor": "optional:string",
+    "unit": "optional:string",
+    "legacyAddress": "optional:string",
+  },
+  "JobDraft": {
+    "items": "list:@ScopeItem",
+    "cep": "money",
+    "publicAddress": "string",
+    "address": "string",
+    "point": "optional:@GeoPoint",
+    "details": "optional:@PrivateAddressDetails",
+  },
+  "MasterSpecialization": {
+    "categoryIds": "list:string",
+    "entityIds": "list:string",
+  },
+  "TextRevisionReference": {"textId": "string", "revision": "number"},
+  "ExactRate": {"numerator": "money", "denominator": "money"},
+  "RetentionPeriod": {"value": "number", "unit": "enum:seconds|days|years"},
+  "PolicyConfiguration": {
+    "version": "string",
+    "effectiveAt": "number",
+    "initialDuration": "number",
+    "initialAutoClose": "boolean",
+    "repeatDurations": "list:number",
+    "repeatFloor": "number",
+    "negotiationFirstReminder": "number",
+    "negotiationRepeatReminder": "number",
+    "paymentSelectionTimeout": "number",
+    "providerConfirmation": "optional:number",
+    "clientPaymentRoutes": "list:string",
+    "masterPayoutRoutes": "list:string",
+    "repaymentRoutes": "optional:list:string",
+    "commission": "@ExactRate",
+    "globalDebtThreshold": "money",
+    "mutualCancellationFee": "@ExactRate",
+    "falseCallFee": "@ExactRate",
+    "falseCallMasterShare": "@ExactRate",
+    "cancellationResponse": "number",
+    "cancellationReminder": "number",
+    "inactivityFirstReminder": "number",
+    "inactivityRepeatReminder": "number",
+    "inactivityThreshold": "number",
+    "historyLimit": "number",
+    "communicationRetention": "@RetentionPeriod",
+    "evidenceRetention": "@RetentionPeriod",
+    "financialRetention": "@RetentionPeriod",
+    "auditRetention": "@RetentionPeriod",
+    "accountRetention": "@RetentionPeriod",
+    "locales": "list:string",
+    "supportRequestPhotoLimit": "optional:number",
+  },
+  "PolicyRevision": {"version": "string", "effectiveAt": "number"},
+  "SessionCapabilities": {
+    "catalog": "boolean",
+    "support": "boolean",
+    "policy": "boolean",
+    "settingsAdmitted": "boolean",
+    "audit": "boolean",
+    "finance": "optional:boolean",
+    "administration": "optional:boolean",
+    "resolution": "optional:boolean",
+    "repaymentSettings": "optional:boolean",
+  },
+  "AdministrativeWork": {
+    "support": "number?",
+    "finance": "number?",
+    "inbox": "number?",
+  },
+  "AdministrativeAction": {
+    "action": "enum:inspect|assign|revoke|delegate|seats|settings_secret|settings_revoke|management_step_up|email|email_verify",
+    "userId": "optional:string",
+    "permissions": "optional:list:string",
+    "expiresAt": "optional:number?",
+    "seats": "optional:number",
+    "proof": "optional:string",
+    "address": "optional:string",
+    "enabled": "optional:boolean",
+    "secret": "optional:string",
+  },
+  "AdministrativeEnvelope": {
+    "operationId": "string",
+    "action": "@AdministrativeAction",
+  },
+  "AdministrativeDelegation": {
+    "permissions": "list:string",
+    "expiresAt": "number?",
+    "expiredAt": "number?",
+  },
+  "AdministrativeEmployee": {
+    "userId": "string",
+    "active": "boolean",
+    "permissions": "list:string",
+    "delegation": "@AdministrativeDelegation?",
+    "settingsConfigured": "optional:boolean",
+    "displayName": "optional:string?",
+  },
+  "AdministrativeEmail": {
+    "address": "string",
+    "enabled": "boolean",
+    "verified": "boolean",
+    "revision": "number",
+  },
+  "AdministrationView": {
+    "level": "enum:superadmin|administrator",
+    "canManage": "boolean",
+    "admitted": "optional:boolean",
+    "scope": "list:string",
+    "expiresAt": "number?",
+    "stepUpUntil": "number",
+    "seats": "number",
+    "staff": "list:@AdministrativeEmployee",
+    "email": "@AdministrativeEmail?",
+  },
+  "LanguageNotice": {"language": "string", "pending": "boolean"},
+  "LocalizedJobLabel": {"locale": "enum:th|ru|en", "text": "string"},
+  "DialogProjection": {
+    "id": "string",
+    "context": "enum:job|support",
+    "mode": "enum:temporary|working|support|closed",
+    "jobId": "string?",
+    "masterId": "optional:string?",
+    "basis": "string?",
+    "basisId": "string?",
+    "userRole": "enum:client|master?",
+    "counterpartId": "optional:string?",
+    "counterpartName": "optional:string?",
+    "jobLabels": "optional:list:@LocalizedJobLabel",
+    "actionDeadlines": "optional:list:@ActionDeadline",
+    "closedAt": "optional:number?",
+    "publishedAt": "optional:number?",
+    "publicationProtected": "optional:boolean",
+    "closedByExpiry": "optional:boolean",
+    "deadlineKind": "optional:enum:publication|reservation?",
+    "canSend": "boolean",
+    "canPhoto": "boolean",
+    "canTerminate": "boolean",
+    "canClose": "boolean",
+    "deadline": "number?",
+    "reminderAt": "number?",
+    "languageNotice": "@LanguageNotice?",
+    "lastMessageAt": "number?",
+  },
+  "NotificationPreference": {
+    "userId": "string",
+    "role": "optional:string",
+    "eventTypes": "list:string",
+    "channels": "list:string",
+    "soundRequested": "boolean",
+  },
+  "ResolutionFacts": {
+    "arrived": "boolean",
+    "partialWork": "boolean",
+    "voluntaryRefusalProven": "boolean",
+    "acceptanceReviewed": "boolean",
+    "historyReviewed": "boolean",
+  },
+  "ResolutionShares": {"clientRefund": "money", "masterCompensation": "money"},
+  "ResolutionDecisionInput": {
+    "id": "string",
+    "type": "string",
+    "reason": "string",
+    "evidence": "list:string",
+    "facts": "@ResolutionFacts",
+    "shares": "optional:@ResolutionShares",
+  },
+  "JobProjection": {
+    "id": "string",
+    "state": "enum:draft|published|reserved|assigned|working|client_accepted|completed|expired|cancelled",
+    "items": "list:@ScopeItem",
+    "cep": "money",
+    "fap": "money?",
+    "publicAddress": "string",
+    "building": "optional:string",
+    "address": "string?",
+    "chatId": "string?",
+    "completedAt": "number?",
+    "acceptedAt": "number?",
+    "point": "optional:@GeoPoint",
+    "details": "optional:@PrivateAddressDetails",
+    "draftRevision": "optional:string",
+  },
+  "FeedProjection": {
+    "id": "string",
+    "publishedAt": "number",
+    "cep": "money",
+    "publicAddress": "string",
+    "building": "optional:string",
+    "items": "list:@ScopeItem",
+    "point": "optional:@GeoPoint",
+  },
+  "MessageProjection": {
+    "id": "string",
+    "chatId": "string",
+    "authorId": "string",
+    "sender": "enum:user|helpy",
+    "original": "string",
+    "originalLanguage": "string?",
+    "photoIds": "list:string",
+    "at": "number",
+  },
+  "InformationProjection": {
+    "id": "string",
+    "revision": "number",
+    "text": "string",
+  },
+  "PaymentProjection": {
+    "status": "enum:reserved|assigned|released|needsResolution",
+    "providerStatus": "enum:pending|unknown|success|failed?",
+    "deadline": "number",
+    "remaining": "number",
+    "operationId": "string?",
+    "providerDeadline": "number?",
+    "blockedReason": "enum:provider_outcome_unknown|terminal_or_expired?",
+    "reason": "string?",
+    "retryBlocked": "boolean",
+  },
+  "DebtProjection": {
+    "outstandingDebt": "money",
+    "effectiveMasterDebtThreshold": "money",
+    "cashAvailable": "boolean",
+    "mode": "enum:cash_and_noncash|noncash_only",
+    "currency": "enum:THB",
+    "thresholdSource": "optional:enum:global|individual",
+    "individualThreshold": "optional:money?",
+  },
+  "RepaymentProjection": {
+    "id": "string",
+    "masterId": "string",
+    "masterName": "optional:string",
+    "amount": "money",
+    "requestedAt": "number",
+    "agreedAmount": "money?",
+    "status": "enum:requested|agreed|received|closed",
+    "method": "enum:cash|bank_transfer|promptpay|wallet|card?",
+    "supportChatId": "string?",
+    "agreementId": "string?",
+    "receiptId": "string?",
+  },
+  "RepaymentSupportView": {
+    "id": "string",
+    "masterId": "string",
+    "masterName": "string?",
+    "amount": "money",
+    "requestedAt": "number",
+    "status": "enum:requested|agreed|received|closed",
+    "supportChatId": "string?",
+  },
+  "ModerationProjection": {
+    "actorId": "string",
+    "reason": "string",
+    "at": "number",
+  },
+  "ReviewProjection": {
+    "id": "string",
+    "jobId": "string",
+    "clientId": "string",
+    "masterId": "string",
+    "stars": "number",
+    "marks":
+        "list:enum:agreements_kept|careful_work|cleaned_up|would_hire_again",
+    "comment": "string",
+    "createdAt": "number",
+    "hidden": "boolean",
+    "moderation": "@ModerationProjection?",
+  },
+  "ReputationProjection": {
+    "workQuality": "real?",
+    "reliability": "real?",
+    "reviewsCount": "number",
+    "experience": "number",
+    "reviews": "list:@ReviewProjection",
+  },
+  "InboxProjection": {
+    "id": "string",
+    "recipientId": "string",
+    "original": "string",
+    "at": "number",
+  },
+  "NotificationResourceView": {
+    "kind": "enum:job|support|repayment|account|contact|feedback",
+    "id": "string",
+    "available": "optional:boolean",
+    "chatId": "optional:string?",
+    "jobLabels": "optional:list:@LocalizedJobLabel",
+    "counterpartId": "optional:string?",
+    "counterpartName": "optional:string?",
+    "counterpartRole": "optional:enum:client|master?",
+    "authorId": "optional:string",
+    "authorName": "optional:string?",
+    "authorRole": "optional:enum:client|master",
+    "amount": "optional:money",
+  },
+  "ActionDeadline": {"kind": "enum:cancellation|inactivity", "at": "number"},
+  "AdministrativeResource": {
+    "kind": "string",
+    "id": "string",
+    "state": "string",
+    "subjectId": "string",
+    "userRole": "string?",
+    "chatId": "string?",
+    "amount": "money?",
+    "deadline": "number?",
+    "caseId": "string?",
+    "financialRecord": "optional:@FinancialRecordView?",
+    "supportRequest": "optional:@SupportRequestView",
+    "repaymentRequest": "optional:@RepaymentSupportView",
+    "feedback": "optional:@FeedbackProjection",
+    "inspection": "optional:@ResolutionInspectionView",
+    "deadlineKind": "optional:enum:cancellation|inactivity|publication?",
+  },
+  "FeedbackProjection": {
+    "id": "string",
+    "authorId": "string",
+    "original": "string",
+    "at": "number",
+  },
+  "SnapshotRuleReference": {"id": "string", "revision": "number"},
+  "InspectionSnapshot": {
+    "catalogKey": "string",
+    "items": "list:@ScopeItem",
+    "cep": "money",
+    "publicAddress": "string",
+    "address": "string",
+    "rules": "list:@SnapshotRuleReference",
+    "photoIds": "list:string",
+    "point": "optional:@GeoPoint",
+    "details": "optional:@PrivateAddressDetails",
+  },
+  "InspectionFinancial": {
+    "fap": "money",
+    "currency": "enum:THB",
+    "policyVersion": "string",
+    "commission": "@ExactRate",
+    "mutualCancellationFee": "@ExactRate",
+    "falseCallFee": "@ExactRate",
+    "falseCallMasterShare": "@ExactRate",
+  },
+  "InspectionMaterial": {
+    "id": "string",
+    "actorId": "string",
+    "at": "number",
+    "explanation": "string",
+    "photoIds": "list:string",
+    "reason": "string?",
+  },
+  "InspectionResponse": {
+    "id": "string",
+    "actorId": "string",
+    "at": "number",
+    "explanation": "string",
+    "remainingWork": "string",
+    "evidence": "list:string",
+    "workStopped": "boolean?",
+    "financialConsent": "boolean?",
+  },
+  "InspectionCancellation": {
+    "id": "string",
+    "initiator": "string",
+    "reason": "string",
+    "explanation": "string",
+    "remainingWork": "string",
+    "classification": "enum:ordinary|unclassified|false_call|partial",
+    "evidence": "list:string",
+    "requestedAt": "number",
+    "response": "@InspectionResponse?",
+  },
+  "InspectionEvidence": {
+    "id": "string",
+    "jobId": "string",
+    "actorId": "string",
+    "actorRole": "enum:client|master|admin",
+    "at": "number",
+    "kind": "enum:message|photo|work|cancellation|response|acceptance|history",
+    "explanation": "string",
+    "photoIds": "list:string",
+  },
+  "InspectionPayment": {
+    "method": "enum:cash|bank_transfer|promptpay|wallet|card?",
+    "operationId": "string?",
+    "amount": "money?",
+    "status": "enum:pending|unknown|success|failed?",
+  },
+  "ResolutionInspectionView": {
+    "caseId": "string",
+    "jobId": "string",
+    "inspectionId": "string",
+    "snapshot": "@InspectionSnapshot",
+    "financial": "@InspectionFinancial",
+    "funds": "enum:none|held|releasable|allocated",
+    "messages": "list:@MessageProjection",
+    "materials": "list:@InspectionMaterial",
+    "cancellation": "@InspectionCancellation?",
+    "evidence": "list:@InspectionEvidence",
+    "payment": "@InspectionPayment",
+  },
+  "MasterSearchEntry": {"id": "string", "displayName": "string"},
+  "NotificationDeliveryView": {
+    "id": "string",
+    "recipientId": "optional:string",
+    "resultAt": "optional:number?",
+    "channel": "string",
+    "recipientRole": "enum:client|master|admin",
+    "attempt": "number",
+    "status": "enum:requested|pending|delivered|failed|accepted|unknown",
+    "targets": "optional:list:@PushDeliveryTargetView",
+  },
+  "PushDeliveryTargetView": {
+    "id": "string",
+    "attempt": "number",
+    "status": "enum:pending|accepted|failed|unknown|invalid|skipped|retryable",
+  },
+  "NotificationTarget": {
+    "kind": "enum:chat|support|job|repayment",
+    "id": "string",
+  },
+  "NotificationUpdate": {
+    "id": "string",
+    "chatId": "string?",
+    "priority": "enum:single|double|silent",
+  },
+  "AddressedResource": {
+    "kind": "enum:job|chat|support|repayment|account|contact|feedback",
+    "id": "string",
+  },
+  "AddressedUpdate": {
+    "id": "string",
+    "type": "string",
+    "at": "number",
+    "resource": "@AddressedResource?",
+  },
+  "SystemNotificationView": {
+    "id": "string",
+    "type": "string",
+    "at": "number",
+    "resource": "@NotificationResourceView?",
+    "status": "enum:pending|unknown|success|failed?",
+    "deliveries": "list:@NotificationDeliveryView",
+    "recipients": "optional:list:string",
+    "actionRequired": "optional:boolean",
+    "processedBy": "optional:string?",
+    "processedAt": "optional:number?",
+  },
+  "FinancialAttemptView": {
+    "id": "string",
+    "amount": "money",
+    "status": "enum:pending|unknown|success|failed",
+    "at": "number",
+    "deadline": "number",
+    "reason": "string?",
+  },
+  "IncomingRepaymentReference": {"channel": "string", "reference": "string"},
+  "VerifiedRepaymentReference": {
+    "requestId": "string",
+    "masterId": "string",
+    "agreementId": "string",
+    "amount": "money",
+    "currency": "enum:THB",
+    "method": "enum:promptpay|bank_transfer|wallet|card",
+    "channel": "string",
+    "reference": "string",
+  },
+  "RepaymentMethod": {
+    "method": "enum:cash|bank_transfer|promptpay|wallet|card",
+    "revision": "string",
+    "instruction": "string",
+    "recipient": "optional:string",
+    "bank": "optional:string",
+    "account": "optional:string",
+    "promptPayId": "optional:string",
+    "qrPng": "optional:string",
+    "actionUrl": "optional:string",
+  },
+  "RepaymentInstruction": {
+    "requestId": "string",
+    "masterId": "string",
+    "agreementId": "string",
+    "amount": "money",
+    "currency": "enum:THB",
+    "configuration": "@RepaymentMethod",
+  },
+  "FinancialReceiptView": {
+    "id": "string",
+    "publicNumber": "optional:string",
+    "amount": "money",
+    "method": "enum:cash|bank_transfer|promptpay|wallet|card",
+    "at": "number",
+    "evidence": "string",
+    "requestId": "optional:string",
+    "masterId": "optional:string",
+    "actorId": "optional:string",
+    "agreementId": "optional:string?",
+    "basisKind": "optional:enum:cash|manual|provider?",
+    "channel": "optional:string?",
+    "reference": "optional:string?",
+  },
+  "FinancialRecordView": {
+    "id": "string",
+    "kind": "enum:payout|refund|compensation|repayment",
+    "jobId": "string?",
+    "beneficiaryId": "string",
+    "amount": "money",
+    "at": "number",
+    "state":
+        "enum:ready|needsResolution|settled|requested|agreed|received|closed",
+    "attempts": "list:@FinancialAttemptView",
+    "repayment": "@RepaymentProjection?",
+    "receipt": "@FinancialReceiptView?",
+    "instruction": "optional:@RepaymentInstruction?",
+    "instructionHistory": "optional:list:@RepaymentInstruction",
+  },
+  "AuditChangeView": {
+    "field": "string",
+    "before": "string?",
+    "after": "string?",
+  },
+  "AuditFactView": {"field": "string", "value": "string"},
+  "AuditRecordView": {
+    "sequence": "number",
+    "id": "string",
+    "type": "string",
+    "operationId": "string",
+    "subjectId": "string",
+    "actorId": "string",
+    "role": "enum:client|master|admin?",
+    "at": "number",
+    "policyVersion": "string?",
+    "status": "enum:recorded|pending|unknown|success|failed|eligible|blocked",
+    "reason": "string?",
+    "changes": "list:@AuditChangeView",
+    "deliveries": "list:@NotificationDeliveryView",
+    "details": "optional:list:@AuditFactView",
+    "level": "optional:enum:superadmin|administrator?",
+  },
+  "AuditSummaryView": {
+    "activeResolutionCases": "number?",
+    "negotiationSamples": "number",
+    "negotiationTotalSeconds": "number",
+    "cancellationSamples": "number",
+    "cancellationTotalSeconds": "number",
+  },
+  "DiagnosticEntryView": {
+    "correlationId": "string",
+    "at": "number",
+    "category": "enum:http|database|translation|geocoding|payment|notification|media|cleanup|background|text_safety",
+    "operation": "enum:command|query|access|read|write|claim|verify|dispatch|reconcile|translate|detect|reverse|image|erase|tick",
+    "outcome": "enum:ok|denied|conflict|failed|unknown|unavailable|duplicate",
+    "code": "string?",
+    "durationMs": "number",
+    "operationRef": "string?",
+    "eventRef": "string?",
+    "attemptRef": "string?",
+  },
+  "DiagnosticSampleView": {
+    "sequence": "number",
+    "entry": "@DiagnosticEntryView",
+  },
+  "DependencyReadinessView": {
+    "database": "enum:ready",
+    "diagnosticSink": "enum:ready|unavailable",
+    "paymentAdapter": "enum:configured|unavailable",
+    "notificationChannels": "number",
+  },
+  "MessageTranslationView": {
+    "original": "string",
+    "translated": "string",
+    "locale": "string",
+    "originalLanguage": "optional:string?",
+  },
+  "PhotoReferenceView": {
+    "kind": "enum:profile|job|chat|support_draft",
+    "id": "string",
+  },
+  "SupportAttachmentSetView": {
+    "id": "string",
+    "userId": "string",
+    "userRole": "enum:client|master",
+    "createdAt": "number",
+    "status": "enum:open|submitted|cancelled",
+    "requestId": "string?",
+  },
+  "SupportRequestView": {
+    "id": "string",
+    "userId": "string",
+    "userRole": "enum:client|master",
+    "reason": "string",
+    "photoIds": "list:string",
+    "attachmentSetId": "string?",
+    "createdAt": "number",
+    "policyVersion": "string",
+    "photoLimit": "number",
+    "status": "enum:pending|opened|withdrawn",
+    "chatId": "string?",
+    "originalLanguage": "optional:string?",
+    "displayName": "optional:string?",
+    "chatMode": "optional:enum:support|closed?",
+  },
+  "StoredPhotoView": {
+    "id": "string",
+    "ownerId": "string",
+    "format": "enum:image/webp",
+    "businessRef": "@PhotoReferenceView",
+    "present": "boolean",
   },
 };
 Map<String, Object?> _record(Object? value) {
@@ -481,6 +1299,14 @@ bool _matches(Object? value, String kind) {
   if (kind.startsWith('@')) return _modelValid(value, kind.substring(1));
   if (kind == 'scalar')
     return value is String || value is bool || value is num && value.isFinite;
+  if (kind == 'real') return value is num && value.isFinite;
+  if (kind == 'answer')
+    return _matches(value, 'scalar') ||
+        value is List<Object?> &&
+            value.every((item) => item is num && item.isFinite);
+  if (kind == 'contacts')
+    return value is Map<String, Object?> &&
+        value.values.every((item) => item == null || item is String);
   return switch (kind) {
     'string' => value is String,
     'number' => value is int && value.abs() <= 9007199254740991,
@@ -507,6 +1333,9 @@ bool _modelValid(Object? value, String name) {
                 _matches(value[entry.key], entry.value),
       ))
     return false;
+  if (name == 'GeoPoint')
+    return (value['latitude'] as num).abs() <= 90 &&
+        (value['longitude'] as num).abs() <= 180;
   if (name == 'CatalogTable')
     return (value['minimumRows'] as int) >= 0 &&
         (value['initialRows'] as int) >= (value['minimumRows'] as int) &&
@@ -543,9 +1372,6 @@ Map<String, Object?> _variant(
       )) {
     throw const FormatException('Invalid API variant');
   }
-  if (data['type'] == 'save_catalog' &&
-      !_modelValid(data['draft'], 'CatalogRevision'))
-    throw const FormatException('Invalid catalog');
   return data;
 }
 
@@ -556,6 +1382,12 @@ sealed class ApiCommand {
   factory ApiCommand.fromJson(Object? value) {
     final data = _variant(value, commandFields);
     return switch (data['type']) {
+      "configure_repayment_method" => ConfigureRepaymentMethodCommand.fromJson(
+        data,
+      ),
+      "mark_chat_read" => MarkChatReadCommand.fromJson(data),
+      "mark_inbox_read" => MarkInboxReadCommand.fromJson(data),
+      "purge_chat_content" => PurgeChatContentCommand.fromJson(data),
       "publish_policy" => PublishPolicyCommand.fromJson(data),
       "threshold" => ThresholdCommand.fromJson(data),
       "save_catalog" => SaveCatalogCommand.fromJson(data),
@@ -604,6 +1436,15 @@ sealed class ApiCommand {
       "close_repayment" => CloseRepaymentCommand.fromJson(data),
       "support" => SupportCommand.fromJson(data),
       "close_support" => CloseSupportCommand.fromJson(data),
+      "prepare_support_attachments" =>
+        PrepareSupportAttachmentsCommand.fromJson(data),
+      "cancel_support_attachments" => CancelSupportAttachmentsCommand.fromJson(
+        data,
+      ),
+      "request_support" => RequestSupportCommand.fromJson(data),
+      "withdraw_support_request" => WithdrawSupportRequestCommand.fromJson(
+        data,
+      ),
       "review" => ReviewCommand.fromJson(data),
       "hide_review" => HideReviewCommand.fromJson(data),
       "hide_history" => HideHistoryCommand.fromJson(data),
@@ -616,19 +1457,125 @@ sealed class ApiCommand {
   }
 }
 
+final class ConfigureRepaymentMethodCommand extends ApiCommand {
+  const ConfigureRepaymentMethodCommand({
+    required this.configuration,
+    required this.expectedRevision,
+  });
+  factory ConfigureRepaymentMethodCommand.fromJson(Object? value) {
+    final data = _variant(value, commandFields);
+    if (data['type'] != "configure_repayment_method")
+      throw const FormatException('Wrong operation');
+    return ConfigureRepaymentMethodCommand(
+      configuration: RepaymentMethod.fromJson(data["configuration"]),
+      expectedRevision: data["expectedRevision"] == null
+          ? null
+          : data["expectedRevision"] as String,
+    );
+  }
+  final RepaymentMethod configuration;
+  final String? expectedRevision;
+  @override
+  String get type => "configure_repayment_method";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "configuration": configuration.toJson(),
+    "expectedRevision": expectedRevision == null ? null : expectedRevision!,
+  };
+}
+
+final class MarkChatReadCommand extends ApiCommand {
+  const MarkChatReadCommand({required this.chatId, required this.messageIds});
+  factory MarkChatReadCommand.fromJson(Object? value) {
+    final data = _variant(value, commandFields);
+    if (data['type'] != "mark_chat_read")
+      throw const FormatException('Wrong operation');
+    return MarkChatReadCommand(
+      chatId: data["chatId"] as String,
+      messageIds: (data["messageIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+    );
+  }
+  final String chatId;
+  final List<String> messageIds;
+  @override
+  String get type => "mark_chat_read";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "chatId": chatId,
+    "messageIds": messageIds.map((item) => item).toList(growable: false),
+  };
+}
+
+final class MarkInboxReadCommand extends ApiCommand {
+  const MarkInboxReadCommand({required this.eventIds, required this.inboxIds});
+  factory MarkInboxReadCommand.fromJson(Object? value) {
+    final data = _variant(value, commandFields);
+    if (data['type'] != "mark_inbox_read")
+      throw const FormatException('Wrong operation');
+    return MarkInboxReadCommand(
+      eventIds: (data["eventIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      inboxIds: (data["inboxIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+    );
+  }
+  final List<String> eventIds;
+  final List<String> inboxIds;
+  @override
+  String get type => "mark_inbox_read";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "eventIds": eventIds.map((item) => item).toList(growable: false),
+    "inboxIds": inboxIds.map((item) => item).toList(growable: false),
+  };
+}
+
+final class PurgeChatContentCommand extends ApiCommand {
+  const PurgeChatContentCommand({required this.jobId});
+  factory PurgeChatContentCommand.fromJson(Object? value) {
+    final data = _variant(value, commandFields);
+    if (data['type'] != "purge_chat_content")
+      throw const FormatException('Wrong operation');
+    return PurgeChatContentCommand(jobId: data["jobId"] as String);
+  }
+  final String jobId;
+  @override
+  String get type => "purge_chat_content";
+  @override
+  Map<String, Object?> toJson() => {'type': type, "jobId": jobId};
+}
+
 final class PublishPolicyCommand extends ApiCommand {
-  const PublishPolicyCommand({required this.policy});
+  const PublishPolicyCommand({
+    required this.policy,
+    required this.expectedVersion,
+  });
   factory PublishPolicyCommand.fromJson(Object? value) {
     final data = _variant(value, commandFields);
     if (data['type'] != "publish_policy")
       throw const FormatException('Wrong operation');
-    return PublishPolicyCommand(policy: data["policy"] as Map<String, Object?>);
+    return PublishPolicyCommand(
+      policy: PolicyConfiguration.fromJson(data["policy"]),
+      expectedVersion: data["expectedVersion"] as String,
+    );
   }
-  final Map<String, Object?> policy;
+  final PolicyConfiguration policy;
+  final String expectedVersion;
   @override
   String get type => "publish_policy";
   @override
-  Map<String, Object?> toJson() => {'type': type, "policy": policy};
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "policy": policy.toJson(),
+    "expectedVersion": expectedVersion,
+  };
 }
 
 final class ThresholdCommand extends ApiCommand {
@@ -666,20 +1613,20 @@ final class SaveCatalogCommand extends ApiCommand {
     if (data['type'] != "save_catalog")
       throw const FormatException('Wrong operation');
     return SaveCatalogCommand(
-      draft: data["draft"] as Map<String, Object?>,
+      draft: CatalogRevision.fromJson(data["draft"]),
       expectedSequence: data["expectedSequence"] == null
           ? null
           : data["expectedSequence"] as int,
     );
   }
-  final Map<String, Object?> draft;
+  final CatalogRevision draft;
   final int? expectedSequence;
   @override
   String get type => "save_catalog";
   @override
   Map<String, Object?> toJson() => {
     'type': type,
-    "draft": draft,
+    "draft": draft.toJson(),
     "expectedSequence": expectedSequence == null ? null : expectedSequence!,
   };
 }
@@ -736,13 +1683,15 @@ final class ApproveContentSetCommand extends ApiCommand {
     return ApproveContentSetCommand(
       key: data["key"] as String,
       sequence: data["sequence"] as int,
-      revisions: data["revisions"] as List<Object?>,
+      revisions: (data["revisions"] as List<Object?>)
+          .map((item) => TextRevisionReference.fromJson(item))
+          .toList(growable: false),
       confirmed: data["confirmed"] as bool,
     );
   }
   final String key;
   final int sequence;
-  final List<Object?> revisions;
+  final List<TextRevisionReference> revisions;
   final bool confirmed;
   @override
   String get type => "approve_content_set";
@@ -751,7 +1700,7 @@ final class ApproveContentSetCommand extends ApiCommand {
     'type': type,
     "key": key,
     "sequence": sequence,
-    "revisions": revisions,
+    "revisions": revisions.map((item) => item.toJson()).toList(growable: false),
     "confirmed": confirmed,
   };
 }
@@ -826,12 +1775,12 @@ final class ProfileCommand extends ApiCommand {
     return ProfileCommand(
       displayName: data["displayName"] as String,
       photoId: data["photoId"] == null ? null : data["photoId"] as String,
-      specialization: data["specialization"] as Map<String, Object?>,
+      specialization: MasterSpecialization.fromJson(data["specialization"]),
     );
   }
   final String displayName;
   final String? photoId;
-  final Map<String, Object?> specialization;
+  final MasterSpecialization specialization;
   @override
   String get type => "profile";
   @override
@@ -839,7 +1788,7 @@ final class ProfileCommand extends ApiCommand {
     'type': type,
     "displayName": displayName,
     "photoId": photoId == null ? null : photoId!,
-    "specialization": specialization,
+    "specialization": specialization.toJson(),
   };
 }
 
@@ -911,37 +1860,53 @@ final class NewJobCommand extends ApiCommand {
       throw const FormatException('Wrong operation');
     return NewJobCommand(
       id: data["id"] as String,
-      draft: data["draft"] as Map<String, Object?>,
+      draft: JobDraft.fromJson(data["draft"]),
     );
   }
   final String id;
-  final Map<String, Object?> draft;
+  final JobDraft draft;
   @override
   String get type => "new_job";
   @override
-  Map<String, Object?> toJson() => {'type': type, "id": id, "draft": draft};
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "id": id,
+    "draft": draft.toJson(),
+  };
 }
 
 final class EditDraftCommand extends ApiCommand {
-  const EditDraftCommand({required this.jobId, required this.draft});
+  const EditDraftCommand({
+    required this.jobId,
+    required this.draft,
+    this.expectedDraftRevision,
+  });
   factory EditDraftCommand.fromJson(Object? value) {
     final data = _variant(value, commandFields);
     if (data['type'] != "edit_draft")
       throw const FormatException('Wrong operation');
     return EditDraftCommand(
       jobId: data["jobId"] as String,
-      draft: data["draft"] as Map<String, Object?>,
+      draft: JobDraft.fromJson(data["draft"]),
+      expectedDraftRevision: data["expectedDraftRevision"] == null
+          ? null
+          : data["expectedDraftRevision"] as String,
     );
   }
   final String jobId;
-  final Map<String, Object?> draft;
+  final JobDraft draft;
+  final String? expectedDraftRevision;
   @override
   String get type => "edit_draft";
   @override
   Map<String, Object?> toJson() => {
     'type': type,
     "jobId": jobId,
-    "draft": draft,
+    "draft": draft.toJson(),
+    if (expectedDraftRevision != null)
+      "expectedDraftRevision": expectedDraftRevision == null
+          ? null
+          : expectedDraftRevision!,
   };
 }
 
@@ -1029,14 +1994,16 @@ final class MessageCommand extends ApiCommand {
       chatId: data["chatId"] as String,
       id: data["id"] as String,
       original: data["original"] as String,
-      photoIds: data["photoIds"] as List<Object?>,
+      photoIds: (data["photoIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
       sender: data["sender"] as String,
     );
   }
   final String chatId;
   final String id;
   final String original;
-  final List<Object?> photoIds;
+  final List<String> photoIds;
   final String sender;
   @override
   String get type => "message";
@@ -1046,7 +2013,7 @@ final class MessageCommand extends ApiCommand {
     "chatId": chatId,
     "id": id,
     "original": original,
-    "photoIds": photoIds,
+    "photoIds": photoIds.map((item) => item).toList(growable: false),
     "sender": sender,
   };
 }
@@ -1406,12 +2373,14 @@ final class SubmitResultCommand extends ApiCommand {
     return SubmitResultCommand(
       jobId: data["jobId"] as String,
       explanation: data["explanation"] as String,
-      photoIds: data["photoIds"] as List<Object?>,
+      photoIds: (data["photoIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
     );
   }
   final String jobId;
   final String explanation;
-  final List<Object?> photoIds;
+  final List<String> photoIds;
   @override
   String get type => "submit_result";
   @override
@@ -1419,7 +2388,7 @@ final class SubmitResultCommand extends ApiCommand {
     'type': type,
     "jobId": jobId,
     "explanation": explanation,
-    "photoIds": photoIds,
+    "photoIds": photoIds.map((item) => item).toList(growable: false),
   };
 }
 
@@ -1458,7 +2427,9 @@ final class CancelCommand extends ApiCommand {
       id: data["id"] as String,
       reason: data["reason"] as String,
       explanation: data["explanation"] as String,
-      evidence: data["evidence"] as List<Object?>,
+      evidence: (data["evidence"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
       confirmed: data["confirmed"] as bool,
       classification: data["classification"] as String,
       remainingWork: data["remainingWork"] as String,
@@ -1468,7 +2439,7 @@ final class CancelCommand extends ApiCommand {
   final String id;
   final String reason;
   final String explanation;
-  final List<Object?> evidence;
+  final List<String> evidence;
   final bool confirmed;
   final String classification;
   final String remainingWork;
@@ -1481,7 +2452,7 @@ final class CancelCommand extends ApiCommand {
     "id": id,
     "reason": reason,
     "explanation": explanation,
-    "evidence": evidence,
+    "evidence": evidence.map((item) => item).toList(growable: false),
     "confirmed": confirmed,
     "classification": classification,
     "remainingWork": remainingWork,
@@ -1511,7 +2482,9 @@ final class CancellationResponseCommand extends ApiCommand {
           : data["remainingWork"] as String,
       evidence: data["evidence"] == null
           ? null
-          : data["evidence"] as List<Object?>,
+          : (data["evidence"] as List<Object?>)
+                .map((item) => item as String)
+                .toList(growable: false),
     );
   }
   final String jobId;
@@ -1519,7 +2492,7 @@ final class CancellationResponseCommand extends ApiCommand {
   final bool financialConsent;
   final String explanation;
   final String? remainingWork;
-  final List<Object?>? evidence;
+  final List<String>? evidence;
   @override
   String get type => "cancellation_response";
   @override
@@ -1531,7 +2504,10 @@ final class CancellationResponseCommand extends ApiCommand {
     "explanation": explanation,
     if (remainingWork != null)
       "remainingWork": remainingWork == null ? null : remainingWork!,
-    if (evidence != null) "evidence": evidence == null ? null : evidence!,
+    if (evidence != null)
+      "evidence": evidence == null
+          ? null
+          : evidence!.map((item) => item).toList(growable: false),
   };
 }
 
@@ -1548,12 +2524,14 @@ final class OpenResolutionCommand extends ApiCommand {
     return OpenResolutionCommand(
       jobId: data["jobId"] as String,
       id: data["id"] as String,
-      evidence: data["evidence"] as List<Object?>,
+      evidence: (data["evidence"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
     );
   }
   final String jobId;
   final String id;
-  final List<Object?> evidence;
+  final List<String> evidence;
   @override
   String get type => "open_resolution";
   @override
@@ -1561,7 +2539,7 @@ final class OpenResolutionCommand extends ApiCommand {
     'type': type,
     "jobId": jobId,
     "id": id,
-    "evidence": evidence,
+    "evidence": evidence.map((item) => item).toList(growable: false),
   };
 }
 
@@ -1573,18 +2551,18 @@ final class DecideResolutionCommand extends ApiCommand {
       throw const FormatException('Wrong operation');
     return DecideResolutionCommand(
       caseId: data["caseId"] as String,
-      decision: data["decision"] as Map<String, Object?>,
+      decision: ResolutionDecisionInput.fromJson(data["decision"]),
     );
   }
   final String caseId;
-  final Map<String, Object?> decision;
+  final ResolutionDecisionInput decision;
   @override
   String get type => "decide_resolution";
   @override
   Map<String, Object?> toJson() => {
     'type': type,
     "caseId": caseId,
-    "decision": decision,
+    "decision": decision.toJson(),
   };
 }
 
@@ -1789,6 +2767,8 @@ final class ReceiveRepaymentCommand extends ApiCommand {
     required this.agreementId,
     required this.actuallyReceived,
     required this.evidence,
+    this.incoming,
+    this.proof,
   });
   factory ReceiveRepaymentCommand.fromJson(Object? value) {
     final data = _variant(value, commandFields);
@@ -1802,6 +2782,10 @@ final class ReceiveRepaymentCommand extends ApiCommand {
       agreementId: data["agreementId"] as String,
       actuallyReceived: data["actuallyReceived"] as bool,
       evidence: data["evidence"] as String,
+      incoming: data["incoming"] == null
+          ? null
+          : IncomingRepaymentReference.fromJson(data["incoming"]),
+      proof: data["proof"] == null ? null : data["proof"] as String,
     );
   }
   final String requestId;
@@ -1811,6 +2795,8 @@ final class ReceiveRepaymentCommand extends ApiCommand {
   final String agreementId;
   final bool actuallyReceived;
   final String evidence;
+  final IncomingRepaymentReference? incoming;
+  final String? proof;
   @override
   String get type => "receive_repayment";
   @override
@@ -1823,6 +2809,9 @@ final class ReceiveRepaymentCommand extends ApiCommand {
     "agreementId": agreementId,
     "actuallyReceived": actuallyReceived,
     "evidence": evidence,
+    if (incoming != null)
+      "incoming": incoming == null ? null : incoming!.toJson(),
+    if (proof != null) "proof": proof == null ? null : proof!,
   };
 }
 
@@ -1902,6 +2891,91 @@ final class CloseSupportCommand extends ApiCommand {
   Map<String, Object?> toJson() => {'type': type, "chatId": chatId};
 }
 
+final class PrepareSupportAttachmentsCommand extends ApiCommand {
+  const PrepareSupportAttachmentsCommand({required this.id});
+  factory PrepareSupportAttachmentsCommand.fromJson(Object? value) {
+    final data = _variant(value, commandFields);
+    if (data['type'] != "prepare_support_attachments")
+      throw const FormatException('Wrong operation');
+    return PrepareSupportAttachmentsCommand(id: data["id"] as String);
+  }
+  final String id;
+  @override
+  String get type => "prepare_support_attachments";
+  @override
+  Map<String, Object?> toJson() => {'type': type, "id": id};
+}
+
+final class CancelSupportAttachmentsCommand extends ApiCommand {
+  const CancelSupportAttachmentsCommand({required this.setId});
+  factory CancelSupportAttachmentsCommand.fromJson(Object? value) {
+    final data = _variant(value, commandFields);
+    if (data['type'] != "cancel_support_attachments")
+      throw const FormatException('Wrong operation');
+    return CancelSupportAttachmentsCommand(setId: data["setId"] as String);
+  }
+  final String setId;
+  @override
+  String get type => "cancel_support_attachments";
+  @override
+  Map<String, Object?> toJson() => {'type': type, "setId": setId};
+}
+
+final class RequestSupportCommand extends ApiCommand {
+  const RequestSupportCommand({
+    required this.id,
+    required this.reason,
+    required this.photoIds,
+    required this.attachmentSetId,
+  });
+  factory RequestSupportCommand.fromJson(Object? value) {
+    final data = _variant(value, commandFields);
+    if (data['type'] != "request_support")
+      throw const FormatException('Wrong operation');
+    return RequestSupportCommand(
+      id: data["id"] as String,
+      reason: data["reason"] as String,
+      photoIds: (data["photoIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      attachmentSetId: data["attachmentSetId"] == null
+          ? null
+          : data["attachmentSetId"] as String,
+    );
+  }
+  final String id;
+  final String reason;
+  final List<String> photoIds;
+  final String? attachmentSetId;
+  @override
+  String get type => "request_support";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "id": id,
+    "reason": reason,
+    "photoIds": photoIds.map((item) => item).toList(growable: false),
+    "attachmentSetId": attachmentSetId == null ? null : attachmentSetId!,
+  };
+}
+
+final class WithdrawSupportRequestCommand extends ApiCommand {
+  const WithdrawSupportRequestCommand({required this.requestId});
+  factory WithdrawSupportRequestCommand.fromJson(Object? value) {
+    final data = _variant(value, commandFields);
+    if (data['type'] != "withdraw_support_request")
+      throw const FormatException('Wrong operation');
+    return WithdrawSupportRequestCommand(
+      requestId: data["requestId"] as String,
+    );
+  }
+  final String requestId;
+  @override
+  String get type => "withdraw_support_request";
+  @override
+  Map<String, Object?> toJson() => {'type': type, "requestId": requestId};
+}
+
 final class ReviewCommand extends ApiCommand {
   const ReviewCommand({
     required this.jobId,
@@ -1918,14 +2992,16 @@ final class ReviewCommand extends ApiCommand {
       jobId: data["jobId"] as String,
       id: data["id"] as String,
       stars: data["stars"] as int,
-      marks: data["marks"] as List<Object?>,
+      marks: (data["marks"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
       comment: data["comment"] as String,
     );
   }
   final String jobId;
   final String id;
   final int stars;
-  final List<Object?> marks;
+  final List<String> marks;
   final String comment;
   @override
   String get type => "review";
@@ -1935,7 +3011,7 @@ final class ReviewCommand extends ApiCommand {
     "jobId": jobId,
     "id": id,
     "stars": stars,
-    "marks": marks,
+    "marks": marks.map((item) => item).toList(growable: false),
     "comment": comment,
   };
 }
@@ -1985,14 +3061,17 @@ final class PreferencesCommand extends ApiCommand {
     if (data['type'] != "preferences")
       throw const FormatException('Wrong operation');
     return PreferencesCommand(
-      preference: data["preference"] as Map<String, Object?>,
+      preference: NotificationPreference.fromJson(data["preference"]),
     );
   }
-  final Map<String, Object?> preference;
+  final NotificationPreference preference;
   @override
   String get type => "preferences";
   @override
-  Map<String, Object?> toJson() => {'type': type, "preference": preference};
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "preference": preference.toJson(),
+  };
 }
 
 final class InboxCommand extends ApiCommand {
@@ -2069,9 +3148,30 @@ sealed class ApiQuery {
   factory ApiQuery.fromJson(Object? value) {
     final data = _variant(value, queryFields);
     return switch (data['type']) {
+      "repayment_methods" => RepaymentMethodsQuery.fromJson(data),
+      "read_state" => ReadStateQuery.fromJson(data),
       "public_catalog" => PublicCatalogQuery.fromJson(data),
       "public_jobs" => PublicJobsQuery.fromJson(data),
       "admin_catalog" => AdminCatalogQuery.fromJson(data),
+      "session" => SessionQuery.fromJson(data),
+      "configuration" => ConfigurationQuery.fromJson(data),
+      "admin_policy" => AdminPolicyQuery.fromJson(data),
+      "dialogs" => DialogsQuery.fromJson(data),
+      "reverse_geocode" => ReverseGeocodeQuery.fromJson(data),
+      "support_requests" => SupportRequestsQuery.fromJson(data),
+      "support_attachment_set" => SupportAttachmentSetQuery.fromJson(data),
+      "search_place" => SearchPlaceQuery.fromJson(data),
+      "financial_overview" => FinancialOverviewQuery.fromJson(data),
+      "platform_inbox" => PlatformInboxQuery.fromJson(data),
+      "notification_settings" => NotificationSettingsQuery.fromJson(data),
+      "administrative_resource" => AdministrativeResourceQuery.fromJson(data),
+      "master_search" => MasterSearchQuery.fromJson(data),
+      "repayment_reference" => RepaymentReferenceQuery.fromJson(data),
+      "notification_target" => NotificationTargetQuery.fromJson(data),
+      "notification_updates" => NotificationUpdatesQuery.fromJson(data),
+      "addressed_updates" => AddressedUpdatesQuery.fromJson(data),
+      "admin_audit" => AdminAuditQuery.fromJson(data),
+      "admin_diagnostics" => AdminDiagnosticsQuery.fromJson(data),
       "feed" => FeedQuery.fromJson(data),
       "job" => JobQuery.fromJson(data),
       "payment" => PaymentQuery.fromJson(data),
@@ -2090,6 +3190,55 @@ sealed class ApiQuery {
       _ => throw const FormatException('Unknown operation'),
     };
   }
+}
+
+final class RepaymentMethodsQuery extends ApiQuery {
+  const RepaymentMethodsQuery();
+  factory RepaymentMethodsQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "repayment_methods")
+      throw const FormatException('Wrong operation');
+    return RepaymentMethodsQuery();
+  }
+
+  @override
+  String get type => "repayment_methods";
+  @override
+  Map<String, Object?> toJson() => {'type': type};
+}
+
+final class ReadStateQuery extends ApiQuery {
+  const ReadStateQuery({
+    required this.eventIds,
+    required this.inboxIds,
+    this.chatId,
+  });
+  factory ReadStateQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "read_state")
+      throw const FormatException('Wrong operation');
+    return ReadStateQuery(
+      eventIds: (data["eventIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      inboxIds: (data["inboxIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      chatId: data["chatId"] == null ? null : data["chatId"] as String,
+    );
+  }
+  final List<String> eventIds;
+  final List<String> inboxIds;
+  final String? chatId;
+  @override
+  String get type => "read_state";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "eventIds": eventIds.map((item) => item).toList(growable: false),
+    "inboxIds": inboxIds.map((item) => item).toList(growable: false),
+    if (chatId != null) "chatId": chatId == null ? null : chatId!,
+  };
 }
 
 final class PublicCatalogQuery extends ApiQuery {
@@ -2135,6 +3284,476 @@ final class AdminCatalogQuery extends ApiQuery {
   String get type => "admin_catalog";
   @override
   Map<String, Object?> toJson() => {'type': type};
+}
+
+final class SessionQuery extends ApiQuery {
+  const SessionQuery();
+  factory SessionQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "session")
+      throw const FormatException('Wrong operation');
+    return SessionQuery();
+  }
+
+  @override
+  String get type => "session";
+  @override
+  Map<String, Object?> toJson() => {'type': type};
+}
+
+final class ConfigurationQuery extends ApiQuery {
+  const ConfigurationQuery();
+  factory ConfigurationQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "configuration")
+      throw const FormatException('Wrong operation');
+    return ConfigurationQuery();
+  }
+
+  @override
+  String get type => "configuration";
+  @override
+  Map<String, Object?> toJson() => {'type': type};
+}
+
+final class AdminPolicyQuery extends ApiQuery {
+  const AdminPolicyQuery();
+  factory AdminPolicyQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "admin_policy")
+      throw const FormatException('Wrong operation');
+    return AdminPolicyQuery();
+  }
+
+  @override
+  String get type => "admin_policy";
+  @override
+  Map<String, Object?> toJson() => {'type': type};
+}
+
+final class DialogsQuery extends ApiQuery {
+  const DialogsQuery();
+  factory DialogsQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "dialogs")
+      throw const FormatException('Wrong operation');
+    return DialogsQuery();
+  }
+
+  @override
+  String get type => "dialogs";
+  @override
+  Map<String, Object?> toJson() => {'type': type};
+}
+
+final class ReverseGeocodeQuery extends ApiQuery {
+  const ReverseGeocodeQuery({
+    required this.jobId,
+    required this.point,
+    required this.locale,
+  });
+  factory ReverseGeocodeQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "reverse_geocode")
+      throw const FormatException('Wrong operation');
+    return ReverseGeocodeQuery(
+      jobId: data["jobId"] as String,
+      point: GeoPoint.fromJson(data["point"]),
+      locale: data["locale"] as String,
+    );
+  }
+  final String jobId;
+  final GeoPoint point;
+  final String locale;
+  @override
+  String get type => "reverse_geocode";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "jobId": jobId,
+    "point": point.toJson(),
+    "locale": locale,
+  };
+}
+
+final class SupportRequestsQuery extends ApiQuery {
+  const SupportRequestsQuery();
+  factory SupportRequestsQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "support_requests")
+      throw const FormatException('Wrong operation');
+    return SupportRequestsQuery();
+  }
+
+  @override
+  String get type => "support_requests";
+  @override
+  Map<String, Object?> toJson() => {'type': type};
+}
+
+final class SupportAttachmentSetQuery extends ApiQuery {
+  const SupportAttachmentSetQuery({required this.setId});
+  factory SupportAttachmentSetQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "support_attachment_set")
+      throw const FormatException('Wrong operation');
+    return SupportAttachmentSetQuery(setId: data["setId"] as String);
+  }
+  final String setId;
+  @override
+  String get type => "support_attachment_set";
+  @override
+  Map<String, Object?> toJson() => {'type': type, "setId": setId};
+}
+
+final class SearchPlaceQuery extends ApiQuery {
+  const SearchPlaceQuery({
+    required this.jobId,
+    required this.text,
+    required this.locale,
+  });
+  factory SearchPlaceQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "search_place")
+      throw const FormatException('Wrong operation');
+    return SearchPlaceQuery(
+      jobId: data["jobId"] as String,
+      text: data["text"] as String,
+      locale: data["locale"] as String,
+    );
+  }
+  final String jobId;
+  final String text;
+  final String locale;
+  @override
+  String get type => "search_place";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "jobId": jobId,
+    "text": text,
+    "locale": locale,
+  };
+}
+
+final class FinancialOverviewQuery extends ApiQuery {
+  const FinancialOverviewQuery({
+    required this.masterId,
+    required this.cursor,
+    required this.limit,
+  });
+  factory FinancialOverviewQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "financial_overview")
+      throw const FormatException('Wrong operation');
+    return FinancialOverviewQuery(
+      masterId: data["masterId"] == null ? null : data["masterId"] as String,
+      cursor: data["cursor"] == null ? null : data["cursor"] as String,
+      limit: data["limit"] as int,
+    );
+  }
+  final String? masterId;
+  final String? cursor;
+  final int limit;
+  @override
+  String get type => "financial_overview";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "masterId": masterId == null ? null : masterId!,
+    "cursor": cursor == null ? null : cursor!,
+    "limit": limit,
+  };
+}
+
+final class PlatformInboxQuery extends ApiQuery {
+  const PlatformInboxQuery({
+    required this.cursor,
+    required this.limit,
+    this.audience,
+    this.employeeId,
+    this.from,
+    this.to,
+    this.eventType,
+    this.needsAction,
+    this.unreadOnly,
+  });
+  factory PlatformInboxQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "platform_inbox")
+      throw const FormatException('Wrong operation');
+    return PlatformInboxQuery(
+      cursor: data["cursor"] == null ? null : data["cursor"] as String,
+      limit: data["limit"] as int,
+      audience: data["audience"] == null ? null : data["audience"] as String,
+      employeeId: data["employeeId"] == null
+          ? null
+          : data["employeeId"] as String,
+      from: data["from"] == null ? null : data["from"] as int,
+      to: data["to"] == null ? null : data["to"] as int,
+      eventType: data["eventType"] == null ? null : data["eventType"] as String,
+      needsAction: data["needsAction"] == null
+          ? null
+          : data["needsAction"] as bool,
+      unreadOnly: data["unreadOnly"] == null
+          ? null
+          : data["unreadOnly"] as bool,
+    );
+  }
+  final String? cursor;
+  final int limit;
+  final String? audience;
+  final String? employeeId;
+  final int? from;
+  final int? to;
+  final String? eventType;
+  final bool? needsAction;
+  final bool? unreadOnly;
+  @override
+  String get type => "platform_inbox";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "cursor": cursor == null ? null : cursor!,
+    "limit": limit,
+    if (audience != null) "audience": audience == null ? null : audience!,
+    if (employeeId != null)
+      "employeeId": employeeId == null ? null : employeeId!,
+    if (from != null) "from": from == null ? null : from!,
+    if (to != null) "to": to == null ? null : to!,
+    if (eventType != null) "eventType": eventType == null ? null : eventType!,
+    if (needsAction != null)
+      "needsAction": needsAction == null ? null : needsAction!,
+    if (unreadOnly != null)
+      "unreadOnly": unreadOnly == null ? null : unreadOnly!,
+  };
+}
+
+final class NotificationSettingsQuery extends ApiQuery {
+  const NotificationSettingsQuery();
+  factory NotificationSettingsQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "notification_settings")
+      throw const FormatException('Wrong operation');
+    return NotificationSettingsQuery();
+  }
+
+  @override
+  String get type => "notification_settings";
+  @override
+  Map<String, Object?> toJson() => {'type': type};
+}
+
+final class AdministrativeResourceQuery extends ApiQuery {
+  const AdministrativeResourceQuery({required this.kind, required this.id});
+  factory AdministrativeResourceQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "administrative_resource")
+      throw const FormatException('Wrong operation');
+    return AdministrativeResourceQuery(
+      kind: data["kind"] as String,
+      id: data["id"] as String,
+    );
+  }
+  final String kind;
+  final String id;
+  @override
+  String get type => "administrative_resource";
+  @override
+  Map<String, Object?> toJson() => {'type': type, "kind": kind, "id": id};
+}
+
+final class MasterSearchQuery extends ApiQuery {
+  const MasterSearchQuery({required this.text, required this.limit});
+  factory MasterSearchQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "master_search")
+      throw const FormatException('Wrong operation');
+    return MasterSearchQuery(
+      text: data["text"] as String,
+      limit: data["limit"] as int,
+    );
+  }
+  final String text;
+  final int limit;
+  @override
+  String get type => "master_search";
+  @override
+  Map<String, Object?> toJson() => {'type': type, "text": text, "limit": limit};
+}
+
+final class RepaymentReferenceQuery extends ApiQuery {
+  const RepaymentReferenceQuery({required this.requestId, required this.proof});
+  factory RepaymentReferenceQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "repayment_reference")
+      throw const FormatException('Wrong operation');
+    return RepaymentReferenceQuery(
+      requestId: data["requestId"] as String,
+      proof: data["proof"] as String,
+    );
+  }
+  final String requestId;
+  final String proof;
+  @override
+  String get type => "repayment_reference";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "requestId": requestId,
+    "proof": proof,
+  };
+}
+
+final class NotificationTargetQuery extends ApiQuery {
+  const NotificationTargetQuery({required this.eventId});
+  factory NotificationTargetQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "notification_target")
+      throw const FormatException('Wrong operation');
+    return NotificationTargetQuery(eventId: data["eventId"] as String);
+  }
+  final String eventId;
+  @override
+  String get type => "notification_target";
+  @override
+  Map<String, Object?> toJson() => {'type': type, "eventId": eventId};
+}
+
+final class NotificationUpdatesQuery extends ApiQuery {
+  const NotificationUpdatesQuery({required this.after});
+  factory NotificationUpdatesQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "notification_updates")
+      throw const FormatException('Wrong operation');
+    return NotificationUpdatesQuery(
+      after: data["after"] == null ? null : data["after"] as String,
+    );
+  }
+  final String? after;
+  @override
+  String get type => "notification_updates";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "after": after == null ? null : after!,
+  };
+}
+
+final class AddressedUpdatesQuery extends ApiQuery {
+  const AddressedUpdatesQuery({required this.after});
+  factory AddressedUpdatesQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "addressed_updates")
+      throw const FormatException('Wrong operation');
+    return AddressedUpdatesQuery(
+      after: data["after"] == null ? null : data["after"] as String,
+    );
+  }
+  final String? after;
+  @override
+  String get type => "addressed_updates";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "after": after == null ? null : after!,
+  };
+}
+
+final class AdminAuditQuery extends ApiQuery {
+  const AdminAuditQuery({
+    required this.from,
+    required this.to,
+    required this.operation,
+    required this.status,
+    required this.identifier,
+    required this.cursor,
+    required this.limit,
+  });
+  factory AdminAuditQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "admin_audit")
+      throw const FormatException('Wrong operation');
+    return AdminAuditQuery(
+      from: data["from"] as int,
+      to: data["to"] as int,
+      operation: data["operation"] == null ? null : data["operation"] as String,
+      status: data["status"] == null ? null : data["status"] as String,
+      identifier: data["identifier"] == null
+          ? null
+          : data["identifier"] as String,
+      cursor: data["cursor"] == null ? null : data["cursor"] as int,
+      limit: data["limit"] as int,
+    );
+  }
+  final int from;
+  final int to;
+  final String? operation;
+  final String? status;
+  final String? identifier;
+  final int? cursor;
+  final int limit;
+  @override
+  String get type => "admin_audit";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "from": from,
+    "to": to,
+    "operation": operation == null ? null : operation!,
+    "status": status == null ? null : status!,
+    "identifier": identifier == null ? null : identifier!,
+    "cursor": cursor == null ? null : cursor!,
+    "limit": limit,
+  };
+}
+
+final class AdminDiagnosticsQuery extends ApiQuery {
+  const AdminDiagnosticsQuery({
+    required this.from,
+    required this.to,
+    required this.category,
+    required this.outcome,
+    required this.identifier,
+    required this.cursor,
+    required this.limit,
+  });
+  factory AdminDiagnosticsQuery.fromJson(Object? value) {
+    final data = _variant(value, queryFields);
+    if (data['type'] != "admin_diagnostics")
+      throw const FormatException('Wrong operation');
+    return AdminDiagnosticsQuery(
+      from: data["from"] as int,
+      to: data["to"] as int,
+      category: data["category"] == null ? null : data["category"] as String,
+      outcome: data["outcome"] == null ? null : data["outcome"] as String,
+      identifier: data["identifier"] == null
+          ? null
+          : data["identifier"] as String,
+      cursor: data["cursor"] == null ? null : data["cursor"] as int,
+      limit: data["limit"] as int,
+    );
+  }
+  final int from;
+  final int to;
+  final String? category;
+  final String? outcome;
+  final String? identifier;
+  final int? cursor;
+  final int limit;
+  @override
+  String get type => "admin_diagnostics";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "from": from,
+    "to": to,
+    "category": category == null ? null : category!,
+    "outcome": outcome == null ? null : outcome!,
+    "identifier": identifier == null ? null : identifier!,
+    "cursor": cursor == null ? null : cursor!,
+    "limit": limit,
+  };
 }
 
 final class FeedQuery extends ApiQuery {
@@ -2222,13 +3841,15 @@ final class InformationQuery extends ApiQuery {
       throw const FormatException('Wrong operation');
     return InformationQuery(
       catalogKey: data["catalogKey"] as String,
-      targets: data["targets"] as List<Object?>,
+      targets: (data["targets"] as List<Object?>)
+          .map((item) => CatalogTarget.fromJson(item))
+          .toList(growable: false),
       locale: data["locale"] as String,
       jobId: data["jobId"] == null ? null : data["jobId"] as String,
     );
   }
   final String catalogKey;
-  final List<Object?> targets;
+  final List<CatalogTarget> targets;
   final String locale;
   final String? jobId;
   @override
@@ -2237,7 +3858,7 @@ final class InformationQuery extends ApiQuery {
   Map<String, Object?> toJson() => {
     'type': type,
     "catalogKey": catalogKey,
-    "targets": targets,
+    "targets": targets.map((item) => item.toJson()).toList(growable: false),
     "locale": locale,
     if (jobId != null) "jobId": jobId == null ? null : jobId!,
   };
@@ -2407,11 +4028,34 @@ sealed class ApiQueryValue {
   factory ApiQueryValue.fromJson(Object? value) {
     final data = _variant(value, queryViewFields);
     return switch (data['type']) {
+      "repayment_methods" => RepaymentMethodsQueryView.fromJson(data),
       "feed" => FeedQueryView.fromJson(data),
       "job" => JobQueryView.fromJson(data),
       "payment" => PaymentQueryView.fromJson(data),
       "debt" => DebtQueryView.fromJson(data),
       "cash_availability" => CashAvailabilityQueryView.fromJson(data),
+      "session" => SessionQueryView.fromJson(data),
+      "configuration" => ConfigurationQueryView.fromJson(data),
+      "admin_policy" => AdminPolicyQueryView.fromJson(data),
+      "dialogs" => DialogsQueryView.fromJson(data),
+      "reverse_geocode" => ReverseGeocodeQueryView.fromJson(data),
+      "search_place" => SearchPlaceQueryView.fromJson(data),
+      "support_requests" => SupportRequestsQueryView.fromJson(data),
+      "support_attachment_set" => SupportAttachmentSetQueryView.fromJson(data),
+      "financial_overview" => FinancialOverviewQueryView.fromJson(data),
+      "read_state" => ReadStateQueryView.fromJson(data),
+      "platform_inbox" => PlatformInboxQueryView.fromJson(data),
+      "administrative_resource" => AdministrativeResourceQueryView.fromJson(
+        data,
+      ),
+      "master_search" => MasterSearchQueryView.fromJson(data),
+      "repayment_reference" => RepaymentReferenceQueryView.fromJson(data),
+      "notification_settings" => NotificationSettingsQueryView.fromJson(data),
+      "notification_target" => NotificationTargetQueryView.fromJson(data),
+      "notification_updates" => NotificationUpdatesQueryView.fromJson(data),
+      "addressed_updates" => AddressedUpdatesQueryView.fromJson(data),
+      "admin_audit" => AdminAuditQueryView.fromJson(data),
+      "admin_diagnostics" => AdminDiagnosticsQueryView.fromJson(data),
       "public_catalog" => PublicCatalogQueryView.fromJson(data),
       "public_jobs" => PublicJobsQueryView.fromJson(data),
       "admin_catalog" => AdminCatalogQueryView.fromJson(data),
@@ -2430,18 +4074,47 @@ sealed class ApiQueryValue {
   }
 }
 
+final class RepaymentMethodsQueryView extends ApiQueryValue {
+  const RepaymentMethodsQueryView({required this.methods});
+  factory RepaymentMethodsQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "repayment_methods")
+      throw const FormatException('Wrong operation');
+    return RepaymentMethodsQueryView(
+      methods: (data["methods"] as List<Object?>)
+          .map((item) => RepaymentMethod.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final List<RepaymentMethod> methods;
+  @override
+  String get type => "repayment_methods";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "methods": methods.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
 final class FeedQueryView extends ApiQueryValue {
   const FeedQueryView({required this.jobs});
   factory FeedQueryView.fromJson(Object? value) {
     final data = _variant(value, queryViewFields);
     if (data['type'] != "feed") throw const FormatException('Wrong operation');
-    return FeedQueryView(jobs: data["jobs"] as List<Object?>);
+    return FeedQueryView(
+      jobs: (data["jobs"] as List<Object?>)
+          .map((item) => FeedProjection.fromJson(item))
+          .toList(growable: false),
+    );
   }
-  final List<Object?> jobs;
+  final List<FeedProjection> jobs;
   @override
   String get type => "feed";
   @override
-  Map<String, Object?> toJson() => {'type': type, "jobs": jobs};
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "jobs": jobs.map((item) => item.toJson()).toList(growable: false),
+  };
 }
 
 final class JobQueryView extends ApiQueryValue {
@@ -2449,13 +4122,13 @@ final class JobQueryView extends ApiQueryValue {
   factory JobQueryView.fromJson(Object? value) {
     final data = _variant(value, queryViewFields);
     if (data['type'] != "job") throw const FormatException('Wrong operation');
-    return JobQueryView(job: data["job"] as Map<String, Object?>);
+    return JobQueryView(job: JobProjection.fromJson(data["job"]));
   }
-  final Map<String, Object?> job;
+  final JobProjection job;
   @override
   String get type => "job";
   @override
-  Map<String, Object?> toJson() => {'type': type, "job": job};
+  Map<String, Object?> toJson() => {'type': type, "job": job.toJson()};
 }
 
 final class PaymentQueryView extends ApiQueryValue {
@@ -2464,13 +4137,13 @@ final class PaymentQueryView extends ApiQueryValue {
     final data = _variant(value, queryViewFields);
     if (data['type'] != "payment")
       throw const FormatException('Wrong operation');
-    return PaymentQueryView(view: data["view"] as Map<String, Object?>);
+    return PaymentQueryView(view: PaymentProjection.fromJson(data["view"]));
   }
-  final Map<String, Object?> view;
+  final PaymentProjection view;
   @override
   String get type => "payment";
   @override
-  Map<String, Object?> toJson() => {'type': type, "view": view};
+  Map<String, Object?> toJson() => {'type': type, "view": view.toJson()};
 }
 
 final class DebtQueryView extends ApiQueryValue {
@@ -2478,13 +4151,13 @@ final class DebtQueryView extends ApiQueryValue {
   factory DebtQueryView.fromJson(Object? value) {
     final data = _variant(value, queryViewFields);
     if (data['type'] != "debt") throw const FormatException('Wrong operation');
-    return DebtQueryView(view: data["view"] as Map<String, Object?>);
+    return DebtQueryView(view: DebtProjection.fromJson(data["view"]));
   }
-  final Map<String, Object?> view;
+  final DebtProjection view;
   @override
   String get type => "debt";
   @override
-  Map<String, Object?> toJson() => {'type': type, "view": view};
+  Map<String, Object?> toJson() => {'type': type, "view": view.toJson()};
 }
 
 final class CashAvailabilityQueryView extends ApiQueryValue {
@@ -2500,6 +4173,698 @@ final class CashAvailabilityQueryView extends ApiQueryValue {
   String get type => "cash_availability";
   @override
   Map<String, Object?> toJson() => {'type': type, "mode": mode};
+}
+
+final class SessionQueryView extends ApiQueryValue {
+  const SessionQueryView({
+    required this.userId,
+    required this.role,
+    required this.displayName,
+    required this.capabilities,
+    this.administrativeLevel,
+    this.accessGeneration,
+    this.work,
+  });
+  factory SessionQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "session")
+      throw const FormatException('Wrong operation');
+    return SessionQueryView(
+      userId: data["userId"] as String,
+      role: data["role"] as String,
+      displayName: data["displayName"] as String,
+      capabilities: SessionCapabilities.fromJson(data["capabilities"]),
+      administrativeLevel: data["administrativeLevel"] == null
+          ? null
+          : data["administrativeLevel"] as String,
+      accessGeneration: data["accessGeneration"] == null
+          ? null
+          : data["accessGeneration"] as String,
+      work: data["work"] == null
+          ? null
+          : AdministrativeWork.fromJson(data["work"]),
+    );
+  }
+  final String userId;
+  final String role;
+  final String displayName;
+  final SessionCapabilities capabilities;
+  final String? administrativeLevel;
+  final String? accessGeneration;
+  final AdministrativeWork? work;
+  @override
+  String get type => "session";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "userId": userId,
+    "role": role,
+    "displayName": displayName,
+    "capabilities": capabilities.toJson(),
+    if (administrativeLevel != null)
+      "administrativeLevel": administrativeLevel == null
+          ? null
+          : administrativeLevel!,
+    if (accessGeneration != null)
+      "accessGeneration": accessGeneration == null ? null : accessGeneration!,
+    if (work != null) "work": work == null ? null : work!.toJson(),
+  };
+}
+
+final class ConfigurationQueryView extends ApiQueryValue {
+  const ConfigurationQueryView({
+    required this.version,
+    required this.effectiveAt,
+    required this.supportRequestPhotoLimit,
+    required this.locales,
+    required this.map,
+  });
+  factory ConfigurationQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "configuration")
+      throw const FormatException('Wrong operation');
+    return ConfigurationQueryView(
+      version: data["version"] as String,
+      effectiveAt: data["effectiveAt"] as int,
+      supportRequestPhotoLimit: data["supportRequestPhotoLimit"] as int,
+      locales: (data["locales"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      map: data["map"] == null ? null : MapConfiguration.fromJson(data["map"]),
+    );
+  }
+  final String version;
+  final int effectiveAt;
+  final int supportRequestPhotoLimit;
+  final List<String> locales;
+  final MapConfiguration? map;
+  @override
+  String get type => "configuration";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "version": version,
+    "effectiveAt": effectiveAt,
+    "supportRequestPhotoLimit": supportRequestPhotoLimit,
+    "locales": locales.map((item) => item).toList(growable: false),
+    "map": map == null ? null : map!.toJson(),
+  };
+}
+
+final class AdminPolicyQueryView extends ApiQueryValue {
+  const AdminPolicyQueryView({
+    required this.current,
+    required this.latestVersion,
+    required this.revisions,
+  });
+  factory AdminPolicyQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "admin_policy")
+      throw const FormatException('Wrong operation');
+    return AdminPolicyQueryView(
+      current: PolicyConfiguration.fromJson(data["current"]),
+      latestVersion: data["latestVersion"] as String,
+      revisions: (data["revisions"] as List<Object?>)
+          .map((item) => PolicyRevision.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final PolicyConfiguration current;
+  final String latestVersion;
+  final List<PolicyRevision> revisions;
+  @override
+  String get type => "admin_policy";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "current": current.toJson(),
+    "latestVersion": latestVersion,
+    "revisions": revisions.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class DialogsQueryView extends ApiQueryValue {
+  const DialogsQueryView({required this.dialogs, this.repaymentRequests});
+  factory DialogsQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "dialogs")
+      throw const FormatException('Wrong operation');
+    return DialogsQueryView(
+      dialogs: (data["dialogs"] as List<Object?>)
+          .map((item) => DialogProjection.fromJson(item))
+          .toList(growable: false),
+      repaymentRequests: data["repaymentRequests"] == null
+          ? null
+          : (data["repaymentRequests"] as List<Object?>)
+                .map((item) => RepaymentSupportView.fromJson(item))
+                .toList(growable: false),
+    );
+  }
+  final List<DialogProjection> dialogs;
+  final List<RepaymentSupportView>? repaymentRequests;
+  @override
+  String get type => "dialogs";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "dialogs": dialogs.map((item) => item.toJson()).toList(growable: false),
+    if (repaymentRequests != null)
+      "repaymentRequests": repaymentRequests == null
+          ? null
+          : repaymentRequests!
+                .map((item) => item.toJson())
+                .toList(growable: false),
+  };
+}
+
+final class ReverseGeocodeQueryView extends ApiQueryValue {
+  const ReverseGeocodeQueryView({
+    required this.point,
+    required this.publicAddress,
+    this.building,
+  });
+  factory ReverseGeocodeQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "reverse_geocode")
+      throw const FormatException('Wrong operation');
+    return ReverseGeocodeQueryView(
+      point: GeoPoint.fromJson(data["point"]),
+      publicAddress: data["publicAddress"] as String,
+      building: data["building"] == null ? null : data["building"] as String,
+    );
+  }
+  final GeoPoint point;
+  final String publicAddress;
+  final String? building;
+  @override
+  String get type => "reverse_geocode";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "point": point.toJson(),
+    "publicAddress": publicAddress,
+    if (building != null) "building": building == null ? null : building!,
+  };
+}
+
+final class SearchPlaceQueryView extends ApiQueryValue {
+  const SearchPlaceQueryView({
+    required this.point,
+    required this.publicAddress,
+    this.building,
+    this.verifiedInput,
+  });
+  factory SearchPlaceQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "search_place")
+      throw const FormatException('Wrong operation');
+    return SearchPlaceQueryView(
+      point: GeoPoint.fromJson(data["point"]),
+      publicAddress: data["publicAddress"] as String,
+      building: data["building"] == null ? null : data["building"] as String,
+      verifiedInput: data["verifiedInput"] == null
+          ? null
+          : data["verifiedInput"] as String,
+    );
+  }
+  final GeoPoint point;
+  final String publicAddress;
+  final String? building;
+  final String? verifiedInput;
+  @override
+  String get type => "search_place";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "point": point.toJson(),
+    "publicAddress": publicAddress,
+    if (building != null) "building": building == null ? null : building!,
+    if (verifiedInput != null)
+      "verifiedInput": verifiedInput == null ? null : verifiedInput!,
+  };
+}
+
+final class SupportRequestsQueryView extends ApiQueryValue {
+  const SupportRequestsQueryView({required this.requests});
+  factory SupportRequestsQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "support_requests")
+      throw const FormatException('Wrong operation');
+    return SupportRequestsQueryView(
+      requests: (data["requests"] as List<Object?>)
+          .map((item) => SupportRequestView.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final List<SupportRequestView> requests;
+  @override
+  String get type => "support_requests";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "requests": requests.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class SupportAttachmentSetQueryView extends ApiQueryValue {
+  const SupportAttachmentSetQueryView({required this.set});
+  factory SupportAttachmentSetQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "support_attachment_set")
+      throw const FormatException('Wrong operation');
+    return SupportAttachmentSetQueryView(
+      set: SupportAttachmentSetView.fromJson(data["set"]),
+    );
+  }
+  final SupportAttachmentSetView set;
+  @override
+  String get type => "support_attachment_set";
+  @override
+  Map<String, Object?> toJson() => {'type': type, "set": set.toJson()};
+}
+
+final class FinancialOverviewQueryView extends ApiQueryValue {
+  const FinancialOverviewQueryView({
+    required this.debt,
+    required this.records,
+    required this.nextCursor,
+    this.masterId,
+    this.masterName,
+    this.repaymentRoutes,
+    this.activeRepaymentId,
+  });
+  factory FinancialOverviewQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "financial_overview")
+      throw const FormatException('Wrong operation');
+    return FinancialOverviewQueryView(
+      debt: data["debt"] == null ? null : DebtProjection.fromJson(data["debt"]),
+      records: (data["records"] as List<Object?>)
+          .map((item) => FinancialRecordView.fromJson(item))
+          .toList(growable: false),
+      nextCursor: data["nextCursor"] == null
+          ? null
+          : data["nextCursor"] as String,
+      masterId: data["masterId"] == null ? null : data["masterId"] as String,
+      masterName: data["masterName"] == null
+          ? null
+          : data["masterName"] as String,
+      repaymentRoutes: data["repaymentRoutes"] == null
+          ? null
+          : (data["repaymentRoutes"] as List<Object?>)
+                .map((item) => item as String)
+                .toList(growable: false),
+      activeRepaymentId: data["activeRepaymentId"] == null
+          ? null
+          : data["activeRepaymentId"] as String,
+    );
+  }
+  final DebtProjection? debt;
+  final List<FinancialRecordView> records;
+  final String? nextCursor;
+  final String? masterId;
+  final String? masterName;
+  final List<String>? repaymentRoutes;
+  final String? activeRepaymentId;
+  @override
+  String get type => "financial_overview";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "debt": debt == null ? null : debt!.toJson(),
+    "records": records.map((item) => item.toJson()).toList(growable: false),
+    "nextCursor": nextCursor == null ? null : nextCursor!,
+    if (masterId != null) "masterId": masterId == null ? null : masterId!,
+    if (masterName != null)
+      "masterName": masterName == null ? null : masterName!,
+    if (repaymentRoutes != null)
+      "repaymentRoutes": repaymentRoutes == null
+          ? null
+          : repaymentRoutes!.map((item) => item).toList(growable: false),
+    if (activeRepaymentId != null)
+      "activeRepaymentId": activeRepaymentId == null
+          ? null
+          : activeRepaymentId!,
+  };
+}
+
+final class ReadStateQueryView extends ApiQueryValue {
+  const ReadStateQueryView({
+    required this.unreadCount,
+    required this.dialogs,
+    required this.chatMessages,
+    required this.events,
+    required this.inboxMessages,
+  });
+  factory ReadStateQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "read_state")
+      throw const FormatException('Wrong operation');
+    return ReadStateQueryView(
+      unreadCount: data["unreadCount"] as int,
+      dialogs: (data["dialogs"] as List<Object?>)
+          .map((item) => UnreadDialogView.fromJson(item))
+          .toList(growable: false),
+      chatMessages: (data["chatMessages"] as List<Object?>)
+          .map((item) => ReadItemView.fromJson(item))
+          .toList(growable: false),
+      events: (data["events"] as List<Object?>)
+          .map((item) => ReadItemView.fromJson(item))
+          .toList(growable: false),
+      inboxMessages: (data["inboxMessages"] as List<Object?>)
+          .map((item) => ReadItemView.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final int unreadCount;
+  final List<UnreadDialogView> dialogs;
+  final List<ReadItemView> chatMessages;
+  final List<ReadItemView> events;
+  final List<ReadItemView> inboxMessages;
+  @override
+  String get type => "read_state";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "unreadCount": unreadCount,
+    "dialogs": dialogs.map((item) => item.toJson()).toList(growable: false),
+    "chatMessages": chatMessages
+        .map((item) => item.toJson())
+        .toList(growable: false),
+    "events": events.map((item) => item.toJson()).toList(growable: false),
+    "inboxMessages": inboxMessages
+        .map((item) => item.toJson())
+        .toList(growable: false),
+  };
+}
+
+final class PlatformInboxQueryView extends ApiQueryValue {
+  const PlatformInboxQueryView({
+    required this.events,
+    required this.messages,
+    required this.nextCursor,
+    this.employees,
+  });
+  factory PlatformInboxQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "platform_inbox")
+      throw const FormatException('Wrong operation');
+    return PlatformInboxQueryView(
+      events: (data["events"] as List<Object?>)
+          .map((item) => SystemNotificationView.fromJson(item))
+          .toList(growable: false),
+      messages: (data["messages"] as List<Object?>)
+          .map((item) => InboxProjection.fromJson(item))
+          .toList(growable: false),
+      nextCursor: data["nextCursor"] == null
+          ? null
+          : data["nextCursor"] as String,
+      employees: data["employees"] == null
+          ? null
+          : (data["employees"] as List<Object?>)
+                .map((item) => item as String)
+                .toList(growable: false),
+    );
+  }
+  final List<SystemNotificationView> events;
+  final List<InboxProjection> messages;
+  final String? nextCursor;
+  final List<String>? employees;
+  @override
+  String get type => "platform_inbox";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "events": events.map((item) => item.toJson()).toList(growable: false),
+    "messages": messages.map((item) => item.toJson()).toList(growable: false),
+    "nextCursor": nextCursor == null ? null : nextCursor!,
+    if (employees != null)
+      "employees": employees == null
+          ? null
+          : employees!.map((item) => item).toList(growable: false),
+  };
+}
+
+final class AdministrativeResourceQueryView extends ApiQueryValue {
+  const AdministrativeResourceQueryView({required this.resource});
+  factory AdministrativeResourceQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "administrative_resource")
+      throw const FormatException('Wrong operation');
+    return AdministrativeResourceQueryView(
+      resource: AdministrativeResource.fromJson(data["resource"]),
+    );
+  }
+  final AdministrativeResource resource;
+  @override
+  String get type => "administrative_resource";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "resource": resource.toJson(),
+  };
+}
+
+final class MasterSearchQueryView extends ApiQueryValue {
+  const MasterSearchQueryView({required this.masters});
+  factory MasterSearchQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "master_search")
+      throw const FormatException('Wrong operation');
+    return MasterSearchQueryView(
+      masters: (data["masters"] as List<Object?>)
+          .map((item) => MasterSearchEntry.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final List<MasterSearchEntry> masters;
+  @override
+  String get type => "master_search";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "masters": masters.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class RepaymentReferenceQueryView extends ApiQueryValue {
+  const RepaymentReferenceQueryView({required this.reference});
+  factory RepaymentReferenceQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "repayment_reference")
+      throw const FormatException('Wrong operation');
+    return RepaymentReferenceQueryView(
+      reference: VerifiedRepaymentReference.fromJson(data["reference"]),
+    );
+  }
+  final VerifiedRepaymentReference reference;
+  @override
+  String get type => "repayment_reference";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "reference": reference.toJson(),
+  };
+}
+
+final class NotificationSettingsQueryView extends ApiQueryValue {
+  const NotificationSettingsQueryView({
+    required this.preference,
+    required this.channels,
+    required this.eventTypes,
+    this.emailChannels,
+  });
+  factory NotificationSettingsQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "notification_settings")
+      throw const FormatException('Wrong operation');
+    return NotificationSettingsQueryView(
+      preference: data["preference"] == null
+          ? null
+          : NotificationPreference.fromJson(data["preference"]),
+      channels: (data["channels"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      eventTypes: (data["eventTypes"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      emailChannels: data["emailChannels"] == null
+          ? null
+          : (data["emailChannels"] as List<Object?>)
+                .map((item) => item as String)
+                .toList(growable: false),
+    );
+  }
+  final NotificationPreference? preference;
+  final List<String> channels;
+  final List<String> eventTypes;
+  final List<String>? emailChannels;
+  @override
+  String get type => "notification_settings";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "preference": preference == null ? null : preference!.toJson(),
+    "channels": channels.map((item) => item).toList(growable: false),
+    "eventTypes": eventTypes.map((item) => item).toList(growable: false),
+    if (emailChannels != null)
+      "emailChannels": emailChannels == null
+          ? null
+          : emailChannels!.map((item) => item).toList(growable: false),
+  };
+}
+
+final class NotificationTargetQueryView extends ApiQueryValue {
+  const NotificationTargetQueryView({required this.target});
+  factory NotificationTargetQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "notification_target")
+      throw const FormatException('Wrong operation');
+    return NotificationTargetQueryView(
+      target: data["target"] == null
+          ? null
+          : NotificationTarget.fromJson(data["target"]),
+    );
+  }
+  final NotificationTarget? target;
+  @override
+  String get type => "notification_target";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "target": target == null ? null : target!.toJson(),
+  };
+}
+
+final class NotificationUpdatesQueryView extends ApiQueryValue {
+  const NotificationUpdatesQueryView({
+    required this.after,
+    required this.events,
+  });
+  factory NotificationUpdatesQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "notification_updates")
+      throw const FormatException('Wrong operation');
+    return NotificationUpdatesQueryView(
+      after: data["after"] == null ? null : data["after"] as String,
+      events: (data["events"] as List<Object?>)
+          .map((item) => NotificationUpdate.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final String? after;
+  final List<NotificationUpdate> events;
+  @override
+  String get type => "notification_updates";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "after": after == null ? null : after!,
+    "events": events.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class AddressedUpdatesQueryView extends ApiQueryValue {
+  const AddressedUpdatesQueryView({required this.after, required this.events});
+  factory AddressedUpdatesQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "addressed_updates")
+      throw const FormatException('Wrong operation');
+    return AddressedUpdatesQueryView(
+      after: data["after"] == null ? null : data["after"] as String,
+      events: (data["events"] as List<Object?>)
+          .map((item) => AddressedUpdate.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final String? after;
+  final List<AddressedUpdate> events;
+  @override
+  String get type => "addressed_updates";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "after": after == null ? null : after!,
+    "events": events.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class AdminAuditQueryView extends ApiQueryValue {
+  const AdminAuditQueryView({
+    required this.rows,
+    required this.nextCursor,
+    required this.operations,
+    required this.summary,
+  });
+  factory AdminAuditQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "admin_audit")
+      throw const FormatException('Wrong operation');
+    return AdminAuditQueryView(
+      rows: (data["rows"] as List<Object?>)
+          .map((item) => AuditRecordView.fromJson(item))
+          .toList(growable: false),
+      nextCursor: data["nextCursor"] == null ? null : data["nextCursor"] as int,
+      operations: (data["operations"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      summary: AuditSummaryView.fromJson(data["summary"]),
+    );
+  }
+  final List<AuditRecordView> rows;
+  final int? nextCursor;
+  final List<String> operations;
+  final AuditSummaryView summary;
+  @override
+  String get type => "admin_audit";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "rows": rows.map((item) => item.toJson()).toList(growable: false),
+    "nextCursor": nextCursor == null ? null : nextCursor!,
+    "operations": operations.map((item) => item).toList(growable: false),
+    "summary": summary.toJson(),
+  };
+}
+
+final class AdminDiagnosticsQueryView extends ApiQueryValue {
+  const AdminDiagnosticsQueryView({
+    required this.entries,
+    required this.nextCursor,
+    required this.readiness,
+    required this.dropped,
+    this.capacity,
+  });
+  factory AdminDiagnosticsQueryView.fromJson(Object? value) {
+    final data = _variant(value, queryViewFields);
+    if (data['type'] != "admin_diagnostics")
+      throw const FormatException('Wrong operation');
+    return AdminDiagnosticsQueryView(
+      entries: (data["entries"] as List<Object?>)
+          .map((item) => DiagnosticSampleView.fromJson(item))
+          .toList(growable: false),
+      nextCursor: data["nextCursor"] == null ? null : data["nextCursor"] as int,
+      readiness: DependencyReadinessView.fromJson(data["readiness"]),
+      dropped: data["dropped"] as int,
+      capacity: data["capacity"] == null ? null : data["capacity"] as int,
+    );
+  }
+  final List<DiagnosticSampleView> entries;
+  final int? nextCursor;
+  final DependencyReadinessView readiness;
+  final int dropped;
+  final int? capacity;
+  @override
+  String get type => "admin_diagnostics";
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "entries": entries.map((item) => item.toJson()).toList(growable: false),
+    "nextCursor": nextCursor == null ? null : nextCursor!,
+    "readiness": readiness.toJson(),
+    "dropped": dropped,
+    if (capacity != null) "capacity": capacity == null ? null : capacity!,
+  };
 }
 
 final class PublicCatalogQueryView extends ApiQueryValue {
@@ -2579,13 +4944,20 @@ final class InformationQueryView extends ApiQueryValue {
     final data = _variant(value, queryViewFields);
     if (data['type'] != "information")
       throw const FormatException('Wrong operation');
-    return InformationQueryView(blocks: data["blocks"] as List<Object?>);
+    return InformationQueryView(
+      blocks: (data["blocks"] as List<Object?>)
+          .map((item) => InformationProjection.fromJson(item))
+          .toList(growable: false),
+    );
   }
-  final List<Object?> blocks;
+  final List<InformationProjection> blocks;
   @override
   String get type => "information";
   @override
-  Map<String, Object?> toJson() => {'type': type, "blocks": blocks};
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "blocks": blocks.map((item) => item.toJson()).toList(growable: false),
+  };
 }
 
 final class PublishedTextQueryView extends ApiQueryValue {
@@ -2609,13 +4981,20 @@ final class ChatHistoryQueryView extends ApiQueryValue {
     final data = _variant(value, queryViewFields);
     if (data['type'] != "chat_history")
       throw const FormatException('Wrong operation');
-    return ChatHistoryQueryView(messages: data["messages"] as List<Object?>);
+    return ChatHistoryQueryView(
+      messages: (data["messages"] as List<Object?>)
+          .map((item) => MessageProjection.fromJson(item))
+          .toList(growable: false),
+    );
   }
-  final List<Object?> messages;
+  final List<MessageProjection> messages;
   @override
   String get type => "chat_history";
   @override
-  Map<String, Object?> toJson() => {'type': type, "messages": messages};
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "messages": messages.map((item) => item.toJson()).toList(growable: false),
+  };
 }
 
 final class HistoryQueryView extends ApiQueryValue {
@@ -2624,13 +5003,20 @@ final class HistoryQueryView extends ApiQueryValue {
     final data = _variant(value, queryViewFields);
     if (data['type'] != "history")
       throw const FormatException('Wrong operation');
-    return HistoryQueryView(jobs: data["jobs"] as List<Object?>);
+    return HistoryQueryView(
+      jobs: (data["jobs"] as List<Object?>)
+          .map((item) => JobProjection.fromJson(item))
+          .toList(growable: false),
+    );
   }
-  final List<Object?> jobs;
+  final List<JobProjection> jobs;
   @override
   String get type => "history";
   @override
-  Map<String, Object?> toJson() => {'type': type, "jobs": jobs};
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "jobs": jobs.map((item) => item.toJson()).toList(growable: false),
+  };
 }
 
 final class ReputationQueryView extends ApiQueryValue {
@@ -2640,14 +5026,14 @@ final class ReputationQueryView extends ApiQueryValue {
     if (data['type'] != "reputation")
       throw const FormatException('Wrong operation');
     return ReputationQueryView(
-      summary: data["summary"] as Map<String, Object?>,
+      summary: ReputationProjection.fromJson(data["summary"]),
     );
   }
-  final Map<String, Object?> summary;
+  final ReputationProjection summary;
   @override
   String get type => "reputation";
   @override
-  Map<String, Object?> toJson() => {'type': type, "summary": summary};
+  Map<String, Object?> toJson() => {'type': type, "summary": summary.toJson()};
 }
 
 final class ContactsQueryView extends ApiQueryValue {
@@ -2657,10 +5043,12 @@ final class ContactsQueryView extends ApiQueryValue {
     if (data['type'] != "contacts")
       throw const FormatException('Wrong operation');
     return ContactsQueryView(
-      contacts: data["contacts"] as Map<String, Object?>,
+      contacts: (data["contacts"] as Map<String, Object?>).map(
+        (key, item) => MapEntry(key, item as String?),
+      ),
     );
   }
-  final Map<String, Object?> contacts;
+  final Map<String, String?> contacts;
   @override
   String get type => "contacts";
   @override
@@ -2699,13 +5087,15 @@ final class RepaymentQueryView extends ApiQueryValue {
     final data = _variant(value, queryViewFields);
     if (data['type'] != "repayment")
       throw const FormatException('Wrong operation');
-    return RepaymentQueryView(request: data["request"] as Map<String, Object?>);
+    return RepaymentQueryView(
+      request: RepaymentProjection.fromJson(data["request"]),
+    );
   }
-  final Map<String, Object?> request;
+  final RepaymentProjection request;
   @override
   String get type => "repayment";
   @override
-  Map<String, Object?> toJson() => {'type': type, "request": request};
+  Map<String, Object?> toJson() => {'type': type, "request": request.toJson()};
 }
 
 final class PayoutQueryView extends ApiQueryValue {
@@ -2769,13 +5159,59 @@ final class InboxQueryView extends ApiQueryValue {
   factory InboxQueryView.fromJson(Object? value) {
     final data = _variant(value, queryViewFields);
     if (data['type'] != "inbox") throw const FormatException('Wrong operation');
-    return InboxQueryView(messages: data["messages"] as List<Object?>);
+    return InboxQueryView(
+      messages: (data["messages"] as List<Object?>)
+          .map((item) => InboxProjection.fromJson(item))
+          .toList(growable: false),
+    );
   }
-  final List<Object?> messages;
+  final List<InboxProjection> messages;
   @override
   String get type => "inbox";
   @override
-  Map<String, Object?> toJson() => {'type': type, "messages": messages};
+  Map<String, Object?> toJson() => {
+    'type': type,
+    "messages": messages.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class UnreadDialogView {
+  const UnreadDialogView({
+    required this.chatId,
+    required this.unreadCount,
+    required this.firstUnreadMessageId,
+  });
+  factory UnreadDialogView.fromJson(Object? value) {
+    if (!_modelValid(value, "UnreadDialogView"))
+      throw const FormatException('Invalid UnreadDialogView');
+    final data = _record(value);
+    return UnreadDialogView(
+      chatId: data["chatId"] as String,
+      unreadCount: data["unreadCount"] as int,
+      firstUnreadMessageId: data["firstUnreadMessageId"] as String,
+    );
+  }
+  final String chatId;
+  final int unreadCount;
+  final String firstUnreadMessageId;
+  Map<String, Object?> toJson() => {
+    "chatId": chatId,
+    "unreadCount": unreadCount,
+    "firstUnreadMessageId": firstUnreadMessageId,
+  };
+}
+
+final class ReadItemView {
+  const ReadItemView({required this.id, required this.read});
+  factory ReadItemView.fromJson(Object? value) {
+    if (!_modelValid(value, "ReadItemView"))
+      throw const FormatException('Invalid ReadItemView');
+    final data = _record(value);
+    return ReadItemView(id: data["id"] as String, read: data["read"] as bool);
+  }
+  final String id;
+  final bool read;
+  Map<String, Object?> toJson() => {"id": id, "read": read};
 }
 
 final class LocalizedStrings {
@@ -3570,6 +6006,8 @@ final class JobCard {
     required this.catalogKey,
     required this.cep,
     required this.publicAddress,
+    this.building,
+    this.point,
     required this.services,
   });
   factory JobCard.fromJson(Object? value) {
@@ -3582,6 +6020,8 @@ final class JobCard {
       catalogKey: data["catalogKey"] as String,
       cep: DecimalMoney(data["cep"] as String),
       publicAddress: data["publicAddress"] as String,
+      building: data["building"] == null ? null : data["building"] as String,
+      point: data["point"] == null ? null : GeoPoint.fromJson(data["point"]),
       services: (data["services"] as List<Object?>)
           .map((item) => JobService.fromJson(item))
           .toList(growable: false),
@@ -3592,6 +6032,8 @@ final class JobCard {
   final String catalogKey;
   final DecimalMoney cep;
   final String publicAddress;
+  final String? building;
+  final GeoPoint? point;
   final List<JobService> services;
   Map<String, Object?> toJson() => {
     "id": id,
@@ -3599,7 +6041,3434 @@ final class JobCard {
     "catalogKey": catalogKey,
     "cep": cep.value,
     "publicAddress": publicAddress,
+    if (building != null) "building": building == null ? null : building!,
+    if (point != null) "point": point == null ? null : point!.toJson(),
     "services": services.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class ScopeItem {
+  const ScopeItem({
+    required this.id,
+    required this.categoryId,
+    required this.entityId,
+    required this.scenarioId,
+    required this.answers,
+    required this.photos,
+    required this.tables,
+  });
+  factory ScopeItem.fromJson(Object? value) {
+    if (!_modelValid(value, "ScopeItem"))
+      throw const FormatException('Invalid ScopeItem');
+    final data = _record(value);
+    return ScopeItem(
+      id: data["id"] as String,
+      categoryId: data["categoryId"] as String,
+      entityId: data["entityId"] as String,
+      scenarioId: data["scenarioId"] as String,
+      answers: (data["answers"] as Map<String, Object?>).map(
+        (key, item) => MapEntry(key, item as Object),
+      ),
+      photos: (data["photos"] as Map<String, Object?>).map(
+        (key, item) => MapEntry(
+          key,
+          (item as List<Object?>)
+              .map((item) => item as String)
+              .toList(growable: false),
+        ),
+      ),
+      tables: (data["tables"] as Map<String, Object?>).map(
+        (key, item) => MapEntry(
+          key,
+          (item as List<Object?>)
+              .map(
+                (item) => (item as Map<String, Object?>).map(
+                  (key, item) => MapEntry(key, item as Object),
+                ),
+              )
+              .toList(growable: false),
+        ),
+      ),
+    );
+  }
+  final String id;
+  final String categoryId;
+  final String entityId;
+  final String scenarioId;
+  final Map<String, Object> answers;
+  final Map<String, List<String>> photos;
+  final Map<String, List<Map<String, Object>>> tables;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "categoryId": categoryId,
+    "entityId": entityId,
+    "scenarioId": scenarioId,
+    "answers": answers.map((key, item) => MapEntry(key, item)),
+    "photos": photos.map(
+      (key, item) =>
+          MapEntry(key, item.map((item) => item).toList(growable: false)),
+    ),
+    "tables": tables.map(
+      (key, item) => MapEntry(
+        key,
+        item
+            .map((item) => item.map((key, item) => MapEntry(key, item)))
+            .toList(growable: false),
+      ),
+    ),
+  };
+}
+
+final class GeoPoint {
+  const GeoPoint({required this.latitude, required this.longitude});
+  factory GeoPoint.fromJson(Object? value) {
+    if (!_modelValid(value, "GeoPoint"))
+      throw const FormatException('Invalid GeoPoint');
+    final data = _record(value);
+    return GeoPoint(
+      latitude: data["latitude"] as num,
+      longitude: data["longitude"] as num,
+    );
+  }
+  final num latitude;
+  final num longitude;
+  Map<String, Object?> toJson() => {
+    "latitude": latitude,
+    "longitude": longitude,
+  };
+}
+
+final class MapConfiguration {
+  const MapConfiguration({
+    required this.urlTemplate,
+    required this.attribution,
+    required this.attributionUrl,
+    required this.userAgent,
+    required this.initialCenter,
+    required this.initialZoom,
+  });
+  factory MapConfiguration.fromJson(Object? value) {
+    if (!_modelValid(value, "MapConfiguration"))
+      throw const FormatException('Invalid MapConfiguration');
+    final data = _record(value);
+    return MapConfiguration(
+      urlTemplate: data["urlTemplate"] as String,
+      attribution: data["attribution"] as String,
+      attributionUrl: data["attributionUrl"] as String,
+      userAgent: data["userAgent"] as String,
+      initialCenter: GeoPoint.fromJson(data["initialCenter"]),
+      initialZoom: data["initialZoom"] as int,
+    );
+  }
+  final String urlTemplate;
+  final String attribution;
+  final String attributionUrl;
+  final String userAgent;
+  final GeoPoint initialCenter;
+  final int initialZoom;
+  Map<String, Object?> toJson() => {
+    "urlTemplate": urlTemplate,
+    "attribution": attribution,
+    "attributionUrl": attributionUrl,
+    "userAgent": userAgent,
+    "initialCenter": initialCenter.toJson(),
+    "initialZoom": initialZoom,
+  };
+}
+
+final class PrivateAddressDetails {
+  const PrivateAddressDetails({
+    this.building,
+    this.floor,
+    this.unit,
+    this.legacyAddress,
+  });
+  factory PrivateAddressDetails.fromJson(Object? value) {
+    if (!_modelValid(value, "PrivateAddressDetails"))
+      throw const FormatException('Invalid PrivateAddressDetails');
+    final data = _record(value);
+    return PrivateAddressDetails(
+      building: data["building"] == null ? null : data["building"] as String,
+      floor: data["floor"] == null ? null : data["floor"] as String,
+      unit: data["unit"] == null ? null : data["unit"] as String,
+      legacyAddress: data["legacyAddress"] == null
+          ? null
+          : data["legacyAddress"] as String,
+    );
+  }
+  final String? building;
+  final String? floor;
+  final String? unit;
+  final String? legacyAddress;
+  Map<String, Object?> toJson() => {
+    if (building != null) "building": building == null ? null : building!,
+    if (floor != null) "floor": floor == null ? null : floor!,
+    if (unit != null) "unit": unit == null ? null : unit!,
+    if (legacyAddress != null)
+      "legacyAddress": legacyAddress == null ? null : legacyAddress!,
+  };
+}
+
+final class JobDraft {
+  const JobDraft({
+    required this.items,
+    required this.cep,
+    required this.publicAddress,
+    required this.address,
+    this.point,
+    this.details,
+  });
+  factory JobDraft.fromJson(Object? value) {
+    if (!_modelValid(value, "JobDraft"))
+      throw const FormatException('Invalid JobDraft');
+    final data = _record(value);
+    return JobDraft(
+      items: (data["items"] as List<Object?>)
+          .map((item) => ScopeItem.fromJson(item))
+          .toList(growable: false),
+      cep: DecimalMoney(data["cep"] as String),
+      publicAddress: data["publicAddress"] as String,
+      address: data["address"] as String,
+      point: data["point"] == null ? null : GeoPoint.fromJson(data["point"]),
+      details: data["details"] == null
+          ? null
+          : PrivateAddressDetails.fromJson(data["details"]),
+    );
+  }
+  final List<ScopeItem> items;
+  final DecimalMoney cep;
+  final String publicAddress;
+  final String address;
+  final GeoPoint? point;
+  final PrivateAddressDetails? details;
+  Map<String, Object?> toJson() => {
+    "items": items.map((item) => item.toJson()).toList(growable: false),
+    "cep": cep.value,
+    "publicAddress": publicAddress,
+    "address": address,
+    if (point != null) "point": point == null ? null : point!.toJson(),
+    if (details != null) "details": details == null ? null : details!.toJson(),
+  };
+}
+
+final class MasterSpecialization {
+  const MasterSpecialization({
+    required this.categoryIds,
+    required this.entityIds,
+  });
+  factory MasterSpecialization.fromJson(Object? value) {
+    if (!_modelValid(value, "MasterSpecialization"))
+      throw const FormatException('Invalid MasterSpecialization');
+    final data = _record(value);
+    return MasterSpecialization(
+      categoryIds: (data["categoryIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      entityIds: (data["entityIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+    );
+  }
+  final List<String> categoryIds;
+  final List<String> entityIds;
+  Map<String, Object?> toJson() => {
+    "categoryIds": categoryIds.map((item) => item).toList(growable: false),
+    "entityIds": entityIds.map((item) => item).toList(growable: false),
+  };
+}
+
+final class TextRevisionReference {
+  const TextRevisionReference({required this.textId, required this.revision});
+  factory TextRevisionReference.fromJson(Object? value) {
+    if (!_modelValid(value, "TextRevisionReference"))
+      throw const FormatException('Invalid TextRevisionReference');
+    final data = _record(value);
+    return TextRevisionReference(
+      textId: data["textId"] as String,
+      revision: data["revision"] as int,
+    );
+  }
+  final String textId;
+  final int revision;
+  Map<String, Object?> toJson() => {"textId": textId, "revision": revision};
+}
+
+final class ExactRate {
+  const ExactRate({required this.numerator, required this.denominator});
+  factory ExactRate.fromJson(Object? value) {
+    if (!_modelValid(value, "ExactRate"))
+      throw const FormatException('Invalid ExactRate');
+    final data = _record(value);
+    return ExactRate(
+      numerator: DecimalMoney(data["numerator"] as String),
+      denominator: DecimalMoney(data["denominator"] as String),
+    );
+  }
+  final DecimalMoney numerator;
+  final DecimalMoney denominator;
+  Map<String, Object?> toJson() => {
+    "numerator": numerator.value,
+    "denominator": denominator.value,
+  };
+}
+
+final class RetentionPeriod {
+  const RetentionPeriod({required this.value, required this.unit});
+  factory RetentionPeriod.fromJson(Object? value) {
+    if (!_modelValid(value, "RetentionPeriod"))
+      throw const FormatException('Invalid RetentionPeriod');
+    final data = _record(value);
+    return RetentionPeriod(
+      value: data["value"] as int,
+      unit: data["unit"] as String,
+    );
+  }
+  final int value;
+  final String unit;
+  Map<String, Object?> toJson() => {"value": value, "unit": unit};
+}
+
+final class PolicyConfiguration {
+  const PolicyConfiguration({
+    required this.version,
+    required this.effectiveAt,
+    required this.initialDuration,
+    required this.initialAutoClose,
+    required this.repeatDurations,
+    required this.repeatFloor,
+    required this.negotiationFirstReminder,
+    required this.negotiationRepeatReminder,
+    required this.paymentSelectionTimeout,
+    this.providerConfirmation,
+    required this.clientPaymentRoutes,
+    required this.masterPayoutRoutes,
+    this.repaymentRoutes,
+    required this.commission,
+    required this.globalDebtThreshold,
+    required this.mutualCancellationFee,
+    required this.falseCallFee,
+    required this.falseCallMasterShare,
+    required this.cancellationResponse,
+    required this.cancellationReminder,
+    required this.inactivityFirstReminder,
+    required this.inactivityRepeatReminder,
+    required this.inactivityThreshold,
+    required this.historyLimit,
+    required this.communicationRetention,
+    required this.evidenceRetention,
+    required this.financialRetention,
+    required this.auditRetention,
+    required this.accountRetention,
+    required this.locales,
+    this.supportRequestPhotoLimit,
+  });
+  factory PolicyConfiguration.fromJson(Object? value) {
+    if (!_modelValid(value, "PolicyConfiguration"))
+      throw const FormatException('Invalid PolicyConfiguration');
+    final data = _record(value);
+    return PolicyConfiguration(
+      version: data["version"] as String,
+      effectiveAt: data["effectiveAt"] as int,
+      initialDuration: data["initialDuration"] as int,
+      initialAutoClose: data["initialAutoClose"] as bool,
+      repeatDurations: (data["repeatDurations"] as List<Object?>)
+          .map((item) => item as int)
+          .toList(growable: false),
+      repeatFloor: data["repeatFloor"] as int,
+      negotiationFirstReminder: data["negotiationFirstReminder"] as int,
+      negotiationRepeatReminder: data["negotiationRepeatReminder"] as int,
+      paymentSelectionTimeout: data["paymentSelectionTimeout"] as int,
+      providerConfirmation: data["providerConfirmation"] == null
+          ? null
+          : data["providerConfirmation"] as int,
+      clientPaymentRoutes: (data["clientPaymentRoutes"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      masterPayoutRoutes: (data["masterPayoutRoutes"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      repaymentRoutes: data["repaymentRoutes"] == null
+          ? null
+          : (data["repaymentRoutes"] as List<Object?>)
+                .map((item) => item as String)
+                .toList(growable: false),
+      commission: ExactRate.fromJson(data["commission"]),
+      globalDebtThreshold: DecimalMoney(data["globalDebtThreshold"] as String),
+      mutualCancellationFee: ExactRate.fromJson(data["mutualCancellationFee"]),
+      falseCallFee: ExactRate.fromJson(data["falseCallFee"]),
+      falseCallMasterShare: ExactRate.fromJson(data["falseCallMasterShare"]),
+      cancellationResponse: data["cancellationResponse"] as int,
+      cancellationReminder: data["cancellationReminder"] as int,
+      inactivityFirstReminder: data["inactivityFirstReminder"] as int,
+      inactivityRepeatReminder: data["inactivityRepeatReminder"] as int,
+      inactivityThreshold: data["inactivityThreshold"] as int,
+      historyLimit: data["historyLimit"] as int,
+      communicationRetention: RetentionPeriod.fromJson(
+        data["communicationRetention"],
+      ),
+      evidenceRetention: RetentionPeriod.fromJson(data["evidenceRetention"]),
+      financialRetention: RetentionPeriod.fromJson(data["financialRetention"]),
+      auditRetention: RetentionPeriod.fromJson(data["auditRetention"]),
+      accountRetention: RetentionPeriod.fromJson(data["accountRetention"]),
+      locales: (data["locales"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      supportRequestPhotoLimit: data["supportRequestPhotoLimit"] == null
+          ? null
+          : data["supportRequestPhotoLimit"] as int,
+    );
+  }
+  final String version;
+  final int effectiveAt;
+  final int initialDuration;
+  final bool initialAutoClose;
+  final List<int> repeatDurations;
+  final int repeatFloor;
+  final int negotiationFirstReminder;
+  final int negotiationRepeatReminder;
+  final int paymentSelectionTimeout;
+  final int? providerConfirmation;
+  final List<String> clientPaymentRoutes;
+  final List<String> masterPayoutRoutes;
+  final List<String>? repaymentRoutes;
+  final ExactRate commission;
+  final DecimalMoney globalDebtThreshold;
+  final ExactRate mutualCancellationFee;
+  final ExactRate falseCallFee;
+  final ExactRate falseCallMasterShare;
+  final int cancellationResponse;
+  final int cancellationReminder;
+  final int inactivityFirstReminder;
+  final int inactivityRepeatReminder;
+  final int inactivityThreshold;
+  final int historyLimit;
+  final RetentionPeriod communicationRetention;
+  final RetentionPeriod evidenceRetention;
+  final RetentionPeriod financialRetention;
+  final RetentionPeriod auditRetention;
+  final RetentionPeriod accountRetention;
+  final List<String> locales;
+  final int? supportRequestPhotoLimit;
+  Map<String, Object?> toJson() => {
+    "version": version,
+    "effectiveAt": effectiveAt,
+    "initialDuration": initialDuration,
+    "initialAutoClose": initialAutoClose,
+    "repeatDurations": repeatDurations
+        .map((item) => item)
+        .toList(growable: false),
+    "repeatFloor": repeatFloor,
+    "negotiationFirstReminder": negotiationFirstReminder,
+    "negotiationRepeatReminder": negotiationRepeatReminder,
+    "paymentSelectionTimeout": paymentSelectionTimeout,
+    if (providerConfirmation != null)
+      "providerConfirmation": providerConfirmation == null
+          ? null
+          : providerConfirmation!,
+    "clientPaymentRoutes": clientPaymentRoutes
+        .map((item) => item)
+        .toList(growable: false),
+    "masterPayoutRoutes": masterPayoutRoutes
+        .map((item) => item)
+        .toList(growable: false),
+    if (repaymentRoutes != null)
+      "repaymentRoutes": repaymentRoutes == null
+          ? null
+          : repaymentRoutes!.map((item) => item).toList(growable: false),
+    "commission": commission.toJson(),
+    "globalDebtThreshold": globalDebtThreshold.value,
+    "mutualCancellationFee": mutualCancellationFee.toJson(),
+    "falseCallFee": falseCallFee.toJson(),
+    "falseCallMasterShare": falseCallMasterShare.toJson(),
+    "cancellationResponse": cancellationResponse,
+    "cancellationReminder": cancellationReminder,
+    "inactivityFirstReminder": inactivityFirstReminder,
+    "inactivityRepeatReminder": inactivityRepeatReminder,
+    "inactivityThreshold": inactivityThreshold,
+    "historyLimit": historyLimit,
+    "communicationRetention": communicationRetention.toJson(),
+    "evidenceRetention": evidenceRetention.toJson(),
+    "financialRetention": financialRetention.toJson(),
+    "auditRetention": auditRetention.toJson(),
+    "accountRetention": accountRetention.toJson(),
+    "locales": locales.map((item) => item).toList(growable: false),
+    if (supportRequestPhotoLimit != null)
+      "supportRequestPhotoLimit": supportRequestPhotoLimit == null
+          ? null
+          : supportRequestPhotoLimit!,
+  };
+}
+
+final class PolicyRevision {
+  const PolicyRevision({required this.version, required this.effectiveAt});
+  factory PolicyRevision.fromJson(Object? value) {
+    if (!_modelValid(value, "PolicyRevision"))
+      throw const FormatException('Invalid PolicyRevision');
+    final data = _record(value);
+    return PolicyRevision(
+      version: data["version"] as String,
+      effectiveAt: data["effectiveAt"] as int,
+    );
+  }
+  final String version;
+  final int effectiveAt;
+  Map<String, Object?> toJson() => {
+    "version": version,
+    "effectiveAt": effectiveAt,
+  };
+}
+
+final class SessionCapabilities {
+  const SessionCapabilities({
+    required this.catalog,
+    required this.support,
+    required this.policy,
+    required this.settingsAdmitted,
+    required this.audit,
+    this.finance,
+    this.administration,
+    this.resolution,
+    this.repaymentSettings,
+  });
+  factory SessionCapabilities.fromJson(Object? value) {
+    if (!_modelValid(value, "SessionCapabilities"))
+      throw const FormatException('Invalid SessionCapabilities');
+    final data = _record(value);
+    return SessionCapabilities(
+      catalog: data["catalog"] as bool,
+      support: data["support"] as bool,
+      policy: data["policy"] as bool,
+      settingsAdmitted: data["settingsAdmitted"] as bool,
+      audit: data["audit"] as bool,
+      finance: data["finance"] == null ? null : data["finance"] as bool,
+      administration: data["administration"] == null
+          ? null
+          : data["administration"] as bool,
+      resolution: data["resolution"] == null
+          ? null
+          : data["resolution"] as bool,
+      repaymentSettings: data["repaymentSettings"] == null
+          ? null
+          : data["repaymentSettings"] as bool,
+    );
+  }
+  final bool catalog;
+  final bool support;
+  final bool policy;
+  final bool settingsAdmitted;
+  final bool audit;
+  final bool? finance;
+  final bool? administration;
+  final bool? resolution;
+  final bool? repaymentSettings;
+  Map<String, Object?> toJson() => {
+    "catalog": catalog,
+    "support": support,
+    "policy": policy,
+    "settingsAdmitted": settingsAdmitted,
+    "audit": audit,
+    if (finance != null) "finance": finance == null ? null : finance!,
+    if (administration != null)
+      "administration": administration == null ? null : administration!,
+    if (resolution != null)
+      "resolution": resolution == null ? null : resolution!,
+    if (repaymentSettings != null)
+      "repaymentSettings": repaymentSettings == null
+          ? null
+          : repaymentSettings!,
+  };
+}
+
+final class AdministrativeWork {
+  const AdministrativeWork({
+    required this.support,
+    required this.finance,
+    required this.inbox,
+  });
+  factory AdministrativeWork.fromJson(Object? value) {
+    if (!_modelValid(value, "AdministrativeWork"))
+      throw const FormatException('Invalid AdministrativeWork');
+    final data = _record(value);
+    return AdministrativeWork(
+      support: data["support"] == null ? null : data["support"] as int,
+      finance: data["finance"] == null ? null : data["finance"] as int,
+      inbox: data["inbox"] == null ? null : data["inbox"] as int,
+    );
+  }
+  final int? support;
+  final int? finance;
+  final int? inbox;
+  Map<String, Object?> toJson() => {
+    "support": support == null ? null : support!,
+    "finance": finance == null ? null : finance!,
+    "inbox": inbox == null ? null : inbox!,
+  };
+}
+
+final class AdministrativeAction {
+  const AdministrativeAction({
+    required this.action,
+    this.userId,
+    this.permissions,
+    this.expiresAt,
+    this.seats,
+    this.proof,
+    this.address,
+    this.enabled,
+    this.secret,
+  });
+  factory AdministrativeAction.fromJson(Object? value) {
+    if (!_modelValid(value, "AdministrativeAction"))
+      throw const FormatException('Invalid AdministrativeAction');
+    final data = _record(value);
+    return AdministrativeAction(
+      action: data["action"] as String,
+      userId: data["userId"] == null ? null : data["userId"] as String,
+      permissions: data["permissions"] == null
+          ? null
+          : (data["permissions"] as List<Object?>)
+                .map((item) => item as String)
+                .toList(growable: false),
+      expiresAt: data["expiresAt"] == null ? null : data["expiresAt"] as int,
+      seats: data["seats"] == null ? null : data["seats"] as int,
+      proof: data["proof"] == null ? null : data["proof"] as String,
+      address: data["address"] == null ? null : data["address"] as String,
+      enabled: data["enabled"] == null ? null : data["enabled"] as bool,
+      secret: data["secret"] == null ? null : data["secret"] as String,
+    );
+  }
+  final String action;
+  final String? userId;
+  final List<String>? permissions;
+  final int? expiresAt;
+  final int? seats;
+  final String? proof;
+  final String? address;
+  final bool? enabled;
+  final String? secret;
+  Map<String, Object?> toJson() => {
+    "action": action,
+    if (userId != null) "userId": userId == null ? null : userId!,
+    if (permissions != null)
+      "permissions": permissions == null
+          ? null
+          : permissions!.map((item) => item).toList(growable: false),
+    if (expiresAt != null) "expiresAt": expiresAt == null ? null : expiresAt!,
+    if (seats != null) "seats": seats == null ? null : seats!,
+    if (proof != null) "proof": proof == null ? null : proof!,
+    if (address != null) "address": address == null ? null : address!,
+    if (enabled != null) "enabled": enabled == null ? null : enabled!,
+    if (secret != null) "secret": secret == null ? null : secret!,
+  };
+}
+
+final class AdministrativeEnvelope {
+  const AdministrativeEnvelope({
+    required this.operationId,
+    required this.action,
+  });
+  factory AdministrativeEnvelope.fromJson(Object? value) {
+    if (!_modelValid(value, "AdministrativeEnvelope"))
+      throw const FormatException('Invalid AdministrativeEnvelope');
+    final data = _record(value);
+    return AdministrativeEnvelope(
+      operationId: data["operationId"] as String,
+      action: AdministrativeAction.fromJson(data["action"]),
+    );
+  }
+  final String operationId;
+  final AdministrativeAction action;
+  Map<String, Object?> toJson() => {
+    "operationId": operationId,
+    "action": action.toJson(),
+  };
+}
+
+final class AdministrativeDelegation {
+  const AdministrativeDelegation({
+    required this.permissions,
+    required this.expiresAt,
+    required this.expiredAt,
+  });
+  factory AdministrativeDelegation.fromJson(Object? value) {
+    if (!_modelValid(value, "AdministrativeDelegation"))
+      throw const FormatException('Invalid AdministrativeDelegation');
+    final data = _record(value);
+    return AdministrativeDelegation(
+      permissions: (data["permissions"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      expiresAt: data["expiresAt"] == null ? null : data["expiresAt"] as int,
+      expiredAt: data["expiredAt"] == null ? null : data["expiredAt"] as int,
+    );
+  }
+  final List<String> permissions;
+  final int? expiresAt;
+  final int? expiredAt;
+  Map<String, Object?> toJson() => {
+    "permissions": permissions.map((item) => item).toList(growable: false),
+    "expiresAt": expiresAt == null ? null : expiresAt!,
+    "expiredAt": expiredAt == null ? null : expiredAt!,
+  };
+}
+
+final class AdministrativeEmployee {
+  const AdministrativeEmployee({
+    required this.userId,
+    required this.active,
+    required this.permissions,
+    required this.delegation,
+    this.settingsConfigured,
+    this.displayName,
+  });
+  factory AdministrativeEmployee.fromJson(Object? value) {
+    if (!_modelValid(value, "AdministrativeEmployee"))
+      throw const FormatException('Invalid AdministrativeEmployee');
+    final data = _record(value);
+    return AdministrativeEmployee(
+      userId: data["userId"] as String,
+      active: data["active"] as bool,
+      permissions: (data["permissions"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      delegation: data["delegation"] == null
+          ? null
+          : AdministrativeDelegation.fromJson(data["delegation"]),
+      settingsConfigured: data["settingsConfigured"] == null
+          ? null
+          : data["settingsConfigured"] as bool,
+      displayName: data["displayName"] == null
+          ? null
+          : data["displayName"] as String,
+    );
+  }
+  final String userId;
+  final bool active;
+  final List<String> permissions;
+  final AdministrativeDelegation? delegation;
+  final bool? settingsConfigured;
+  final String? displayName;
+  Map<String, Object?> toJson() => {
+    "userId": userId,
+    "active": active,
+    "permissions": permissions.map((item) => item).toList(growable: false),
+    "delegation": delegation == null ? null : delegation!.toJson(),
+    if (settingsConfigured != null)
+      "settingsConfigured": settingsConfigured == null
+          ? null
+          : settingsConfigured!,
+    if (displayName != null)
+      "displayName": displayName == null ? null : displayName!,
+  };
+}
+
+final class AdministrativeEmail {
+  const AdministrativeEmail({
+    required this.address,
+    required this.enabled,
+    required this.verified,
+    required this.revision,
+  });
+  factory AdministrativeEmail.fromJson(Object? value) {
+    if (!_modelValid(value, "AdministrativeEmail"))
+      throw const FormatException('Invalid AdministrativeEmail');
+    final data = _record(value);
+    return AdministrativeEmail(
+      address: data["address"] as String,
+      enabled: data["enabled"] as bool,
+      verified: data["verified"] as bool,
+      revision: data["revision"] as int,
+    );
+  }
+  final String address;
+  final bool enabled;
+  final bool verified;
+  final int revision;
+  Map<String, Object?> toJson() => {
+    "address": address,
+    "enabled": enabled,
+    "verified": verified,
+    "revision": revision,
+  };
+}
+
+final class AdministrationView {
+  const AdministrationView({
+    required this.level,
+    required this.canManage,
+    this.admitted,
+    required this.scope,
+    required this.expiresAt,
+    required this.stepUpUntil,
+    required this.seats,
+    required this.staff,
+    required this.email,
+  });
+  factory AdministrationView.fromJson(Object? value) {
+    if (!_modelValid(value, "AdministrationView"))
+      throw const FormatException('Invalid AdministrationView');
+    final data = _record(value);
+    return AdministrationView(
+      level: data["level"] as String,
+      canManage: data["canManage"] as bool,
+      admitted: data["admitted"] == null ? null : data["admitted"] as bool,
+      scope: (data["scope"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      expiresAt: data["expiresAt"] == null ? null : data["expiresAt"] as int,
+      stepUpUntil: data["stepUpUntil"] as int,
+      seats: data["seats"] as int,
+      staff: (data["staff"] as List<Object?>)
+          .map((item) => AdministrativeEmployee.fromJson(item))
+          .toList(growable: false),
+      email: data["email"] == null
+          ? null
+          : AdministrativeEmail.fromJson(data["email"]),
+    );
+  }
+  final String level;
+  final bool canManage;
+  final bool? admitted;
+  final List<String> scope;
+  final int? expiresAt;
+  final int stepUpUntil;
+  final int seats;
+  final List<AdministrativeEmployee> staff;
+  final AdministrativeEmail? email;
+  Map<String, Object?> toJson() => {
+    "level": level,
+    "canManage": canManage,
+    if (admitted != null) "admitted": admitted == null ? null : admitted!,
+    "scope": scope.map((item) => item).toList(growable: false),
+    "expiresAt": expiresAt == null ? null : expiresAt!,
+    "stepUpUntil": stepUpUntil,
+    "seats": seats,
+    "staff": staff.map((item) => item.toJson()).toList(growable: false),
+    "email": email == null ? null : email!.toJson(),
+  };
+}
+
+final class LanguageNotice {
+  const LanguageNotice({required this.language, required this.pending});
+  factory LanguageNotice.fromJson(Object? value) {
+    if (!_modelValid(value, "LanguageNotice"))
+      throw const FormatException('Invalid LanguageNotice');
+    final data = _record(value);
+    return LanguageNotice(
+      language: data["language"] as String,
+      pending: data["pending"] as bool,
+    );
+  }
+  final String language;
+  final bool pending;
+  Map<String, Object?> toJson() => {"language": language, "pending": pending};
+}
+
+final class LocalizedJobLabel {
+  const LocalizedJobLabel({required this.locale, required this.text});
+  factory LocalizedJobLabel.fromJson(Object? value) {
+    if (!_modelValid(value, "LocalizedJobLabel"))
+      throw const FormatException('Invalid LocalizedJobLabel');
+    final data = _record(value);
+    return LocalizedJobLabel(
+      locale: data["locale"] as String,
+      text: data["text"] as String,
+    );
+  }
+  final String locale;
+  final String text;
+  Map<String, Object?> toJson() => {"locale": locale, "text": text};
+}
+
+final class DialogProjection {
+  const DialogProjection({
+    required this.id,
+    required this.context,
+    required this.mode,
+    required this.jobId,
+    this.masterId,
+    required this.basis,
+    required this.basisId,
+    required this.userRole,
+    this.counterpartId,
+    this.counterpartName,
+    this.jobLabels,
+    this.actionDeadlines,
+    this.closedAt,
+    this.publishedAt,
+    this.publicationProtected,
+    this.closedByExpiry,
+    this.deadlineKind,
+    required this.canSend,
+    required this.canPhoto,
+    required this.canTerminate,
+    required this.canClose,
+    required this.deadline,
+    required this.reminderAt,
+    required this.languageNotice,
+    required this.lastMessageAt,
+  });
+  factory DialogProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "DialogProjection"))
+      throw const FormatException('Invalid DialogProjection');
+    final data = _record(value);
+    return DialogProjection(
+      id: data["id"] as String,
+      context: data["context"] as String,
+      mode: data["mode"] as String,
+      jobId: data["jobId"] == null ? null : data["jobId"] as String,
+      masterId: data["masterId"] == null ? null : data["masterId"] as String,
+      basis: data["basis"] == null ? null : data["basis"] as String,
+      basisId: data["basisId"] == null ? null : data["basisId"] as String,
+      userRole: data["userRole"] == null ? null : data["userRole"] as String,
+      counterpartId: data["counterpartId"] == null
+          ? null
+          : data["counterpartId"] as String,
+      counterpartName: data["counterpartName"] == null
+          ? null
+          : data["counterpartName"] as String,
+      jobLabels: data["jobLabels"] == null
+          ? null
+          : (data["jobLabels"] as List<Object?>)
+                .map((item) => LocalizedJobLabel.fromJson(item))
+                .toList(growable: false),
+      actionDeadlines: data["actionDeadlines"] == null
+          ? null
+          : (data["actionDeadlines"] as List<Object?>)
+                .map((item) => ActionDeadline.fromJson(item))
+                .toList(growable: false),
+      closedAt: data["closedAt"] == null ? null : data["closedAt"] as int,
+      publishedAt: data["publishedAt"] == null
+          ? null
+          : data["publishedAt"] as int,
+      publicationProtected: data["publicationProtected"] == null
+          ? null
+          : data["publicationProtected"] as bool,
+      closedByExpiry: data["closedByExpiry"] == null
+          ? null
+          : data["closedByExpiry"] as bool,
+      deadlineKind: data["deadlineKind"] == null
+          ? null
+          : data["deadlineKind"] as String,
+      canSend: data["canSend"] as bool,
+      canPhoto: data["canPhoto"] as bool,
+      canTerminate: data["canTerminate"] as bool,
+      canClose: data["canClose"] as bool,
+      deadline: data["deadline"] == null ? null : data["deadline"] as int,
+      reminderAt: data["reminderAt"] == null ? null : data["reminderAt"] as int,
+      languageNotice: data["languageNotice"] == null
+          ? null
+          : LanguageNotice.fromJson(data["languageNotice"]),
+      lastMessageAt: data["lastMessageAt"] == null
+          ? null
+          : data["lastMessageAt"] as int,
+    );
+  }
+  final String id;
+  final String context;
+  final String mode;
+  final String? jobId;
+  final String? masterId;
+  final String? basis;
+  final String? basisId;
+  final String? userRole;
+  final String? counterpartId;
+  final String? counterpartName;
+  final List<LocalizedJobLabel>? jobLabels;
+  final List<ActionDeadline>? actionDeadlines;
+  final int? closedAt;
+  final int? publishedAt;
+  final bool? publicationProtected;
+  final bool? closedByExpiry;
+  final String? deadlineKind;
+  final bool canSend;
+  final bool canPhoto;
+  final bool canTerminate;
+  final bool canClose;
+  final int? deadline;
+  final int? reminderAt;
+  final LanguageNotice? languageNotice;
+  final int? lastMessageAt;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "context": context,
+    "mode": mode,
+    "jobId": jobId == null ? null : jobId!,
+    if (masterId != null) "masterId": masterId == null ? null : masterId!,
+    "basis": basis == null ? null : basis!,
+    "basisId": basisId == null ? null : basisId!,
+    "userRole": userRole == null ? null : userRole!,
+    if (counterpartId != null)
+      "counterpartId": counterpartId == null ? null : counterpartId!,
+    if (counterpartName != null)
+      "counterpartName": counterpartName == null ? null : counterpartName!,
+    if (jobLabels != null)
+      "jobLabels": jobLabels == null
+          ? null
+          : jobLabels!.map((item) => item.toJson()).toList(growable: false),
+    if (actionDeadlines != null)
+      "actionDeadlines": actionDeadlines == null
+          ? null
+          : actionDeadlines!
+                .map((item) => item.toJson())
+                .toList(growable: false),
+    if (closedAt != null) "closedAt": closedAt == null ? null : closedAt!,
+    if (publishedAt != null)
+      "publishedAt": publishedAt == null ? null : publishedAt!,
+    if (publicationProtected != null)
+      "publicationProtected": publicationProtected == null
+          ? null
+          : publicationProtected!,
+    if (closedByExpiry != null)
+      "closedByExpiry": closedByExpiry == null ? null : closedByExpiry!,
+    if (deadlineKind != null)
+      "deadlineKind": deadlineKind == null ? null : deadlineKind!,
+    "canSend": canSend,
+    "canPhoto": canPhoto,
+    "canTerminate": canTerminate,
+    "canClose": canClose,
+    "deadline": deadline == null ? null : deadline!,
+    "reminderAt": reminderAt == null ? null : reminderAt!,
+    "languageNotice": languageNotice == null ? null : languageNotice!.toJson(),
+    "lastMessageAt": lastMessageAt == null ? null : lastMessageAt!,
+  };
+}
+
+final class NotificationPreference {
+  const NotificationPreference({
+    required this.userId,
+    this.role,
+    required this.eventTypes,
+    required this.channels,
+    required this.soundRequested,
+  });
+  factory NotificationPreference.fromJson(Object? value) {
+    if (!_modelValid(value, "NotificationPreference"))
+      throw const FormatException('Invalid NotificationPreference');
+    final data = _record(value);
+    return NotificationPreference(
+      userId: data["userId"] as String,
+      role: data["role"] == null ? null : data["role"] as String,
+      eventTypes: (data["eventTypes"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      channels: (data["channels"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      soundRequested: data["soundRequested"] as bool,
+    );
+  }
+  final String userId;
+  final String? role;
+  final List<String> eventTypes;
+  final List<String> channels;
+  final bool soundRequested;
+  Map<String, Object?> toJson() => {
+    "userId": userId,
+    if (role != null) "role": role == null ? null : role!,
+    "eventTypes": eventTypes.map((item) => item).toList(growable: false),
+    "channels": channels.map((item) => item).toList(growable: false),
+    "soundRequested": soundRequested,
+  };
+}
+
+final class ResolutionFacts {
+  const ResolutionFacts({
+    required this.arrived,
+    required this.partialWork,
+    required this.voluntaryRefusalProven,
+    required this.acceptanceReviewed,
+    required this.historyReviewed,
+  });
+  factory ResolutionFacts.fromJson(Object? value) {
+    if (!_modelValid(value, "ResolutionFacts"))
+      throw const FormatException('Invalid ResolutionFacts');
+    final data = _record(value);
+    return ResolutionFacts(
+      arrived: data["arrived"] as bool,
+      partialWork: data["partialWork"] as bool,
+      voluntaryRefusalProven: data["voluntaryRefusalProven"] as bool,
+      acceptanceReviewed: data["acceptanceReviewed"] as bool,
+      historyReviewed: data["historyReviewed"] as bool,
+    );
+  }
+  final bool arrived;
+  final bool partialWork;
+  final bool voluntaryRefusalProven;
+  final bool acceptanceReviewed;
+  final bool historyReviewed;
+  Map<String, Object?> toJson() => {
+    "arrived": arrived,
+    "partialWork": partialWork,
+    "voluntaryRefusalProven": voluntaryRefusalProven,
+    "acceptanceReviewed": acceptanceReviewed,
+    "historyReviewed": historyReviewed,
+  };
+}
+
+final class ResolutionShares {
+  const ResolutionShares({
+    required this.clientRefund,
+    required this.masterCompensation,
+  });
+  factory ResolutionShares.fromJson(Object? value) {
+    if (!_modelValid(value, "ResolutionShares"))
+      throw const FormatException('Invalid ResolutionShares');
+    final data = _record(value);
+    return ResolutionShares(
+      clientRefund: DecimalMoney(data["clientRefund"] as String),
+      masterCompensation: DecimalMoney(data["masterCompensation"] as String),
+    );
+  }
+  final DecimalMoney clientRefund;
+  final DecimalMoney masterCompensation;
+  Map<String, Object?> toJson() => {
+    "clientRefund": clientRefund.value,
+    "masterCompensation": masterCompensation.value,
+  };
+}
+
+final class ResolutionDecisionInput {
+  const ResolutionDecisionInput({
+    required this.id,
+    required this.type,
+    required this.reason,
+    required this.evidence,
+    required this.facts,
+    this.shares,
+  });
+  factory ResolutionDecisionInput.fromJson(Object? value) {
+    if (!_modelValid(value, "ResolutionDecisionInput"))
+      throw const FormatException('Invalid ResolutionDecisionInput');
+    final data = _record(value);
+    return ResolutionDecisionInput(
+      id: data["id"] as String,
+      type: data["type"] as String,
+      reason: data["reason"] as String,
+      evidence: (data["evidence"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      facts: ResolutionFacts.fromJson(data["facts"]),
+      shares: data["shares"] == null
+          ? null
+          : ResolutionShares.fromJson(data["shares"]),
+    );
+  }
+  final String id;
+  final String type;
+  final String reason;
+  final List<String> evidence;
+  final ResolutionFacts facts;
+  final ResolutionShares? shares;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "type": type,
+    "reason": reason,
+    "evidence": evidence.map((item) => item).toList(growable: false),
+    "facts": facts.toJson(),
+    if (shares != null) "shares": shares == null ? null : shares!.toJson(),
+  };
+}
+
+final class JobProjection {
+  const JobProjection({
+    required this.id,
+    required this.state,
+    required this.items,
+    required this.cep,
+    required this.fap,
+    required this.publicAddress,
+    this.building,
+    required this.address,
+    required this.chatId,
+    required this.completedAt,
+    required this.acceptedAt,
+    this.point,
+    this.details,
+    this.draftRevision,
+  });
+  factory JobProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "JobProjection"))
+      throw const FormatException('Invalid JobProjection');
+    final data = _record(value);
+    return JobProjection(
+      id: data["id"] as String,
+      state: data["state"] as String,
+      items: (data["items"] as List<Object?>)
+          .map((item) => ScopeItem.fromJson(item))
+          .toList(growable: false),
+      cep: DecimalMoney(data["cep"] as String),
+      fap: data["fap"] == null ? null : DecimalMoney(data["fap"] as String),
+      publicAddress: data["publicAddress"] as String,
+      building: data["building"] == null ? null : data["building"] as String,
+      address: data["address"] == null ? null : data["address"] as String,
+      chatId: data["chatId"] == null ? null : data["chatId"] as String,
+      completedAt: data["completedAt"] == null
+          ? null
+          : data["completedAt"] as int,
+      acceptedAt: data["acceptedAt"] == null ? null : data["acceptedAt"] as int,
+      point: data["point"] == null ? null : GeoPoint.fromJson(data["point"]),
+      details: data["details"] == null
+          ? null
+          : PrivateAddressDetails.fromJson(data["details"]),
+      draftRevision: data["draftRevision"] == null
+          ? null
+          : data["draftRevision"] as String,
+    );
+  }
+  final String id;
+  final String state;
+  final List<ScopeItem> items;
+  final DecimalMoney cep;
+  final DecimalMoney? fap;
+  final String publicAddress;
+  final String? building;
+  final String? address;
+  final String? chatId;
+  final int? completedAt;
+  final int? acceptedAt;
+  final GeoPoint? point;
+  final PrivateAddressDetails? details;
+  final String? draftRevision;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "state": state,
+    "items": items.map((item) => item.toJson()).toList(growable: false),
+    "cep": cep.value,
+    "fap": fap == null ? null : fap!.value,
+    "publicAddress": publicAddress,
+    if (building != null) "building": building == null ? null : building!,
+    "address": address == null ? null : address!,
+    "chatId": chatId == null ? null : chatId!,
+    "completedAt": completedAt == null ? null : completedAt!,
+    "acceptedAt": acceptedAt == null ? null : acceptedAt!,
+    if (point != null) "point": point == null ? null : point!.toJson(),
+    if (details != null) "details": details == null ? null : details!.toJson(),
+    if (draftRevision != null)
+      "draftRevision": draftRevision == null ? null : draftRevision!,
+  };
+}
+
+final class FeedProjection {
+  const FeedProjection({
+    required this.id,
+    required this.publishedAt,
+    required this.cep,
+    required this.publicAddress,
+    this.building,
+    required this.items,
+    this.point,
+  });
+  factory FeedProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "FeedProjection"))
+      throw const FormatException('Invalid FeedProjection');
+    final data = _record(value);
+    return FeedProjection(
+      id: data["id"] as String,
+      publishedAt: data["publishedAt"] as int,
+      cep: DecimalMoney(data["cep"] as String),
+      publicAddress: data["publicAddress"] as String,
+      building: data["building"] == null ? null : data["building"] as String,
+      items: (data["items"] as List<Object?>)
+          .map((item) => ScopeItem.fromJson(item))
+          .toList(growable: false),
+      point: data["point"] == null ? null : GeoPoint.fromJson(data["point"]),
+    );
+  }
+  final String id;
+  final int publishedAt;
+  final DecimalMoney cep;
+  final String publicAddress;
+  final String? building;
+  final List<ScopeItem> items;
+  final GeoPoint? point;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "publishedAt": publishedAt,
+    "cep": cep.value,
+    "publicAddress": publicAddress,
+    if (building != null) "building": building == null ? null : building!,
+    "items": items.map((item) => item.toJson()).toList(growable: false),
+    if (point != null) "point": point == null ? null : point!.toJson(),
+  };
+}
+
+final class MessageProjection {
+  const MessageProjection({
+    required this.id,
+    required this.chatId,
+    required this.authorId,
+    required this.sender,
+    required this.original,
+    required this.originalLanguage,
+    required this.photoIds,
+    required this.at,
+  });
+  factory MessageProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "MessageProjection"))
+      throw const FormatException('Invalid MessageProjection');
+    final data = _record(value);
+    return MessageProjection(
+      id: data["id"] as String,
+      chatId: data["chatId"] as String,
+      authorId: data["authorId"] as String,
+      sender: data["sender"] as String,
+      original: data["original"] as String,
+      originalLanguage: data["originalLanguage"] == null
+          ? null
+          : data["originalLanguage"] as String,
+      photoIds: (data["photoIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      at: data["at"] as int,
+    );
+  }
+  final String id;
+  final String chatId;
+  final String authorId;
+  final String sender;
+  final String original;
+  final String? originalLanguage;
+  final List<String> photoIds;
+  final int at;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "chatId": chatId,
+    "authorId": authorId,
+    "sender": sender,
+    "original": original,
+    "originalLanguage": originalLanguage == null ? null : originalLanguage!,
+    "photoIds": photoIds.map((item) => item).toList(growable: false),
+    "at": at,
+  };
+}
+
+final class InformationProjection {
+  const InformationProjection({
+    required this.id,
+    required this.revision,
+    required this.text,
+  });
+  factory InformationProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "InformationProjection"))
+      throw const FormatException('Invalid InformationProjection');
+    final data = _record(value);
+    return InformationProjection(
+      id: data["id"] as String,
+      revision: data["revision"] as int,
+      text: data["text"] as String,
+    );
+  }
+  final String id;
+  final int revision;
+  final String text;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "revision": revision,
+    "text": text,
+  };
+}
+
+final class PaymentProjection {
+  const PaymentProjection({
+    required this.status,
+    required this.providerStatus,
+    required this.deadline,
+    required this.remaining,
+    required this.operationId,
+    required this.providerDeadline,
+    required this.blockedReason,
+    required this.reason,
+    required this.retryBlocked,
+  });
+  factory PaymentProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "PaymentProjection"))
+      throw const FormatException('Invalid PaymentProjection');
+    final data = _record(value);
+    return PaymentProjection(
+      status: data["status"] as String,
+      providerStatus: data["providerStatus"] == null
+          ? null
+          : data["providerStatus"] as String,
+      deadline: data["deadline"] as int,
+      remaining: data["remaining"] as int,
+      operationId: data["operationId"] == null
+          ? null
+          : data["operationId"] as String,
+      providerDeadline: data["providerDeadline"] == null
+          ? null
+          : data["providerDeadline"] as int,
+      blockedReason: data["blockedReason"] == null
+          ? null
+          : data["blockedReason"] as String,
+      reason: data["reason"] == null ? null : data["reason"] as String,
+      retryBlocked: data["retryBlocked"] as bool,
+    );
+  }
+  final String status;
+  final String? providerStatus;
+  final int deadline;
+  final int remaining;
+  final String? operationId;
+  final int? providerDeadline;
+  final String? blockedReason;
+  final String? reason;
+  final bool retryBlocked;
+  Map<String, Object?> toJson() => {
+    "status": status,
+    "providerStatus": providerStatus == null ? null : providerStatus!,
+    "deadline": deadline,
+    "remaining": remaining,
+    "operationId": operationId == null ? null : operationId!,
+    "providerDeadline": providerDeadline == null ? null : providerDeadline!,
+    "blockedReason": blockedReason == null ? null : blockedReason!,
+    "reason": reason == null ? null : reason!,
+    "retryBlocked": retryBlocked,
+  };
+}
+
+final class DebtProjection {
+  const DebtProjection({
+    required this.outstandingDebt,
+    required this.effectiveMasterDebtThreshold,
+    required this.cashAvailable,
+    required this.mode,
+    required this.currency,
+    this.thresholdSource,
+    this.individualThreshold,
+  });
+  factory DebtProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "DebtProjection"))
+      throw const FormatException('Invalid DebtProjection');
+    final data = _record(value);
+    return DebtProjection(
+      outstandingDebt: DecimalMoney(data["outstandingDebt"] as String),
+      effectiveMasterDebtThreshold: DecimalMoney(
+        data["effectiveMasterDebtThreshold"] as String,
+      ),
+      cashAvailable: data["cashAvailable"] as bool,
+      mode: data["mode"] as String,
+      currency: data["currency"] as String,
+      thresholdSource: data["thresholdSource"] == null
+          ? null
+          : data["thresholdSource"] as String,
+      individualThreshold: data["individualThreshold"] == null
+          ? null
+          : DecimalMoney(data["individualThreshold"] as String),
+    );
+  }
+  final DecimalMoney outstandingDebt;
+  final DecimalMoney effectiveMasterDebtThreshold;
+  final bool cashAvailable;
+  final String mode;
+  final String currency;
+  final String? thresholdSource;
+  final DecimalMoney? individualThreshold;
+  Map<String, Object?> toJson() => {
+    "outstandingDebt": outstandingDebt.value,
+    "effectiveMasterDebtThreshold": effectiveMasterDebtThreshold.value,
+    "cashAvailable": cashAvailable,
+    "mode": mode,
+    "currency": currency,
+    if (thresholdSource != null)
+      "thresholdSource": thresholdSource == null ? null : thresholdSource!,
+    if (individualThreshold != null)
+      "individualThreshold": individualThreshold == null
+          ? null
+          : individualThreshold!.value,
+  };
+}
+
+final class RepaymentProjection {
+  const RepaymentProjection({
+    required this.id,
+    required this.masterId,
+    this.masterName,
+    required this.amount,
+    required this.requestedAt,
+    required this.agreedAmount,
+    required this.status,
+    required this.method,
+    required this.supportChatId,
+    required this.agreementId,
+    required this.receiptId,
+  });
+  factory RepaymentProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "RepaymentProjection"))
+      throw const FormatException('Invalid RepaymentProjection');
+    final data = _record(value);
+    return RepaymentProjection(
+      id: data["id"] as String,
+      masterId: data["masterId"] as String,
+      masterName: data["masterName"] == null
+          ? null
+          : data["masterName"] as String,
+      amount: DecimalMoney(data["amount"] as String),
+      requestedAt: data["requestedAt"] as int,
+      agreedAmount: data["agreedAmount"] == null
+          ? null
+          : DecimalMoney(data["agreedAmount"] as String),
+      status: data["status"] as String,
+      method: data["method"] == null ? null : data["method"] as String,
+      supportChatId: data["supportChatId"] == null
+          ? null
+          : data["supportChatId"] as String,
+      agreementId: data["agreementId"] == null
+          ? null
+          : data["agreementId"] as String,
+      receiptId: data["receiptId"] == null ? null : data["receiptId"] as String,
+    );
+  }
+  final String id;
+  final String masterId;
+  final String? masterName;
+  final DecimalMoney amount;
+  final int requestedAt;
+  final DecimalMoney? agreedAmount;
+  final String status;
+  final String? method;
+  final String? supportChatId;
+  final String? agreementId;
+  final String? receiptId;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "masterId": masterId,
+    if (masterName != null)
+      "masterName": masterName == null ? null : masterName!,
+    "amount": amount.value,
+    "requestedAt": requestedAt,
+    "agreedAmount": agreedAmount == null ? null : agreedAmount!.value,
+    "status": status,
+    "method": method == null ? null : method!,
+    "supportChatId": supportChatId == null ? null : supportChatId!,
+    "agreementId": agreementId == null ? null : agreementId!,
+    "receiptId": receiptId == null ? null : receiptId!,
+  };
+}
+
+final class RepaymentSupportView {
+  const RepaymentSupportView({
+    required this.id,
+    required this.masterId,
+    required this.masterName,
+    required this.amount,
+    required this.requestedAt,
+    required this.status,
+    required this.supportChatId,
+  });
+  factory RepaymentSupportView.fromJson(Object? value) {
+    if (!_modelValid(value, "RepaymentSupportView"))
+      throw const FormatException('Invalid RepaymentSupportView');
+    final data = _record(value);
+    return RepaymentSupportView(
+      id: data["id"] as String,
+      masterId: data["masterId"] as String,
+      masterName: data["masterName"] == null
+          ? null
+          : data["masterName"] as String,
+      amount: DecimalMoney(data["amount"] as String),
+      requestedAt: data["requestedAt"] as int,
+      status: data["status"] as String,
+      supportChatId: data["supportChatId"] == null
+          ? null
+          : data["supportChatId"] as String,
+    );
+  }
+  final String id;
+  final String masterId;
+  final String? masterName;
+  final DecimalMoney amount;
+  final int requestedAt;
+  final String status;
+  final String? supportChatId;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "masterId": masterId,
+    "masterName": masterName == null ? null : masterName!,
+    "amount": amount.value,
+    "requestedAt": requestedAt,
+    "status": status,
+    "supportChatId": supportChatId == null ? null : supportChatId!,
+  };
+}
+
+final class ModerationProjection {
+  const ModerationProjection({
+    required this.actorId,
+    required this.reason,
+    required this.at,
+  });
+  factory ModerationProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "ModerationProjection"))
+      throw const FormatException('Invalid ModerationProjection');
+    final data = _record(value);
+    return ModerationProjection(
+      actorId: data["actorId"] as String,
+      reason: data["reason"] as String,
+      at: data["at"] as int,
+    );
+  }
+  final String actorId;
+  final String reason;
+  final int at;
+  Map<String, Object?> toJson() => {
+    "actorId": actorId,
+    "reason": reason,
+    "at": at,
+  };
+}
+
+final class ReviewProjection {
+  const ReviewProjection({
+    required this.id,
+    required this.jobId,
+    required this.clientId,
+    required this.masterId,
+    required this.stars,
+    required this.marks,
+    required this.comment,
+    required this.createdAt,
+    required this.hidden,
+    required this.moderation,
+  });
+  factory ReviewProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "ReviewProjection"))
+      throw const FormatException('Invalid ReviewProjection');
+    final data = _record(value);
+    return ReviewProjection(
+      id: data["id"] as String,
+      jobId: data["jobId"] as String,
+      clientId: data["clientId"] as String,
+      masterId: data["masterId"] as String,
+      stars: data["stars"] as int,
+      marks: (data["marks"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      comment: data["comment"] as String,
+      createdAt: data["createdAt"] as int,
+      hidden: data["hidden"] as bool,
+      moderation: data["moderation"] == null
+          ? null
+          : ModerationProjection.fromJson(data["moderation"]),
+    );
+  }
+  final String id;
+  final String jobId;
+  final String clientId;
+  final String masterId;
+  final int stars;
+  final List<String> marks;
+  final String comment;
+  final int createdAt;
+  final bool hidden;
+  final ModerationProjection? moderation;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "jobId": jobId,
+    "clientId": clientId,
+    "masterId": masterId,
+    "stars": stars,
+    "marks": marks.map((item) => item).toList(growable: false),
+    "comment": comment,
+    "createdAt": createdAt,
+    "hidden": hidden,
+    "moderation": moderation == null ? null : moderation!.toJson(),
+  };
+}
+
+final class ReputationProjection {
+  const ReputationProjection({
+    required this.workQuality,
+    required this.reliability,
+    required this.reviewsCount,
+    required this.experience,
+    required this.reviews,
+  });
+  factory ReputationProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "ReputationProjection"))
+      throw const FormatException('Invalid ReputationProjection');
+    final data = _record(value);
+    return ReputationProjection(
+      workQuality: data["workQuality"] == null
+          ? null
+          : data["workQuality"] as num,
+      reliability: data["reliability"] == null
+          ? null
+          : data["reliability"] as num,
+      reviewsCount: data["reviewsCount"] as int,
+      experience: data["experience"] as int,
+      reviews: (data["reviews"] as List<Object?>)
+          .map((item) => ReviewProjection.fromJson(item))
+          .toList(growable: false),
+    );
+  }
+  final num? workQuality;
+  final num? reliability;
+  final int reviewsCount;
+  final int experience;
+  final List<ReviewProjection> reviews;
+  Map<String, Object?> toJson() => {
+    "workQuality": workQuality == null ? null : workQuality!,
+    "reliability": reliability == null ? null : reliability!,
+    "reviewsCount": reviewsCount,
+    "experience": experience,
+    "reviews": reviews.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class InboxProjection {
+  const InboxProjection({
+    required this.id,
+    required this.recipientId,
+    required this.original,
+    required this.at,
+  });
+  factory InboxProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "InboxProjection"))
+      throw const FormatException('Invalid InboxProjection');
+    final data = _record(value);
+    return InboxProjection(
+      id: data["id"] as String,
+      recipientId: data["recipientId"] as String,
+      original: data["original"] as String,
+      at: data["at"] as int,
+    );
+  }
+  final String id;
+  final String recipientId;
+  final String original;
+  final int at;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "recipientId": recipientId,
+    "original": original,
+    "at": at,
+  };
+}
+
+final class NotificationResourceView {
+  const NotificationResourceView({
+    required this.kind,
+    required this.id,
+    this.available,
+    this.chatId,
+    this.jobLabels,
+    this.counterpartId,
+    this.counterpartName,
+    this.counterpartRole,
+    this.authorId,
+    this.authorName,
+    this.authorRole,
+    this.amount,
+  });
+  factory NotificationResourceView.fromJson(Object? value) {
+    if (!_modelValid(value, "NotificationResourceView"))
+      throw const FormatException('Invalid NotificationResourceView');
+    final data = _record(value);
+    return NotificationResourceView(
+      kind: data["kind"] as String,
+      id: data["id"] as String,
+      available: data["available"] == null ? null : data["available"] as bool,
+      chatId: data["chatId"] == null ? null : data["chatId"] as String,
+      jobLabels: data["jobLabels"] == null
+          ? null
+          : (data["jobLabels"] as List<Object?>)
+                .map((item) => LocalizedJobLabel.fromJson(item))
+                .toList(growable: false),
+      counterpartId: data["counterpartId"] == null
+          ? null
+          : data["counterpartId"] as String,
+      counterpartName: data["counterpartName"] == null
+          ? null
+          : data["counterpartName"] as String,
+      counterpartRole: data["counterpartRole"] == null
+          ? null
+          : data["counterpartRole"] as String,
+      authorId: data["authorId"] == null ? null : data["authorId"] as String,
+      authorName: data["authorName"] == null
+          ? null
+          : data["authorName"] as String,
+      authorRole: data["authorRole"] == null
+          ? null
+          : data["authorRole"] as String,
+      amount: data["amount"] == null
+          ? null
+          : DecimalMoney(data["amount"] as String),
+    );
+  }
+  final String kind;
+  final String id;
+  final bool? available;
+  final String? chatId;
+  final List<LocalizedJobLabel>? jobLabels;
+  final String? counterpartId;
+  final String? counterpartName;
+  final String? counterpartRole;
+  final String? authorId;
+  final String? authorName;
+  final String? authorRole;
+  final DecimalMoney? amount;
+  Map<String, Object?> toJson() => {
+    "kind": kind,
+    "id": id,
+    if (available != null) "available": available == null ? null : available!,
+    if (chatId != null) "chatId": chatId == null ? null : chatId!,
+    if (jobLabels != null)
+      "jobLabels": jobLabels == null
+          ? null
+          : jobLabels!.map((item) => item.toJson()).toList(growable: false),
+    if (counterpartId != null)
+      "counterpartId": counterpartId == null ? null : counterpartId!,
+    if (counterpartName != null)
+      "counterpartName": counterpartName == null ? null : counterpartName!,
+    if (counterpartRole != null)
+      "counterpartRole": counterpartRole == null ? null : counterpartRole!,
+    if (authorId != null) "authorId": authorId == null ? null : authorId!,
+    if (authorName != null)
+      "authorName": authorName == null ? null : authorName!,
+    if (authorRole != null)
+      "authorRole": authorRole == null ? null : authorRole!,
+    if (amount != null) "amount": amount == null ? null : amount!.value,
+  };
+}
+
+final class ActionDeadline {
+  const ActionDeadline({required this.kind, required this.at});
+  factory ActionDeadline.fromJson(Object? value) {
+    if (!_modelValid(value, "ActionDeadline"))
+      throw const FormatException('Invalid ActionDeadline');
+    final data = _record(value);
+    return ActionDeadline(kind: data["kind"] as String, at: data["at"] as int);
+  }
+  final String kind;
+  final int at;
+  Map<String, Object?> toJson() => {"kind": kind, "at": at};
+}
+
+final class AdministrativeResource {
+  const AdministrativeResource({
+    required this.kind,
+    required this.id,
+    required this.state,
+    required this.subjectId,
+    required this.userRole,
+    required this.chatId,
+    required this.amount,
+    required this.deadline,
+    required this.caseId,
+    this.financialRecord,
+    this.supportRequest,
+    this.repaymentRequest,
+    this.feedback,
+    this.inspection,
+    this.deadlineKind,
+  });
+  factory AdministrativeResource.fromJson(Object? value) {
+    if (!_modelValid(value, "AdministrativeResource"))
+      throw const FormatException('Invalid AdministrativeResource');
+    final data = _record(value);
+    return AdministrativeResource(
+      kind: data["kind"] as String,
+      id: data["id"] as String,
+      state: data["state"] as String,
+      subjectId: data["subjectId"] as String,
+      userRole: data["userRole"] == null ? null : data["userRole"] as String,
+      chatId: data["chatId"] == null ? null : data["chatId"] as String,
+      amount: data["amount"] == null
+          ? null
+          : DecimalMoney(data["amount"] as String),
+      deadline: data["deadline"] == null ? null : data["deadline"] as int,
+      caseId: data["caseId"] == null ? null : data["caseId"] as String,
+      financialRecord: data["financialRecord"] == null
+          ? null
+          : FinancialRecordView.fromJson(data["financialRecord"]),
+      supportRequest: data["supportRequest"] == null
+          ? null
+          : SupportRequestView.fromJson(data["supportRequest"]),
+      repaymentRequest: data["repaymentRequest"] == null
+          ? null
+          : RepaymentSupportView.fromJson(data["repaymentRequest"]),
+      feedback: data["feedback"] == null
+          ? null
+          : FeedbackProjection.fromJson(data["feedback"]),
+      inspection: data["inspection"] == null
+          ? null
+          : ResolutionInspectionView.fromJson(data["inspection"]),
+      deadlineKind: data["deadlineKind"] == null
+          ? null
+          : data["deadlineKind"] as String,
+    );
+  }
+  final String kind;
+  final String id;
+  final String state;
+  final String subjectId;
+  final String? userRole;
+  final String? chatId;
+  final DecimalMoney? amount;
+  final int? deadline;
+  final String? caseId;
+  final FinancialRecordView? financialRecord;
+  final SupportRequestView? supportRequest;
+  final RepaymentSupportView? repaymentRequest;
+  final FeedbackProjection? feedback;
+  final ResolutionInspectionView? inspection;
+  final String? deadlineKind;
+  Map<String, Object?> toJson() => {
+    "kind": kind,
+    "id": id,
+    "state": state,
+    "subjectId": subjectId,
+    "userRole": userRole == null ? null : userRole!,
+    "chatId": chatId == null ? null : chatId!,
+    "amount": amount == null ? null : amount!.value,
+    "deadline": deadline == null ? null : deadline!,
+    "caseId": caseId == null ? null : caseId!,
+    if (financialRecord != null)
+      "financialRecord": financialRecord == null
+          ? null
+          : financialRecord!.toJson(),
+    if (supportRequest != null)
+      "supportRequest": supportRequest == null
+          ? null
+          : supportRequest!.toJson(),
+    if (repaymentRequest != null)
+      "repaymentRequest": repaymentRequest == null
+          ? null
+          : repaymentRequest!.toJson(),
+    if (feedback != null)
+      "feedback": feedback == null ? null : feedback!.toJson(),
+    if (inspection != null)
+      "inspection": inspection == null ? null : inspection!.toJson(),
+    if (deadlineKind != null)
+      "deadlineKind": deadlineKind == null ? null : deadlineKind!,
+  };
+}
+
+final class FeedbackProjection {
+  const FeedbackProjection({
+    required this.id,
+    required this.authorId,
+    required this.original,
+    required this.at,
+  });
+  factory FeedbackProjection.fromJson(Object? value) {
+    if (!_modelValid(value, "FeedbackProjection"))
+      throw const FormatException('Invalid FeedbackProjection');
+    final data = _record(value);
+    return FeedbackProjection(
+      id: data["id"] as String,
+      authorId: data["authorId"] as String,
+      original: data["original"] as String,
+      at: data["at"] as int,
+    );
+  }
+  final String id;
+  final String authorId;
+  final String original;
+  final int at;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "authorId": authorId,
+    "original": original,
+    "at": at,
+  };
+}
+
+final class SnapshotRuleReference {
+  const SnapshotRuleReference({required this.id, required this.revision});
+  factory SnapshotRuleReference.fromJson(Object? value) {
+    if (!_modelValid(value, "SnapshotRuleReference"))
+      throw const FormatException('Invalid SnapshotRuleReference');
+    final data = _record(value);
+    return SnapshotRuleReference(
+      id: data["id"] as String,
+      revision: data["revision"] as int,
+    );
+  }
+  final String id;
+  final int revision;
+  Map<String, Object?> toJson() => {"id": id, "revision": revision};
+}
+
+final class InspectionSnapshot {
+  const InspectionSnapshot({
+    required this.catalogKey,
+    required this.items,
+    required this.cep,
+    required this.publicAddress,
+    required this.address,
+    required this.rules,
+    required this.photoIds,
+    this.point,
+    this.details,
+  });
+  factory InspectionSnapshot.fromJson(Object? value) {
+    if (!_modelValid(value, "InspectionSnapshot"))
+      throw const FormatException('Invalid InspectionSnapshot');
+    final data = _record(value);
+    return InspectionSnapshot(
+      catalogKey: data["catalogKey"] as String,
+      items: (data["items"] as List<Object?>)
+          .map((item) => ScopeItem.fromJson(item))
+          .toList(growable: false),
+      cep: DecimalMoney(data["cep"] as String),
+      publicAddress: data["publicAddress"] as String,
+      address: data["address"] as String,
+      rules: (data["rules"] as List<Object?>)
+          .map((item) => SnapshotRuleReference.fromJson(item))
+          .toList(growable: false),
+      photoIds: (data["photoIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      point: data["point"] == null ? null : GeoPoint.fromJson(data["point"]),
+      details: data["details"] == null
+          ? null
+          : PrivateAddressDetails.fromJson(data["details"]),
+    );
+  }
+  final String catalogKey;
+  final List<ScopeItem> items;
+  final DecimalMoney cep;
+  final String publicAddress;
+  final String address;
+  final List<SnapshotRuleReference> rules;
+  final List<String> photoIds;
+  final GeoPoint? point;
+  final PrivateAddressDetails? details;
+  Map<String, Object?> toJson() => {
+    "catalogKey": catalogKey,
+    "items": items.map((item) => item.toJson()).toList(growable: false),
+    "cep": cep.value,
+    "publicAddress": publicAddress,
+    "address": address,
+    "rules": rules.map((item) => item.toJson()).toList(growable: false),
+    "photoIds": photoIds.map((item) => item).toList(growable: false),
+    if (point != null) "point": point == null ? null : point!.toJson(),
+    if (details != null) "details": details == null ? null : details!.toJson(),
+  };
+}
+
+final class InspectionFinancial {
+  const InspectionFinancial({
+    required this.fap,
+    required this.currency,
+    required this.policyVersion,
+    required this.commission,
+    required this.mutualCancellationFee,
+    required this.falseCallFee,
+    required this.falseCallMasterShare,
+  });
+  factory InspectionFinancial.fromJson(Object? value) {
+    if (!_modelValid(value, "InspectionFinancial"))
+      throw const FormatException('Invalid InspectionFinancial');
+    final data = _record(value);
+    return InspectionFinancial(
+      fap: DecimalMoney(data["fap"] as String),
+      currency: data["currency"] as String,
+      policyVersion: data["policyVersion"] as String,
+      commission: ExactRate.fromJson(data["commission"]),
+      mutualCancellationFee: ExactRate.fromJson(data["mutualCancellationFee"]),
+      falseCallFee: ExactRate.fromJson(data["falseCallFee"]),
+      falseCallMasterShare: ExactRate.fromJson(data["falseCallMasterShare"]),
+    );
+  }
+  final DecimalMoney fap;
+  final String currency;
+  final String policyVersion;
+  final ExactRate commission;
+  final ExactRate mutualCancellationFee;
+  final ExactRate falseCallFee;
+  final ExactRate falseCallMasterShare;
+  Map<String, Object?> toJson() => {
+    "fap": fap.value,
+    "currency": currency,
+    "policyVersion": policyVersion,
+    "commission": commission.toJson(),
+    "mutualCancellationFee": mutualCancellationFee.toJson(),
+    "falseCallFee": falseCallFee.toJson(),
+    "falseCallMasterShare": falseCallMasterShare.toJson(),
+  };
+}
+
+final class InspectionMaterial {
+  const InspectionMaterial({
+    required this.id,
+    required this.actorId,
+    required this.at,
+    required this.explanation,
+    required this.photoIds,
+    required this.reason,
+  });
+  factory InspectionMaterial.fromJson(Object? value) {
+    if (!_modelValid(value, "InspectionMaterial"))
+      throw const FormatException('Invalid InspectionMaterial');
+    final data = _record(value);
+    return InspectionMaterial(
+      id: data["id"] as String,
+      actorId: data["actorId"] as String,
+      at: data["at"] as int,
+      explanation: data["explanation"] as String,
+      photoIds: (data["photoIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      reason: data["reason"] == null ? null : data["reason"] as String,
+    );
+  }
+  final String id;
+  final String actorId;
+  final int at;
+  final String explanation;
+  final List<String> photoIds;
+  final String? reason;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "actorId": actorId,
+    "at": at,
+    "explanation": explanation,
+    "photoIds": photoIds.map((item) => item).toList(growable: false),
+    "reason": reason == null ? null : reason!,
+  };
+}
+
+final class InspectionResponse {
+  const InspectionResponse({
+    required this.id,
+    required this.actorId,
+    required this.at,
+    required this.explanation,
+    required this.remainingWork,
+    required this.evidence,
+    required this.workStopped,
+    required this.financialConsent,
+  });
+  factory InspectionResponse.fromJson(Object? value) {
+    if (!_modelValid(value, "InspectionResponse"))
+      throw const FormatException('Invalid InspectionResponse');
+    final data = _record(value);
+    return InspectionResponse(
+      id: data["id"] as String,
+      actorId: data["actorId"] as String,
+      at: data["at"] as int,
+      explanation: data["explanation"] as String,
+      remainingWork: data["remainingWork"] as String,
+      evidence: (data["evidence"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      workStopped: data["workStopped"] == null
+          ? null
+          : data["workStopped"] as bool,
+      financialConsent: data["financialConsent"] == null
+          ? null
+          : data["financialConsent"] as bool,
+    );
+  }
+  final String id;
+  final String actorId;
+  final int at;
+  final String explanation;
+  final String remainingWork;
+  final List<String> evidence;
+  final bool? workStopped;
+  final bool? financialConsent;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "actorId": actorId,
+    "at": at,
+    "explanation": explanation,
+    "remainingWork": remainingWork,
+    "evidence": evidence.map((item) => item).toList(growable: false),
+    "workStopped": workStopped == null ? null : workStopped!,
+    "financialConsent": financialConsent == null ? null : financialConsent!,
+  };
+}
+
+final class InspectionCancellation {
+  const InspectionCancellation({
+    required this.id,
+    required this.initiator,
+    required this.reason,
+    required this.explanation,
+    required this.remainingWork,
+    required this.classification,
+    required this.evidence,
+    required this.requestedAt,
+    required this.response,
+  });
+  factory InspectionCancellation.fromJson(Object? value) {
+    if (!_modelValid(value, "InspectionCancellation"))
+      throw const FormatException('Invalid InspectionCancellation');
+    final data = _record(value);
+    return InspectionCancellation(
+      id: data["id"] as String,
+      initiator: data["initiator"] as String,
+      reason: data["reason"] as String,
+      explanation: data["explanation"] as String,
+      remainingWork: data["remainingWork"] as String,
+      classification: data["classification"] as String,
+      evidence: (data["evidence"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      requestedAt: data["requestedAt"] as int,
+      response: data["response"] == null
+          ? null
+          : InspectionResponse.fromJson(data["response"]),
+    );
+  }
+  final String id;
+  final String initiator;
+  final String reason;
+  final String explanation;
+  final String remainingWork;
+  final String classification;
+  final List<String> evidence;
+  final int requestedAt;
+  final InspectionResponse? response;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "initiator": initiator,
+    "reason": reason,
+    "explanation": explanation,
+    "remainingWork": remainingWork,
+    "classification": classification,
+    "evidence": evidence.map((item) => item).toList(growable: false),
+    "requestedAt": requestedAt,
+    "response": response == null ? null : response!.toJson(),
+  };
+}
+
+final class InspectionEvidence {
+  const InspectionEvidence({
+    required this.id,
+    required this.jobId,
+    required this.actorId,
+    required this.actorRole,
+    required this.at,
+    required this.kind,
+    required this.explanation,
+    required this.photoIds,
+  });
+  factory InspectionEvidence.fromJson(Object? value) {
+    if (!_modelValid(value, "InspectionEvidence"))
+      throw const FormatException('Invalid InspectionEvidence');
+    final data = _record(value);
+    return InspectionEvidence(
+      id: data["id"] as String,
+      jobId: data["jobId"] as String,
+      actorId: data["actorId"] as String,
+      actorRole: data["actorRole"] as String,
+      at: data["at"] as int,
+      kind: data["kind"] as String,
+      explanation: data["explanation"] as String,
+      photoIds: (data["photoIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+    );
+  }
+  final String id;
+  final String jobId;
+  final String actorId;
+  final String actorRole;
+  final int at;
+  final String kind;
+  final String explanation;
+  final List<String> photoIds;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "jobId": jobId,
+    "actorId": actorId,
+    "actorRole": actorRole,
+    "at": at,
+    "kind": kind,
+    "explanation": explanation,
+    "photoIds": photoIds.map((item) => item).toList(growable: false),
+  };
+}
+
+final class InspectionPayment {
+  const InspectionPayment({
+    required this.method,
+    required this.operationId,
+    required this.amount,
+    required this.status,
+  });
+  factory InspectionPayment.fromJson(Object? value) {
+    if (!_modelValid(value, "InspectionPayment"))
+      throw const FormatException('Invalid InspectionPayment');
+    final data = _record(value);
+    return InspectionPayment(
+      method: data["method"] == null ? null : data["method"] as String,
+      operationId: data["operationId"] == null
+          ? null
+          : data["operationId"] as String,
+      amount: data["amount"] == null
+          ? null
+          : DecimalMoney(data["amount"] as String),
+      status: data["status"] == null ? null : data["status"] as String,
+    );
+  }
+  final String? method;
+  final String? operationId;
+  final DecimalMoney? amount;
+  final String? status;
+  Map<String, Object?> toJson() => {
+    "method": method == null ? null : method!,
+    "operationId": operationId == null ? null : operationId!,
+    "amount": amount == null ? null : amount!.value,
+    "status": status == null ? null : status!,
+  };
+}
+
+final class ResolutionInspectionView {
+  const ResolutionInspectionView({
+    required this.caseId,
+    required this.jobId,
+    required this.inspectionId,
+    required this.snapshot,
+    required this.financial,
+    required this.funds,
+    required this.messages,
+    required this.materials,
+    required this.cancellation,
+    required this.evidence,
+    required this.payment,
+  });
+  factory ResolutionInspectionView.fromJson(Object? value) {
+    if (!_modelValid(value, "ResolutionInspectionView"))
+      throw const FormatException('Invalid ResolutionInspectionView');
+    final data = _record(value);
+    return ResolutionInspectionView(
+      caseId: data["caseId"] as String,
+      jobId: data["jobId"] as String,
+      inspectionId: data["inspectionId"] as String,
+      snapshot: InspectionSnapshot.fromJson(data["snapshot"]),
+      financial: InspectionFinancial.fromJson(data["financial"]),
+      funds: data["funds"] as String,
+      messages: (data["messages"] as List<Object?>)
+          .map((item) => MessageProjection.fromJson(item))
+          .toList(growable: false),
+      materials: (data["materials"] as List<Object?>)
+          .map((item) => InspectionMaterial.fromJson(item))
+          .toList(growable: false),
+      cancellation: data["cancellation"] == null
+          ? null
+          : InspectionCancellation.fromJson(data["cancellation"]),
+      evidence: (data["evidence"] as List<Object?>)
+          .map((item) => InspectionEvidence.fromJson(item))
+          .toList(growable: false),
+      payment: InspectionPayment.fromJson(data["payment"]),
+    );
+  }
+  final String caseId;
+  final String jobId;
+  final String inspectionId;
+  final InspectionSnapshot snapshot;
+  final InspectionFinancial financial;
+  final String funds;
+  final List<MessageProjection> messages;
+  final List<InspectionMaterial> materials;
+  final InspectionCancellation? cancellation;
+  final List<InspectionEvidence> evidence;
+  final InspectionPayment payment;
+  Map<String, Object?> toJson() => {
+    "caseId": caseId,
+    "jobId": jobId,
+    "inspectionId": inspectionId,
+    "snapshot": snapshot.toJson(),
+    "financial": financial.toJson(),
+    "funds": funds,
+    "messages": messages.map((item) => item.toJson()).toList(growable: false),
+    "materials": materials.map((item) => item.toJson()).toList(growable: false),
+    "cancellation": cancellation == null ? null : cancellation!.toJson(),
+    "evidence": evidence.map((item) => item.toJson()).toList(growable: false),
+    "payment": payment.toJson(),
+  };
+}
+
+final class MasterSearchEntry {
+  const MasterSearchEntry({required this.id, required this.displayName});
+  factory MasterSearchEntry.fromJson(Object? value) {
+    if (!_modelValid(value, "MasterSearchEntry"))
+      throw const FormatException('Invalid MasterSearchEntry');
+    final data = _record(value);
+    return MasterSearchEntry(
+      id: data["id"] as String,
+      displayName: data["displayName"] as String,
+    );
+  }
+  final String id;
+  final String displayName;
+  Map<String, Object?> toJson() => {"id": id, "displayName": displayName};
+}
+
+final class NotificationDeliveryView {
+  const NotificationDeliveryView({
+    required this.id,
+    this.recipientId,
+    this.resultAt,
+    required this.channel,
+    required this.recipientRole,
+    required this.attempt,
+    required this.status,
+    this.targets,
+  });
+  factory NotificationDeliveryView.fromJson(Object? value) {
+    if (!_modelValid(value, "NotificationDeliveryView"))
+      throw const FormatException('Invalid NotificationDeliveryView');
+    final data = _record(value);
+    return NotificationDeliveryView(
+      id: data["id"] as String,
+      recipientId: data["recipientId"] == null
+          ? null
+          : data["recipientId"] as String,
+      resultAt: data["resultAt"] == null ? null : data["resultAt"] as int,
+      channel: data["channel"] as String,
+      recipientRole: data["recipientRole"] as String,
+      attempt: data["attempt"] as int,
+      status: data["status"] as String,
+      targets: data["targets"] == null
+          ? null
+          : (data["targets"] as List<Object?>)
+                .map((item) => PushDeliveryTargetView.fromJson(item))
+                .toList(growable: false),
+    );
+  }
+  final String id;
+  final String? recipientId;
+  final int? resultAt;
+  final String channel;
+  final String recipientRole;
+  final int attempt;
+  final String status;
+  final List<PushDeliveryTargetView>? targets;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    if (recipientId != null)
+      "recipientId": recipientId == null ? null : recipientId!,
+    if (resultAt != null) "resultAt": resultAt == null ? null : resultAt!,
+    "channel": channel,
+    "recipientRole": recipientRole,
+    "attempt": attempt,
+    "status": status,
+    if (targets != null)
+      "targets": targets == null
+          ? null
+          : targets!.map((item) => item.toJson()).toList(growable: false),
+  };
+}
+
+final class PushDeliveryTargetView {
+  const PushDeliveryTargetView({
+    required this.id,
+    required this.attempt,
+    required this.status,
+  });
+  factory PushDeliveryTargetView.fromJson(Object? value) {
+    if (!_modelValid(value, "PushDeliveryTargetView"))
+      throw const FormatException('Invalid PushDeliveryTargetView');
+    final data = _record(value);
+    return PushDeliveryTargetView(
+      id: data["id"] as String,
+      attempt: data["attempt"] as int,
+      status: data["status"] as String,
+    );
+  }
+  final String id;
+  final int attempt;
+  final String status;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "attempt": attempt,
+    "status": status,
+  };
+}
+
+final class NotificationTarget {
+  const NotificationTarget({required this.kind, required this.id});
+  factory NotificationTarget.fromJson(Object? value) {
+    if (!_modelValid(value, "NotificationTarget"))
+      throw const FormatException('Invalid NotificationTarget');
+    final data = _record(value);
+    return NotificationTarget(
+      kind: data["kind"] as String,
+      id: data["id"] as String,
+    );
+  }
+  final String kind;
+  final String id;
+  Map<String, Object?> toJson() => {"kind": kind, "id": id};
+}
+
+final class NotificationUpdate {
+  const NotificationUpdate({
+    required this.id,
+    required this.chatId,
+    required this.priority,
+  });
+  factory NotificationUpdate.fromJson(Object? value) {
+    if (!_modelValid(value, "NotificationUpdate"))
+      throw const FormatException('Invalid NotificationUpdate');
+    final data = _record(value);
+    return NotificationUpdate(
+      id: data["id"] as String,
+      chatId: data["chatId"] == null ? null : data["chatId"] as String,
+      priority: data["priority"] as String,
+    );
+  }
+  final String id;
+  final String? chatId;
+  final String priority;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "chatId": chatId == null ? null : chatId!,
+    "priority": priority,
+  };
+}
+
+final class AddressedResource {
+  const AddressedResource({required this.kind, required this.id});
+  factory AddressedResource.fromJson(Object? value) {
+    if (!_modelValid(value, "AddressedResource"))
+      throw const FormatException('Invalid AddressedResource');
+    final data = _record(value);
+    return AddressedResource(
+      kind: data["kind"] as String,
+      id: data["id"] as String,
+    );
+  }
+  final String kind;
+  final String id;
+  Map<String, Object?> toJson() => {"kind": kind, "id": id};
+}
+
+final class AddressedUpdate {
+  const AddressedUpdate({
+    required this.id,
+    required this.type,
+    required this.at,
+    required this.resource,
+  });
+  factory AddressedUpdate.fromJson(Object? value) {
+    if (!_modelValid(value, "AddressedUpdate"))
+      throw const FormatException('Invalid AddressedUpdate');
+    final data = _record(value);
+    return AddressedUpdate(
+      id: data["id"] as String,
+      type: data["type"] as String,
+      at: data["at"] as int,
+      resource: data["resource"] == null
+          ? null
+          : AddressedResource.fromJson(data["resource"]),
+    );
+  }
+  final String id;
+  final String type;
+  final int at;
+  final AddressedResource? resource;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "type": type,
+    "at": at,
+    "resource": resource == null ? null : resource!.toJson(),
+  };
+}
+
+final class SystemNotificationView {
+  const SystemNotificationView({
+    required this.id,
+    required this.type,
+    required this.at,
+    required this.resource,
+    required this.status,
+    required this.deliveries,
+    this.recipients,
+    this.actionRequired,
+    this.processedBy,
+    this.processedAt,
+  });
+  factory SystemNotificationView.fromJson(Object? value) {
+    if (!_modelValid(value, "SystemNotificationView"))
+      throw const FormatException('Invalid SystemNotificationView');
+    final data = _record(value);
+    return SystemNotificationView(
+      id: data["id"] as String,
+      type: data["type"] as String,
+      at: data["at"] as int,
+      resource: data["resource"] == null
+          ? null
+          : NotificationResourceView.fromJson(data["resource"]),
+      status: data["status"] == null ? null : data["status"] as String,
+      deliveries: (data["deliveries"] as List<Object?>)
+          .map((item) => NotificationDeliveryView.fromJson(item))
+          .toList(growable: false),
+      recipients: data["recipients"] == null
+          ? null
+          : (data["recipients"] as List<Object?>)
+                .map((item) => item as String)
+                .toList(growable: false),
+      actionRequired: data["actionRequired"] == null
+          ? null
+          : data["actionRequired"] as bool,
+      processedBy: data["processedBy"] == null
+          ? null
+          : data["processedBy"] as String,
+      processedAt: data["processedAt"] == null
+          ? null
+          : data["processedAt"] as int,
+    );
+  }
+  final String id;
+  final String type;
+  final int at;
+  final NotificationResourceView? resource;
+  final String? status;
+  final List<NotificationDeliveryView> deliveries;
+  final List<String>? recipients;
+  final bool? actionRequired;
+  final String? processedBy;
+  final int? processedAt;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "type": type,
+    "at": at,
+    "resource": resource == null ? null : resource!.toJson(),
+    "status": status == null ? null : status!,
+    "deliveries": deliveries
+        .map((item) => item.toJson())
+        .toList(growable: false),
+    if (recipients != null)
+      "recipients": recipients == null
+          ? null
+          : recipients!.map((item) => item).toList(growable: false),
+    if (actionRequired != null)
+      "actionRequired": actionRequired == null ? null : actionRequired!,
+    if (processedBy != null)
+      "processedBy": processedBy == null ? null : processedBy!,
+    if (processedAt != null)
+      "processedAt": processedAt == null ? null : processedAt!,
+  };
+}
+
+final class FinancialAttemptView {
+  const FinancialAttemptView({
+    required this.id,
+    required this.amount,
+    required this.status,
+    required this.at,
+    required this.deadline,
+    required this.reason,
+  });
+  factory FinancialAttemptView.fromJson(Object? value) {
+    if (!_modelValid(value, "FinancialAttemptView"))
+      throw const FormatException('Invalid FinancialAttemptView');
+    final data = _record(value);
+    return FinancialAttemptView(
+      id: data["id"] as String,
+      amount: DecimalMoney(data["amount"] as String),
+      status: data["status"] as String,
+      at: data["at"] as int,
+      deadline: data["deadline"] as int,
+      reason: data["reason"] == null ? null : data["reason"] as String,
+    );
+  }
+  final String id;
+  final DecimalMoney amount;
+  final String status;
+  final int at;
+  final int deadline;
+  final String? reason;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "amount": amount.value,
+    "status": status,
+    "at": at,
+    "deadline": deadline,
+    "reason": reason == null ? null : reason!,
+  };
+}
+
+final class IncomingRepaymentReference {
+  const IncomingRepaymentReference({
+    required this.channel,
+    required this.reference,
+  });
+  factory IncomingRepaymentReference.fromJson(Object? value) {
+    if (!_modelValid(value, "IncomingRepaymentReference"))
+      throw const FormatException('Invalid IncomingRepaymentReference');
+    final data = _record(value);
+    return IncomingRepaymentReference(
+      channel: data["channel"] as String,
+      reference: data["reference"] as String,
+    );
+  }
+  final String channel;
+  final String reference;
+  Map<String, Object?> toJson() => {"channel": channel, "reference": reference};
+}
+
+final class VerifiedRepaymentReference {
+  const VerifiedRepaymentReference({
+    required this.requestId,
+    required this.masterId,
+    required this.agreementId,
+    required this.amount,
+    required this.currency,
+    required this.method,
+    required this.channel,
+    required this.reference,
+  });
+  factory VerifiedRepaymentReference.fromJson(Object? value) {
+    if (!_modelValid(value, "VerifiedRepaymentReference"))
+      throw const FormatException('Invalid VerifiedRepaymentReference');
+    final data = _record(value);
+    return VerifiedRepaymentReference(
+      requestId: data["requestId"] as String,
+      masterId: data["masterId"] as String,
+      agreementId: data["agreementId"] as String,
+      amount: DecimalMoney(data["amount"] as String),
+      currency: data["currency"] as String,
+      method: data["method"] as String,
+      channel: data["channel"] as String,
+      reference: data["reference"] as String,
+    );
+  }
+  final String requestId;
+  final String masterId;
+  final String agreementId;
+  final DecimalMoney amount;
+  final String currency;
+  final String method;
+  final String channel;
+  final String reference;
+  Map<String, Object?> toJson() => {
+    "requestId": requestId,
+    "masterId": masterId,
+    "agreementId": agreementId,
+    "amount": amount.value,
+    "currency": currency,
+    "method": method,
+    "channel": channel,
+    "reference": reference,
+  };
+}
+
+final class RepaymentMethod {
+  const RepaymentMethod({
+    required this.method,
+    required this.revision,
+    required this.instruction,
+    this.recipient,
+    this.bank,
+    this.account,
+    this.promptPayId,
+    this.qrPng,
+    this.actionUrl,
+  });
+  factory RepaymentMethod.fromJson(Object? value) {
+    if (!_modelValid(value, "RepaymentMethod"))
+      throw const FormatException('Invalid RepaymentMethod');
+    final data = _record(value);
+    return RepaymentMethod(
+      method: data["method"] as String,
+      revision: data["revision"] as String,
+      instruction: data["instruction"] as String,
+      recipient: data["recipient"] == null ? null : data["recipient"] as String,
+      bank: data["bank"] == null ? null : data["bank"] as String,
+      account: data["account"] == null ? null : data["account"] as String,
+      promptPayId: data["promptPayId"] == null
+          ? null
+          : data["promptPayId"] as String,
+      qrPng: data["qrPng"] == null ? null : data["qrPng"] as String,
+      actionUrl: data["actionUrl"] == null ? null : data["actionUrl"] as String,
+    );
+  }
+  final String method;
+  final String revision;
+  final String instruction;
+  final String? recipient;
+  final String? bank;
+  final String? account;
+  final String? promptPayId;
+  final String? qrPng;
+  final String? actionUrl;
+  Map<String, Object?> toJson() => {
+    "method": method,
+    "revision": revision,
+    "instruction": instruction,
+    if (recipient != null) "recipient": recipient == null ? null : recipient!,
+    if (bank != null) "bank": bank == null ? null : bank!,
+    if (account != null) "account": account == null ? null : account!,
+    if (promptPayId != null)
+      "promptPayId": promptPayId == null ? null : promptPayId!,
+    if (qrPng != null) "qrPng": qrPng == null ? null : qrPng!,
+    if (actionUrl != null) "actionUrl": actionUrl == null ? null : actionUrl!,
+  };
+}
+
+final class RepaymentInstruction {
+  const RepaymentInstruction({
+    required this.requestId,
+    required this.masterId,
+    required this.agreementId,
+    required this.amount,
+    required this.currency,
+    required this.configuration,
+  });
+  factory RepaymentInstruction.fromJson(Object? value) {
+    if (!_modelValid(value, "RepaymentInstruction"))
+      throw const FormatException('Invalid RepaymentInstruction');
+    final data = _record(value);
+    return RepaymentInstruction(
+      requestId: data["requestId"] as String,
+      masterId: data["masterId"] as String,
+      agreementId: data["agreementId"] as String,
+      amount: DecimalMoney(data["amount"] as String),
+      currency: data["currency"] as String,
+      configuration: RepaymentMethod.fromJson(data["configuration"]),
+    );
+  }
+  final String requestId;
+  final String masterId;
+  final String agreementId;
+  final DecimalMoney amount;
+  final String currency;
+  final RepaymentMethod configuration;
+  Map<String, Object?> toJson() => {
+    "requestId": requestId,
+    "masterId": masterId,
+    "agreementId": agreementId,
+    "amount": amount.value,
+    "currency": currency,
+    "configuration": configuration.toJson(),
+  };
+}
+
+final class FinancialReceiptView {
+  const FinancialReceiptView({
+    required this.id,
+    this.publicNumber,
+    required this.amount,
+    required this.method,
+    required this.at,
+    required this.evidence,
+    this.requestId,
+    this.masterId,
+    this.actorId,
+    this.agreementId,
+    this.basisKind,
+    this.channel,
+    this.reference,
+  });
+  factory FinancialReceiptView.fromJson(Object? value) {
+    if (!_modelValid(value, "FinancialReceiptView"))
+      throw const FormatException('Invalid FinancialReceiptView');
+    final data = _record(value);
+    return FinancialReceiptView(
+      id: data["id"] as String,
+      publicNumber: data["publicNumber"] == null
+          ? null
+          : data["publicNumber"] as String,
+      amount: DecimalMoney(data["amount"] as String),
+      method: data["method"] as String,
+      at: data["at"] as int,
+      evidence: data["evidence"] as String,
+      requestId: data["requestId"] == null ? null : data["requestId"] as String,
+      masterId: data["masterId"] == null ? null : data["masterId"] as String,
+      actorId: data["actorId"] == null ? null : data["actorId"] as String,
+      agreementId: data["agreementId"] == null
+          ? null
+          : data["agreementId"] as String,
+      basisKind: data["basisKind"] == null ? null : data["basisKind"] as String,
+      channel: data["channel"] == null ? null : data["channel"] as String,
+      reference: data["reference"] == null ? null : data["reference"] as String,
+    );
+  }
+  final String id;
+  final String? publicNumber;
+  final DecimalMoney amount;
+  final String method;
+  final int at;
+  final String evidence;
+  final String? requestId;
+  final String? masterId;
+  final String? actorId;
+  final String? agreementId;
+  final String? basisKind;
+  final String? channel;
+  final String? reference;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    if (publicNumber != null)
+      "publicNumber": publicNumber == null ? null : publicNumber!,
+    "amount": amount.value,
+    "method": method,
+    "at": at,
+    "evidence": evidence,
+    if (requestId != null) "requestId": requestId == null ? null : requestId!,
+    if (masterId != null) "masterId": masterId == null ? null : masterId!,
+    if (actorId != null) "actorId": actorId == null ? null : actorId!,
+    if (agreementId != null)
+      "agreementId": agreementId == null ? null : agreementId!,
+    if (basisKind != null) "basisKind": basisKind == null ? null : basisKind!,
+    if (channel != null) "channel": channel == null ? null : channel!,
+    if (reference != null) "reference": reference == null ? null : reference!,
+  };
+}
+
+final class FinancialRecordView {
+  const FinancialRecordView({
+    required this.id,
+    required this.kind,
+    required this.jobId,
+    required this.beneficiaryId,
+    required this.amount,
+    required this.at,
+    required this.state,
+    required this.attempts,
+    required this.repayment,
+    required this.receipt,
+    this.instruction,
+    this.instructionHistory,
+  });
+  factory FinancialRecordView.fromJson(Object? value) {
+    if (!_modelValid(value, "FinancialRecordView"))
+      throw const FormatException('Invalid FinancialRecordView');
+    final data = _record(value);
+    return FinancialRecordView(
+      id: data["id"] as String,
+      kind: data["kind"] as String,
+      jobId: data["jobId"] == null ? null : data["jobId"] as String,
+      beneficiaryId: data["beneficiaryId"] as String,
+      amount: DecimalMoney(data["amount"] as String),
+      at: data["at"] as int,
+      state: data["state"] as String,
+      attempts: (data["attempts"] as List<Object?>)
+          .map((item) => FinancialAttemptView.fromJson(item))
+          .toList(growable: false),
+      repayment: data["repayment"] == null
+          ? null
+          : RepaymentProjection.fromJson(data["repayment"]),
+      receipt: data["receipt"] == null
+          ? null
+          : FinancialReceiptView.fromJson(data["receipt"]),
+      instruction: data["instruction"] == null
+          ? null
+          : RepaymentInstruction.fromJson(data["instruction"]),
+      instructionHistory: data["instructionHistory"] == null
+          ? null
+          : (data["instructionHistory"] as List<Object?>)
+                .map((item) => RepaymentInstruction.fromJson(item))
+                .toList(growable: false),
+    );
+  }
+  final String id;
+  final String kind;
+  final String? jobId;
+  final String beneficiaryId;
+  final DecimalMoney amount;
+  final int at;
+  final String state;
+  final List<FinancialAttemptView> attempts;
+  final RepaymentProjection? repayment;
+  final FinancialReceiptView? receipt;
+  final RepaymentInstruction? instruction;
+  final List<RepaymentInstruction>? instructionHistory;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "kind": kind,
+    "jobId": jobId == null ? null : jobId!,
+    "beneficiaryId": beneficiaryId,
+    "amount": amount.value,
+    "at": at,
+    "state": state,
+    "attempts": attempts.map((item) => item.toJson()).toList(growable: false),
+    "repayment": repayment == null ? null : repayment!.toJson(),
+    "receipt": receipt == null ? null : receipt!.toJson(),
+    if (instruction != null)
+      "instruction": instruction == null ? null : instruction!.toJson(),
+    if (instructionHistory != null)
+      "instructionHistory": instructionHistory == null
+          ? null
+          : instructionHistory!
+                .map((item) => item.toJson())
+                .toList(growable: false),
+  };
+}
+
+final class AuditChangeView {
+  const AuditChangeView({
+    required this.field,
+    required this.before,
+    required this.after,
+  });
+  factory AuditChangeView.fromJson(Object? value) {
+    if (!_modelValid(value, "AuditChangeView"))
+      throw const FormatException('Invalid AuditChangeView');
+    final data = _record(value);
+    return AuditChangeView(
+      field: data["field"] as String,
+      before: data["before"] == null ? null : data["before"] as String,
+      after: data["after"] == null ? null : data["after"] as String,
+    );
+  }
+  final String field;
+  final String? before;
+  final String? after;
+  Map<String, Object?> toJson() => {
+    "field": field,
+    "before": before == null ? null : before!,
+    "after": after == null ? null : after!,
+  };
+}
+
+final class AuditFactView {
+  const AuditFactView({required this.field, required this.value});
+  factory AuditFactView.fromJson(Object? value) {
+    if (!_modelValid(value, "AuditFactView"))
+      throw const FormatException('Invalid AuditFactView');
+    final data = _record(value);
+    return AuditFactView(
+      field: data["field"] as String,
+      value: data["value"] as String,
+    );
+  }
+  final String field;
+  final String value;
+  Map<String, Object?> toJson() => {"field": field, "value": value};
+}
+
+final class AuditRecordView {
+  const AuditRecordView({
+    required this.sequence,
+    required this.id,
+    required this.type,
+    required this.operationId,
+    required this.subjectId,
+    required this.actorId,
+    required this.role,
+    required this.at,
+    required this.policyVersion,
+    required this.status,
+    required this.reason,
+    required this.changes,
+    required this.deliveries,
+    this.details,
+    this.level,
+  });
+  factory AuditRecordView.fromJson(Object? value) {
+    if (!_modelValid(value, "AuditRecordView"))
+      throw const FormatException('Invalid AuditRecordView');
+    final data = _record(value);
+    return AuditRecordView(
+      sequence: data["sequence"] as int,
+      id: data["id"] as String,
+      type: data["type"] as String,
+      operationId: data["operationId"] as String,
+      subjectId: data["subjectId"] as String,
+      actorId: data["actorId"] as String,
+      role: data["role"] == null ? null : data["role"] as String,
+      at: data["at"] as int,
+      policyVersion: data["policyVersion"] == null
+          ? null
+          : data["policyVersion"] as String,
+      status: data["status"] as String,
+      reason: data["reason"] == null ? null : data["reason"] as String,
+      changes: (data["changes"] as List<Object?>)
+          .map((item) => AuditChangeView.fromJson(item))
+          .toList(growable: false),
+      deliveries: (data["deliveries"] as List<Object?>)
+          .map((item) => NotificationDeliveryView.fromJson(item))
+          .toList(growable: false),
+      details: data["details"] == null
+          ? null
+          : (data["details"] as List<Object?>)
+                .map((item) => AuditFactView.fromJson(item))
+                .toList(growable: false),
+      level: data["level"] == null ? null : data["level"] as String,
+    );
+  }
+  final int sequence;
+  final String id;
+  final String type;
+  final String operationId;
+  final String subjectId;
+  final String actorId;
+  final String? role;
+  final int at;
+  final String? policyVersion;
+  final String status;
+  final String? reason;
+  final List<AuditChangeView> changes;
+  final List<NotificationDeliveryView> deliveries;
+  final List<AuditFactView>? details;
+  final String? level;
+  Map<String, Object?> toJson() => {
+    "sequence": sequence,
+    "id": id,
+    "type": type,
+    "operationId": operationId,
+    "subjectId": subjectId,
+    "actorId": actorId,
+    "role": role == null ? null : role!,
+    "at": at,
+    "policyVersion": policyVersion == null ? null : policyVersion!,
+    "status": status,
+    "reason": reason == null ? null : reason!,
+    "changes": changes.map((item) => item.toJson()).toList(growable: false),
+    "deliveries": deliveries
+        .map((item) => item.toJson())
+        .toList(growable: false),
+    if (details != null)
+      "details": details == null
+          ? null
+          : details!.map((item) => item.toJson()).toList(growable: false),
+    if (level != null) "level": level == null ? null : level!,
+  };
+}
+
+final class AuditSummaryView {
+  const AuditSummaryView({
+    required this.activeResolutionCases,
+    required this.negotiationSamples,
+    required this.negotiationTotalSeconds,
+    required this.cancellationSamples,
+    required this.cancellationTotalSeconds,
+  });
+  factory AuditSummaryView.fromJson(Object? value) {
+    if (!_modelValid(value, "AuditSummaryView"))
+      throw const FormatException('Invalid AuditSummaryView');
+    final data = _record(value);
+    return AuditSummaryView(
+      activeResolutionCases: data["activeResolutionCases"] == null
+          ? null
+          : data["activeResolutionCases"] as int,
+      negotiationSamples: data["negotiationSamples"] as int,
+      negotiationTotalSeconds: data["negotiationTotalSeconds"] as int,
+      cancellationSamples: data["cancellationSamples"] as int,
+      cancellationTotalSeconds: data["cancellationTotalSeconds"] as int,
+    );
+  }
+  final int? activeResolutionCases;
+  final int negotiationSamples;
+  final int negotiationTotalSeconds;
+  final int cancellationSamples;
+  final int cancellationTotalSeconds;
+  Map<String, Object?> toJson() => {
+    "activeResolutionCases": activeResolutionCases == null
+        ? null
+        : activeResolutionCases!,
+    "negotiationSamples": negotiationSamples,
+    "negotiationTotalSeconds": negotiationTotalSeconds,
+    "cancellationSamples": cancellationSamples,
+    "cancellationTotalSeconds": cancellationTotalSeconds,
+  };
+}
+
+final class DiagnosticEntryView {
+  const DiagnosticEntryView({
+    required this.correlationId,
+    required this.at,
+    required this.category,
+    required this.operation,
+    required this.outcome,
+    required this.code,
+    required this.durationMs,
+    required this.operationRef,
+    required this.eventRef,
+    required this.attemptRef,
+  });
+  factory DiagnosticEntryView.fromJson(Object? value) {
+    if (!_modelValid(value, "DiagnosticEntryView"))
+      throw const FormatException('Invalid DiagnosticEntryView');
+    final data = _record(value);
+    return DiagnosticEntryView(
+      correlationId: data["correlationId"] as String,
+      at: data["at"] as int,
+      category: data["category"] as String,
+      operation: data["operation"] as String,
+      outcome: data["outcome"] as String,
+      code: data["code"] == null ? null : data["code"] as String,
+      durationMs: data["durationMs"] as int,
+      operationRef: data["operationRef"] == null
+          ? null
+          : data["operationRef"] as String,
+      eventRef: data["eventRef"] == null ? null : data["eventRef"] as String,
+      attemptRef: data["attemptRef"] == null
+          ? null
+          : data["attemptRef"] as String,
+    );
+  }
+  final String correlationId;
+  final int at;
+  final String category;
+  final String operation;
+  final String outcome;
+  final String? code;
+  final int durationMs;
+  final String? operationRef;
+  final String? eventRef;
+  final String? attemptRef;
+  Map<String, Object?> toJson() => {
+    "correlationId": correlationId,
+    "at": at,
+    "category": category,
+    "operation": operation,
+    "outcome": outcome,
+    "code": code == null ? null : code!,
+    "durationMs": durationMs,
+    "operationRef": operationRef == null ? null : operationRef!,
+    "eventRef": eventRef == null ? null : eventRef!,
+    "attemptRef": attemptRef == null ? null : attemptRef!,
+  };
+}
+
+final class DiagnosticSampleView {
+  const DiagnosticSampleView({required this.sequence, required this.entry});
+  factory DiagnosticSampleView.fromJson(Object? value) {
+    if (!_modelValid(value, "DiagnosticSampleView"))
+      throw const FormatException('Invalid DiagnosticSampleView');
+    final data = _record(value);
+    return DiagnosticSampleView(
+      sequence: data["sequence"] as int,
+      entry: DiagnosticEntryView.fromJson(data["entry"]),
+    );
+  }
+  final int sequence;
+  final DiagnosticEntryView entry;
+  Map<String, Object?> toJson() => {
+    "sequence": sequence,
+    "entry": entry.toJson(),
+  };
+}
+
+final class DependencyReadinessView {
+  const DependencyReadinessView({
+    required this.database,
+    required this.diagnosticSink,
+    required this.paymentAdapter,
+    required this.notificationChannels,
+  });
+  factory DependencyReadinessView.fromJson(Object? value) {
+    if (!_modelValid(value, "DependencyReadinessView"))
+      throw const FormatException('Invalid DependencyReadinessView');
+    final data = _record(value);
+    return DependencyReadinessView(
+      database: data["database"] as String,
+      diagnosticSink: data["diagnosticSink"] as String,
+      paymentAdapter: data["paymentAdapter"] as String,
+      notificationChannels: data["notificationChannels"] as int,
+    );
+  }
+  final String database;
+  final String diagnosticSink;
+  final String paymentAdapter;
+  final int notificationChannels;
+  Map<String, Object?> toJson() => {
+    "database": database,
+    "diagnosticSink": diagnosticSink,
+    "paymentAdapter": paymentAdapter,
+    "notificationChannels": notificationChannels,
+  };
+}
+
+final class MessageTranslationView {
+  const MessageTranslationView({
+    required this.original,
+    required this.translated,
+    required this.locale,
+    this.originalLanguage,
+  });
+  factory MessageTranslationView.fromJson(Object? value) {
+    if (!_modelValid(value, "MessageTranslationView"))
+      throw const FormatException('Invalid MessageTranslationView');
+    final data = _record(value);
+    return MessageTranslationView(
+      original: data["original"] as String,
+      translated: data["translated"] as String,
+      locale: data["locale"] as String,
+      originalLanguage: data["originalLanguage"] == null
+          ? null
+          : data["originalLanguage"] as String,
+    );
+  }
+  final String original;
+  final String translated;
+  final String locale;
+  final String? originalLanguage;
+  Map<String, Object?> toJson() => {
+    "original": original,
+    "translated": translated,
+    "locale": locale,
+    if (originalLanguage != null)
+      "originalLanguage": originalLanguage == null ? null : originalLanguage!,
+  };
+}
+
+final class PhotoReferenceView {
+  const PhotoReferenceView({required this.kind, required this.id});
+  factory PhotoReferenceView.fromJson(Object? value) {
+    if (!_modelValid(value, "PhotoReferenceView"))
+      throw const FormatException('Invalid PhotoReferenceView');
+    final data = _record(value);
+    return PhotoReferenceView(
+      kind: data["kind"] as String,
+      id: data["id"] as String,
+    );
+  }
+  final String kind;
+  final String id;
+  Map<String, Object?> toJson() => {"kind": kind, "id": id};
+}
+
+final class SupportAttachmentSetView {
+  const SupportAttachmentSetView({
+    required this.id,
+    required this.userId,
+    required this.userRole,
+    required this.createdAt,
+    required this.status,
+    required this.requestId,
+  });
+  factory SupportAttachmentSetView.fromJson(Object? value) {
+    if (!_modelValid(value, "SupportAttachmentSetView"))
+      throw const FormatException('Invalid SupportAttachmentSetView');
+    final data = _record(value);
+    return SupportAttachmentSetView(
+      id: data["id"] as String,
+      userId: data["userId"] as String,
+      userRole: data["userRole"] as String,
+      createdAt: data["createdAt"] as int,
+      status: data["status"] as String,
+      requestId: data["requestId"] == null ? null : data["requestId"] as String,
+    );
+  }
+  final String id;
+  final String userId;
+  final String userRole;
+  final int createdAt;
+  final String status;
+  final String? requestId;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "userId": userId,
+    "userRole": userRole,
+    "createdAt": createdAt,
+    "status": status,
+    "requestId": requestId == null ? null : requestId!,
+  };
+}
+
+final class SupportRequestView {
+  const SupportRequestView({
+    required this.id,
+    required this.userId,
+    required this.userRole,
+    required this.reason,
+    required this.photoIds,
+    required this.attachmentSetId,
+    required this.createdAt,
+    required this.policyVersion,
+    required this.photoLimit,
+    required this.status,
+    required this.chatId,
+    this.originalLanguage,
+    this.displayName,
+    this.chatMode,
+  });
+  factory SupportRequestView.fromJson(Object? value) {
+    if (!_modelValid(value, "SupportRequestView"))
+      throw const FormatException('Invalid SupportRequestView');
+    final data = _record(value);
+    return SupportRequestView(
+      id: data["id"] as String,
+      userId: data["userId"] as String,
+      userRole: data["userRole"] as String,
+      reason: data["reason"] as String,
+      photoIds: (data["photoIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
+      attachmentSetId: data["attachmentSetId"] == null
+          ? null
+          : data["attachmentSetId"] as String,
+      createdAt: data["createdAt"] as int,
+      policyVersion: data["policyVersion"] as String,
+      photoLimit: data["photoLimit"] as int,
+      status: data["status"] as String,
+      chatId: data["chatId"] == null ? null : data["chatId"] as String,
+      originalLanguage: data["originalLanguage"] == null
+          ? null
+          : data["originalLanguage"] as String,
+      displayName: data["displayName"] == null
+          ? null
+          : data["displayName"] as String,
+      chatMode: data["chatMode"] == null ? null : data["chatMode"] as String,
+    );
+  }
+  final String id;
+  final String userId;
+  final String userRole;
+  final String reason;
+  final List<String> photoIds;
+  final String? attachmentSetId;
+  final int createdAt;
+  final String policyVersion;
+  final int photoLimit;
+  final String status;
+  final String? chatId;
+  final String? originalLanguage;
+  final String? displayName;
+  final String? chatMode;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "userId": userId,
+    "userRole": userRole,
+    "reason": reason,
+    "photoIds": photoIds.map((item) => item).toList(growable: false),
+    "attachmentSetId": attachmentSetId == null ? null : attachmentSetId!,
+    "createdAt": createdAt,
+    "policyVersion": policyVersion,
+    "photoLimit": photoLimit,
+    "status": status,
+    "chatId": chatId == null ? null : chatId!,
+    if (originalLanguage != null)
+      "originalLanguage": originalLanguage == null ? null : originalLanguage!,
+    if (displayName != null)
+      "displayName": displayName == null ? null : displayName!,
+    if (chatMode != null) "chatMode": chatMode == null ? null : chatMode!,
+  };
+}
+
+final class StoredPhotoView {
+  const StoredPhotoView({
+    required this.id,
+    required this.ownerId,
+    required this.format,
+    required this.businessRef,
+    required this.present,
+  });
+  factory StoredPhotoView.fromJson(Object? value) {
+    if (!_modelValid(value, "StoredPhotoView"))
+      throw const FormatException('Invalid StoredPhotoView');
+    final data = _record(value);
+    return StoredPhotoView(
+      id: data["id"] as String,
+      ownerId: data["ownerId"] as String,
+      format: data["format"] as String,
+      businessRef: PhotoReferenceView.fromJson(data["businessRef"]),
+      present: data["present"] as bool,
+    );
+  }
+  final String id;
+  final String ownerId;
+  final String format;
+  final PhotoReferenceView businessRef;
+  final bool present;
+  Map<String, Object?> toJson() => {
+    "id": id,
+    "ownerId": ownerId,
+    "format": format,
+    "businessRef": businessRef.toJson(),
+    "present": present,
   };
 }
 
@@ -3611,66 +9480,87 @@ final class PublicJobView {
     required this.cep,
     required this.fap,
     required this.publicAddress,
+    this.building,
     required this.address,
     required this.chatId,
     required this.completedAt,
     required this.acceptedAt,
+    this.point,
+    this.details,
   });
   factory PublicJobView.fromJson(Object? value) {
     final data = _record(value),
         fields = <String, String>{
           "id": "string",
-          "state": "string",
-          "items": "array",
+          "state": "enum:draft|published|reserved|assigned|working|client_accepted|completed|expired|cancelled",
+          "items": "list:@ScopeItem",
           "cep": "money",
           "fap": "money?",
           "publicAddress": "string",
+          "building": "optional:string",
           "address": "string?",
           "chatId": "string?",
           "completedAt": "number?",
           "acceptedAt": "number?",
+          "point": "optional:@GeoPoint",
+          "details": "optional:@PrivateAddressDetails",
         };
-    if (data.length != fields.length ||
+    if (data.keys.any((key) => !fields.containsKey(key)) ||
         fields.entries.any(
-          (e) => !data.containsKey(e.key) || !_matches(data[e.key], e.value),
+          (e) => e.value.startsWith('optional:') && !data.containsKey(e.key)
+              ? false
+              : !data.containsKey(e.key) || !_matches(data[e.key], e.value),
         ))
       throw const FormatException('Invalid public view');
     return PublicJobView(
       id: data["id"] as String,
       state: data["state"] as String,
-      items: data["items"] as List<Object?>,
+      items: (data["items"] as List<Object?>)
+          .map((item) => ScopeItem.fromJson(item))
+          .toList(growable: false),
       cep: DecimalMoney(data["cep"] as String),
       fap: data["fap"] == null ? null : DecimalMoney(data["fap"] as String),
       publicAddress: data["publicAddress"] as String,
+      building: data["building"] == null ? null : data["building"] as String,
       address: data["address"] == null ? null : data["address"] as String,
       chatId: data["chatId"] == null ? null : data["chatId"] as String,
       completedAt: data["completedAt"] == null
           ? null
           : data["completedAt"] as int,
       acceptedAt: data["acceptedAt"] == null ? null : data["acceptedAt"] as int,
+      point: data["point"] == null ? null : GeoPoint.fromJson(data["point"]),
+      details: data["details"] == null
+          ? null
+          : PrivateAddressDetails.fromJson(data["details"]),
     );
   }
   final String id;
   final String state;
-  final List<Object?> items;
+  final List<ScopeItem> items;
   final DecimalMoney cep;
   final DecimalMoney? fap;
   final String publicAddress;
+  final String? building;
   final String? address;
   final String? chatId;
   final int? completedAt;
   final int? acceptedAt;
+  final GeoPoint? point;
+  final PrivateAddressDetails? details;
   Map<String, Object?> toJson() => {
     "id": id,
     "state": state,
-    "items": items,
+    "items": items.map((item) => item.toJson()).toList(growable: false),
     "cep": cep.value,
-    "fap": fap?.value,
+    "fap": fap == null ? null : fap!.value,
     "publicAddress": publicAddress,
-    "address": address,
-    "chatId": chatId,
-    "completedAt": completedAt,
-    "acceptedAt": acceptedAt,
+    if (building != null) "building": building == null ? null : building!,
+    "address": address == null ? null : address!,
+    "chatId": chatId == null ? null : chatId!,
+    "completedAt": completedAt == null ? null : completedAt!,
+    "acceptedAt": acceptedAt == null ? null : acceptedAt!,
+    if (point != null) "point": point == null ? null : point!.toJson(),
+    if (details != null) "details": details == null ? null : details!.toJson(),
   };
 }
 
@@ -3691,15 +9581,17 @@ final class PublicMessage {
           "id": "string",
           "chatId": "string",
           "authorId": "string",
-          "sender": "string",
+          "sender": "enum:user|helpy",
           "original": "string",
           "originalLanguage": "string?",
-          "photoIds": "array",
+          "photoIds": "list:string",
           "at": "number",
         };
-    if (data.length != fields.length ||
+    if (data.keys.any((key) => !fields.containsKey(key)) ||
         fields.entries.any(
-          (e) => !data.containsKey(e.key) || !_matches(data[e.key], e.value),
+          (e) => e.value.startsWith('optional:') && !data.containsKey(e.key)
+              ? false
+              : !data.containsKey(e.key) || !_matches(data[e.key], e.value),
         ))
       throw const FormatException('Invalid public view');
     return PublicMessage(
@@ -3711,7 +9603,9 @@ final class PublicMessage {
       originalLanguage: data["originalLanguage"] == null
           ? null
           : data["originalLanguage"] as String,
-      photoIds: data["photoIds"] as List<Object?>,
+      photoIds: (data["photoIds"] as List<Object?>)
+          .map((item) => item as String)
+          .toList(growable: false),
       at: data["at"] as int,
     );
   }
@@ -3721,7 +9615,7 @@ final class PublicMessage {
   final String sender;
   final String original;
   final String? originalLanguage;
-  final List<Object?> photoIds;
+  final List<String> photoIds;
   final int at;
   Map<String, Object?> toJson() => {
     "id": id,
@@ -3729,8 +9623,8 @@ final class PublicMessage {
     "authorId": authorId,
     "sender": sender,
     "original": original,
-    "originalLanguage": originalLanguage,
-    "photoIds": photoIds,
+    "originalLanguage": originalLanguage == null ? null : originalLanguage!,
+    "photoIds": photoIds.map((item) => item).toList(growable: false),
     "at": at,
   };
 }
@@ -3748,9 +9642,11 @@ final class AccountAccessEnvelope {
           "proof": "string",
           "operationId": "string",
         };
-    if (data.length != fields.length ||
+    if (data.keys.any((key) => !fields.containsKey(key)) ||
         fields.entries.any(
-          (e) => !data.containsKey(e.key) || !_matches(data[e.key], e.value),
+          (e) => e.value.startsWith('optional:') && !data.containsKey(e.key)
+              ? false
+              : !data.containsKey(e.key) || !_matches(data[e.key], e.value),
         ))
       throw const FormatException('Invalid public view');
     return AccountAccessEnvelope(
@@ -3777,9 +9673,11 @@ final class MessageTranslationEnvelope {
   factory MessageTranslationEnvelope.fromJson(Object? value) {
     final data = _record(value),
         fields = <String, String>{"messageId": "string", "target": "string"};
-    if (data.length != fields.length ||
+    if (data.keys.any((key) => !fields.containsKey(key)) ||
         fields.entries.any(
-          (e) => !data.containsKey(e.key) || !_matches(data[e.key], e.value),
+          (e) => e.value.startsWith('optional:') && !data.containsKey(e.key)
+              ? false
+              : !data.containsKey(e.key) || !_matches(data[e.key], e.value),
         ))
       throw const FormatException('Invalid public view');
     return MessageTranslationEnvelope(
@@ -3790,6 +9688,31 @@ final class MessageTranslationEnvelope {
   final String messageId;
   final String target;
   Map<String, Object?> toJson() => {"messageId": messageId, "target": target};
+}
+
+final class SupportRequestTranslationEnvelope {
+  const SupportRequestTranslationEnvelope({
+    required this.requestId,
+    required this.target,
+  });
+  factory SupportRequestTranslationEnvelope.fromJson(Object? value) {
+    final data = _record(value),
+        fields = <String, String>{"requestId": "string", "target": "string"};
+    if (data.keys.any((key) => !fields.containsKey(key)) ||
+        fields.entries.any(
+          (e) => e.value.startsWith('optional:') && !data.containsKey(e.key)
+              ? false
+              : !data.containsKey(e.key) || !_matches(data[e.key], e.value),
+        ))
+      throw const FormatException('Invalid public view');
+    return SupportRequestTranslationEnvelope(
+      requestId: data["requestId"] as String,
+      target: data["target"] as String,
+    );
+  }
+  final String requestId;
+  final String target;
+  Map<String, Object?> toJson() => {"requestId": requestId, "target": target};
 }
 
 final class DraftTranslationEnvelope {
@@ -3805,9 +9728,11 @@ final class DraftTranslationEnvelope {
           "source": "string",
           "target": "string",
         };
-    if (data.length != fields.length ||
+    if (data.keys.any((key) => !fields.containsKey(key)) ||
         fields.entries.any(
-          (e) => !data.containsKey(e.key) || !_matches(data[e.key], e.value),
+          (e) => e.value.startsWith('optional:') && !data.containsKey(e.key)
+              ? false
+              : !data.containsKey(e.key) || !_matches(data[e.key], e.value),
         ))
       throw const FormatException('Invalid public view');
     return DraftTranslationEnvelope(
@@ -3841,9 +9766,11 @@ final class NotificationDispatchEnvelope {
           "channel": "string",
           "operationId": "string",
         };
-    if (data.length != fields.length ||
+    if (data.keys.any((key) => !fields.containsKey(key)) ||
         fields.entries.any(
-          (e) => !data.containsKey(e.key) || !_matches(data[e.key], e.value),
+          (e) => e.value.startsWith('optional:') && !data.containsKey(e.key)
+              ? false
+              : !data.containsKey(e.key) || !_matches(data[e.key], e.value),
         ))
       throw const FormatException('Invalid public view');
     return NotificationDispatchEnvelope(
@@ -3862,6 +9789,31 @@ final class NotificationDispatchEnvelope {
     "recipientId": recipientId,
     "channel": channel,
     "operationId": operationId,
+  };
+}
+
+final class NotificationDeviceEnvelope {
+  const NotificationDeviceEnvelope({required this.device, required this.token});
+  factory NotificationDeviceEnvelope.fromJson(Object? value) {
+    final data = _record(value),
+        fields = <String, String>{"device": "string", "token": "string?"};
+    if (data.keys.any((key) => !fields.containsKey(key)) ||
+        fields.entries.any(
+          (e) => e.value.startsWith('optional:') && !data.containsKey(e.key)
+              ? false
+              : !data.containsKey(e.key) || !_matches(data[e.key], e.value),
+        ))
+      throw const FormatException('Invalid public view');
+    return NotificationDeviceEnvelope(
+      device: data["device"] as String,
+      token: data["token"] == null ? null : data["token"] as String,
+    );
+  }
+  final String device;
+  final String? token;
+  Map<String, Object?> toJson() => {
+    "device": device,
+    "token": token == null ? null : token!,
   };
 }
 

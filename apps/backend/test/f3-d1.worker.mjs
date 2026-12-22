@@ -27,7 +27,7 @@ test('F3 real local workerd/D1 binding: schema, atomic state, receipt, restart, 
  assert.equal((await new D1AtomicRepository(db).read()).users.client.locale,'ru');
  assert.deepEqual(await core.execute('client:client','locale',command),r);
  const workflow=[
-  ['client:client',{type:'new_job',id:'native-job',draft:{items:[scope(h.fixture)],cep:1000n,publicAddress:'SYNTHETIC PUBLIC DISTRICT STREET',address:'SYNTHETIC PRIVATE ADDRESS'}}],
+  ['client:client',{type:'new_job',id:'native-job',draft:{items:[scope(h.fixture)],cep:1000n,publicAddress:'SYNTHETIC PUBLIC DISTRICT STREET',address:'SYNTHETIC PRIVATE ADDRESS',point: { latitude: 13.7, longitude: 100.5 }, details:{building:'SYNTHETIC BUILDING'}}}],
   ['client:client',{type:'publish_job',jobId:'native-job'}],
   ['master:master',{type:'initial_offer',jobId:'native-job',id:'native-offer',chatId:'native-chat'}],
   ['master:master',{type:'final_application',jobId:'native-job',masterId:'master',amount:1000n,recipientId:'client',confirmed:true}],
@@ -36,7 +36,7 @@ test('F3 real local workerd/D1 binding: schema, atomic state, receipt, restart, 
   ['client:client',{type:'accept_work',jobId:'native-job',accepted:true,explanation:''}],
   ['master:master',{type:'complete',jobId:'native-job'}],
  ];
- let sequence=0;for(const [session,input] of workflow){const result=await core.execute(session,`native-flow-${++sequence}`,input);assert.equal(result.ok,true,result.ok?'':result.error.code);}
+  let sequence=0;for(const [session,input] of workflow){h.registerPhotos(session,input);const result=await core.execute(session,`native-flow-${++sequence}`,input);assert.equal(result.ok,true,result.ok?'':result.error.code);}
  assert.equal((await repo.read()).debt.master,300n);assert.equal((await repo.read()).jobs['native-job'].state,'completed');
  const concurrent=await Promise.all(Array.from({length:8},(_,i)=>new D1AtomicRepository(db).transact(`race${i}`,'fixture',`sig${i}`,'return',s=>{s.users.client.displayName+='x';return {ok:true,value:i};})));
  assert.ok(concurrent.every(r=>r.ok));assert.equal((await repo.read()).users.client.displayName,'client'+'x'.repeat(8));

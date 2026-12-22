@@ -68,9 +68,15 @@ for (const mode of ['outage', 'malformed']) test(`R6 PORT notification delivery 
   assert.equal(first.ok, false); assert.equal(first.error.code, 'InvalidTransition'); assert.equal(calls, 1);
   assert.equal(h.repository.state.deliveries['uncertain-send'].status, 'pending');
   assert.equal(h.repository.receipts.has('delivery-result:uncertain-send'), false);
-  assert.deepEqual(h.repository.state.events, events);
+  const bound=h.repository.state.events.slice(events.length);
+  assert.deepEqual(h.repository.state.events.slice(0,events.length),events);
+  assert.equal(bound.length,1);assert.equal(bound[0].type,'operation:notification_bound');
+  assert.equal(bound[0].subjectId,'uncertain-send');assert.deepEqual(bound[0].recipients,[]);
+  assert.deepEqual(bound[0].facts,(await h.ports.notifications.capability('test-channel')).value);
+  assert.equal(h.repository.state.retention[`audit:${bound[0].id}`].kind,'audit');
   const repeated = await h.core.dispatchNotification(A, event.id, 'client', 'test-channel', 'uncertain-send');
   assert.equal(repeated.ok, true); assert.equal(repeated.value, 'requested'); assert.equal(calls, 1);
+  assert.deepEqual(h.repository.state.events,[...events,...bound]);
 });
 
 test('R6 PORT Support photo policy receives the final authenticated principal, including changed capabilities', async () => {

@@ -19,7 +19,7 @@
     "provider:d1-capacity": "node test/probes/d1-capacity-probes.mjs",
     "provider:d1-capacity:plan": "node test/probes/d1-capacity-probes.mjs --plan",
     "start": "node dist/main.js",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test --test-concurrency=2 test/*.test.mjs"
   },
   "dependencies": {
     "@helpy/contracts": "0.1.0"

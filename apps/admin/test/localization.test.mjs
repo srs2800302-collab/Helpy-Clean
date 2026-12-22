@@ -55,7 +55,7 @@ test('invalid persisted language is rejected rather than injected into UI', () =
   assert.equal(settings.storageUnavailable, false);
 });
 
-test('Admin workspace has a localized two-line header and no duplicate subtitle', () => {
+test('Admin workspace has a localized shared header and no duplicate subtitle', () => {
   const dom = new JSDOM('<div id="app"></div>', { url: 'https://helpy.invalid' });
   const root = dom.window.document.getElementById('app');
   const settings = new LanguageSettings(browserLanguagePreference(dom.window));
@@ -69,6 +69,11 @@ test('Admin workspace has a localized two-line header and no duplicate subtitle'
       assert.equal(root.querySelector('.brand').textContent, text(language, 'adminTitle'));
       assert.equal(root.querySelector('h1').textContent, uiText(language, 'catalogTitle'));
       assert.equal(root.querySelector('.description').hidden, true);
+      const header = root.querySelector('.admin-shell-header');
+      assert.equal(header.querySelector('h1'), root.querySelector('h1'));
+      assert.equal(header.querySelector('.brand'), root.querySelector('.brand'));
+      assert.equal(header.querySelector('.admin-shell-controls .language-picker'), root.querySelector('.language-picker'));
+      assert.equal(header.querySelector('[data-access-level]').hidden, true);
     }
   } finally { dispose(); dom.window.close(); }
 });

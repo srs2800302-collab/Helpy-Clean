@@ -6,12 +6,13 @@ import { tmpdir } from 'node:os';
 import { stripVTControlCharacters } from 'node:util';
 import { languages, uiText, text, languageName } from '@helpy/contracts';
 
-const root = path.resolve(import.meta.dirname, '..'), output = path.join(root, 'docs/f4/evidence/browser');
-await mkdir(output, { recursive: true });
+const root = path.resolve(import.meta.dirname, '..'), output = process.env.HELPY_BROWSER_EVIDENCE
+  ? path.resolve(process.env.HELPY_BROWSER_EVIDENCE) : path.join(root, 'docs/f4/evidence/browser');
+await mkdir(output, { recursive: !process.env.HELPY_BROWSER_EVIDENCE });
 const temporary = await mkdtemp(path.join(tmpdir(), 'helpy-f4-browser-'));
 const children = [];
-const report = { operations: [], apiRequests: [], resources: [], failures: [], status: 'RUNNING' };
-let socket, debugFrame;
+const report = { operations: [], apiRequests: [], resources: [], failures: [], targetEvents: [], status: 'RUNNING' };
+let socket, debugFrame, previewTargetId;
 function launch(command, args, env = {}) {
   const child = spawn(command, args, { cwd: root, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }); children.push(child); return child;
 }
@@ -25,20 +26,32 @@ function waitOutput(child, pattern) {
 try {
   const backend = launch(process.execPath, ['apps/backend/test/f4-preview.mjs'], { NODE_ENV: 'test', HELPY_F4_TEST_ONLY: 'true', PORT: '0' });
   const ready = JSON.parse((await waitOutput(backend, /(\{"port":.+\})/))[1]);
-  const admin = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'preview', '--host', '127.0.0.1', '--port', '4187', '--strictPort'], { cwd: path.join(root, 'apps/admin'), env: { ...process.env, HELPY_BACKEND_URL: `http://127.0.0.1:${ready.port}` }, stdio: ['ignore', 'pipe', 'pipe'] }); children.push(admin);
+  const admin = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'preview', '--host', '127.0.0.1', '--port', '4187', '--strictPort'], { cwd: path.join(root, 'apps/admin'), env: { ...process.env, HELPY_LOCAL_TEST: 'true', HELPY_BACKEND_URL: `http://127.0.0.1:${ready.port}` }, stdio: ['ignore', 'pipe', 'pipe'] }); children.push(admin);
   await waitOutput(admin, /http:\/\/127\.0\.0\.1:4187/);
-  const chrome = launch(process.env.CHROME_EXECUTABLE ?? 'google-chrome', ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${temporary}`, 'about:blank']);
+  const chrome = launch(process.env.CHROME_EXECUTABLE ?? 'google-chrome', ['--headless=new', '--disable-gpu', '--no-first-run', '--password-store=basic', '--remote-debugging-port=0', `--user-data-dir=${temporary}`, 'about:blank']);
   const address = (await waitOutput(chrome, /DevTools listening on (ws:\/\/[^\s]+)/))[1];
-  socket = new WebSocket(address); await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  socket = new WebSocket(address); await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Browser socket open timeout')), 20000);
+    socket.onopen = () => { clearTimeout(timer); resolve(); };
+    socket.onerror = () => { clearTimeout(timer); reject(new Error('Browser socket unavailable')); };
+  });
    let id = 0; const pending = new Map(), autoSessions = new Map();
-  socket.onmessage = event => { const message = JSON.parse(event.data); if (message.id) { const task = pending.get(message.id); pending.delete(message.id); if (message.error) task.reject(new Error(JSON.stringify(message.error))); else task.resolve(message.result); }
-    else if (message.method === 'Target.attachedToTarget') { autoSessions.set(message.params.targetInfo.targetId, message.params.sessionId); void (async () => { await call('Network.enable', {}, message.params.sessionId); await call('Runtime.runIfWaitingForDebugger', {}, message.params.sessionId); })().catch(error => report.failures.push({ attachError: error.message })); }
+  socket.onmessage = event => { const message = JSON.parse(event.data); if (message.id) { const task = pending.get(message.id); if (!task) return; clearTimeout(task.timer); pending.delete(message.id); if (message.error) { task.origin.message = `Browser protocol ${task.method}: ${JSON.stringify(message.error)}`; task.reject(task.origin); } else task.resolve(message.result); }
+    else if (message.method === 'Target.attachedToTarget') { report.targetEvents.push({ type: 'attached', targetId: message.params.targetInfo.targetId, sessionId: message.params.sessionId }); autoSessions.set(message.params.targetInfo.targetId, message.params.sessionId); void (async () => { await call('Network.enable', {}, message.params.sessionId); if (message.params.waitingForDebugger) await call('Runtime.runIfWaitingForDebugger', {}, message.params.sessionId); })().catch(error => report.failures.push({ attachError: error.message })); }
+    else if (message.method === 'Target.detachedFromTarget') { report.targetEvents.push({ type: 'detached', ...message.params }); if (autoSessions.get(message.params.targetId) === message.params.sessionId) autoSessions.delete(message.params.targetId); }
     else if (message.method === 'Network.requestWillBeSent') { report.resources.push({ id: message.params.requestId, url: message.params.request.url, timestamp: message.params.timestamp }); if (message.params.request.url.includes('/api/')) report.apiRequests.push(message.params.request.url); }
     else if (message.method === 'Network.loadingFinished') { const resource = report.resources.findLast(item => item.id === message.params.requestId); if (resource) resource.encodedDataLength = message.params.encodedDataLength; }
     else if (message.method === 'Network.requestServedFromCache') { const resource = report.resources.findLast(item => item.id === message.params.requestId); if (resource) resource.cached = true; }
     else if (message.method === 'Network.responseReceived') { const resource = report.resources.findLast(item => item.id === message.params.requestId); if (resource) { resource.fromDiskCache = message.params.response.fromDiskCache; resource.cacheControl = message.params.response.headers['Cache-Control'] ?? message.params.response.headers['cache-control']; } }
     else if (message.method === 'Network.loadingFailed') report.failures.push(message.params); };
-  const call = (method, params = {}, sessionId) => new Promise((resolve, reject) => { const current = ++id; pending.set(current, { resolve, reject }); socket.send(JSON.stringify({ id: current, method, params, ...(sessionId ? { sessionId } : {}) })); });
+  socket.onclose = () => { for (const task of pending.values()) { clearTimeout(task.timer); task.reject(new Error('Browser socket closed')); } pending.clear(); };
+  const call = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+    const current = ++id;
+    const timer = setTimeout(() => { pending.delete(current); reject(new Error(`Browser protocol timeout: ${method}`)); }, 30000);
+    pending.set(current, { resolve, reject, timer, method, origin: new Error(`Browser protocol ${method}`) });
+    try { socket.send(JSON.stringify({ id: current, method, params, ...(sessionId ? { sessionId } : {}) })); }
+    catch (error) { clearTimeout(timer); pending.delete(current); reject(error); }
+  });
   const target = await call('Target.createTarget', { url: 'about:blank' }), attached = await call('Target.attachToTarget', { targetId: target.targetId, flatten: true }), session = attached.sessionId;
   const evaluate = async expression => { const result = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, session); if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails)); return result.result.value; };
    const wait = async expression => { for (let attempt = 0; attempt < 1000; attempt++) { if (await evaluate(expression)) return; await new Promise(resolve => setTimeout(resolve, 50)); } throw new Error(`Browser condition failed: ${expression}`); };
@@ -93,9 +106,12 @@ try {
        if (width > 760) assert.ok(layout.globe.right <= layout.panel.left, detail);
      }
      await resizeHost(780, 493);
-     const targets = await call('Target.getTargets'); const iframeTarget = targets.targetInfos.find(item => item.type === 'iframe' && item.url.includes('/preview/'));
+      const targets = await call('Target.getTargets'); const iframeTarget = targets.targetInfos.find(item => item.type === 'iframe' && item.url.includes('/preview/'));
+      previewTargetId = iframeTarget?.targetId;
      let previewSession = session, contextId;
-     if (iframeTarget) previewSession = autoSessions.get(iframeTarget.targetId) ?? (await call('Target.attachToTarget', { targetId: iframeTarget.targetId, flatten: true })).sessionId;
+      // A retained engine needs its own debugger session, not the parent's
+      // auto-attachment, which Chrome may detach independently of the target.
+      if (iframeTarget) previewSession = (await call('Target.attachToTarget', { targetId: iframeTarget.targetId, flatten: true })).sessionId;
      else { const frames = await call('Page.getFrameTree', {}, session); const child = frames.frameTree.childFrames.find(item => item.frame.url.includes('/preview/')); contextId = (await call('Page.createIsolatedWorld', { frameId: child.frame.id, worldName: 'acceptance' }, session)).executionContextId; }
      const frameEvaluate = async expression => { const result = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, ...(contextId ? { contextId } : {}) }, previewSession); if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails)); return result.result.value; };
      debugFrame = frameEvaluate;
@@ -200,7 +216,8 @@ try {
      assert.equal(report.resources.filter(item => /\/main\.dart[^/]*\.js$/.test(item.url)).length, report.engineEntrypointsBeforeEdit, 'Closing/reopening must reuse only the cleared engine');
      const warmTarget = (await call('Target.getTargets')).targetInfos.find(item => item.type === 'iframe' && item.url.includes('/preview/'));
      assert.ok(warmTarget);
-     await call('Runtime.evaluate', { expression: 'setTimeout(()=>location.assign("about:blank"),0);true' }, autoSessions.get(warmTarget.targetId));
+      if (previewTargetId) assert.equal(warmTarget.targetId, previewTargetId, 'A retained engine must keep its target');
+      await debugFrame('setTimeout(()=>location.assign("about:blank"),0);true');
      await wait('document.querySelector(".flutter-preview iframe") === null');
      assert.equal(await evaluate('document.querySelector("[data-action=saveDraft]").disabled'), false);
      report.operations.push({ operation: 'R11 repeated preview, immutable cache and iframe navigation', conditions: 'Explicit close/reopen of saved draft, then navigation of child document', dependencies: 'MessagePort tied to initial document, iframe load guard, Vite immutable headers', expected: 'Cached resources; navigation destroys preview; editor stays usable', actual: { warmReadyMs: report.previewWarmReadyMs, warmBytes: report.previewWarmBytes }, status: 'PASS' });

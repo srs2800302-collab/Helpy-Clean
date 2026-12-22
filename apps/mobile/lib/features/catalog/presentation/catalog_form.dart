@@ -1,14 +1,26 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:helpy_contracts/helpy_contracts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design/helpy_theme.dart';
+import '../../../core/data_refresh.dart';
+import '../../../core/workspace/presentation/workspace_navigation.dart';
 import '../../../core/localization/language_cubit.dart';
 import '../domain/catalog_repository.dart';
 import 'catalog_copy.dart';
 import 'catalog_cubit.dart';
 
 class CatalogForm extends StatelessWidget {
-  const CatalogForm({required this.catalog, required this.onSelect, super.key});
+  const CatalogForm({
+    required this.catalog,
+    required this.onSelect,
+    this.controller,
+    super.key,
+  });
+  final ScrollController? controller;
   final FoundationCatalog catalog;
   final ValueChanged<String> onSelect;
 
@@ -19,12 +31,15 @@ class CatalogForm extends StatelessWidget {
     String t(UiKey key) => resources.ui(language, key);
     final cubit = context.read<CatalogCubit>();
     return BlocBuilder<CatalogCubit, CatalogState>(
-      builder: (context, state) => RefreshIndicator(
+      builder: (context, state) => DataRefresh(
         onRefresh: cubit.refresh,
         child: ListView(
+          key: const ValueKey('catalog-form-scroll'),
+          controller: controller,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(HelpyDesign.screenPadding),
           children: [
+            DataProgress(loading: state.loading),
             if (state.professional || state.scenario == null)
               Text(t(UiKey.noConfiguration))
             else ...[
@@ -34,7 +49,7 @@ class CatalogForm extends StatelessWidget {
                           scenario.label.inLanguage(locale)
                       ? scenario.service.inLanguage(locale)
                       : '${scenario.service.inLanguage(locale)} / ${scenario.label.inLanguage(locale)}',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
                 Text(scenario.description.inLanguage(locale)),
@@ -44,16 +59,45 @@ class CatalogForm extends StatelessWidget {
                 ))
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: _PreviewField(
-                      key: ValueKey(
-                        '${state.catalogue!.key}:${state.catalogue!.sequence}:${scenario.id}:${question.id}',
-                      ),
-                      question: question,
-                      value: state.answers[question.id],
-                      locale: locale,
-                      t: t,
-                      onChanged: (value) => cubit.answer(question.id, value),
-                    ),
+                    child:
+                        question.id == builtInQuestionId &&
+                            state.builtInRoute != null
+                        ? SwitchListTile(
+                            key: const ValueKey('built-in-equipment-switch'),
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(t(UiKey.builtInEquipment)),
+                            value: state.answers[question.id] == true,
+                            onChanged: (enabled) {
+                              // Navigate without changing the source draft to
+                              // true: conditional answers must survive Back.
+                              if (cubit.state.scenarioId != scenario.id) return;
+                              if (enabled) {
+                                final route = cubit.state.builtInRoute;
+                                if (route != null) onSelect(route.scenarioId);
+                              } else {
+                                cubit.answer(question.id, false);
+                              }
+                            },
+                          )
+                        : _PreviewField(
+                            key: ValueKey(
+                              '${state.catalogue!.key}:${state.catalogue!.sequence}:${scenario.id}:${question.id}',
+                            ),
+                            question: question,
+                            draftKey: jsonEncode([
+                              state.catalogue!.id,
+                              state.catalogue!.sequence,
+                              scenario.id,
+                              scenario.formId,
+                              question.id,
+                              question.kind,
+                            ]),
+                            value: state.answers[question.id],
+                            locale: locale,
+                            t: t,
+                            onChanged: (value) =>
+                                cubit.answer(question.id, value),
+                          ),
                   ),
                 _PhotoRequirements(
                   photos: scenario.photos
@@ -95,6 +139,16 @@ class CatalogForm extends StatelessWidget {
                                     '${state.catalogue!.key}:${state.catalogue!.sequence}:${scenario.id}:${table.id}:$row:${column.id}',
                                   ),
                                   question: column,
+                                  draftKey: jsonEncode([
+                                    state.catalogue!.id,
+                                    state.catalogue!.sequence,
+                                    scenario.id,
+                                    scenario.formId,
+                                    table.id,
+                                    row,
+                                    column.id,
+                                    column.kind,
+                                  ]),
                                   value:
                                       state.tables[table.id]![row][column.id],
                                   locale: locale,
@@ -121,10 +175,33 @@ class CatalogForm extends StatelessWidget {
                         TextButton(
                           onPressed:
                               state.tables[table.id]!.length > table.minimumRows
-                              ? () => cubit.changeRows(
-                                  table.id,
-                                  state.tables[table.id]!.length - 1,
-                                )
+                              ? () {
+                                  final row =
+                                      state.tables[table.id]!.length - 1;
+                                  WorkspaceAccess.of(context)?.update((view) {
+                                    final next = Map<String, String>.of(
+                                      view.formInputs,
+                                    );
+                                    for (final column in table.columns) {
+                                      final key = jsonEncode([
+                                        state.catalogue!.id,
+                                        state.catalogue!.sequence,
+                                        scenario.id,
+                                        scenario.formId,
+                                        table.id,
+                                        row,
+                                        column.id,
+                                        column.kind,
+                                      ]);
+                                      next.remove(key);
+                                      for (var axis = 0; axis < 3; axis++) {
+                                        next.remove('$key:$axis');
+                                      }
+                                    }
+                                    return view.copy(formInputs: next);
+                                  });
+                                  cubit.changeRows(table.id, row);
+                                }
                               : null,
                           child: Text(t(UiKey.removeRow)),
                         ),
@@ -177,11 +254,6 @@ class CatalogForm extends StatelessWidget {
                       onTap: () => onSelect(related.id),
                     ),
                 ],
-                FilledButton(
-                  key: const ValueKey('submit-order'),
-                  onPressed: state.canStartOrder ? cubit.startOrder : null,
-                  child: Text(CatalogCopy(t).submitOrder),
-                ),
               ],
             ],
           ],
@@ -220,6 +292,10 @@ class _PhotoRequirements extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (photos.isEmpty) return const SizedBox.shrink();
+    final required = photos.where((photo) => photo.minimum > 0);
+    final optional = photos
+        .where((photo) => photo.minimum == 0)
+        .toList(growable: false);
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -231,19 +307,12 @@ class _PhotoRequirements extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-          for (final photo in photos.take(2)) _row(photo),
-          if (photos.length > 2)
+          for (final photo in required) _row(photo),
+          if (optional.isNotEmpty)
             ExpansionTile(
               key: const PageStorageKey('additional-photo-requirements'),
-              title: Text(copy.morePhotos(photos.length - 2)),
-              subtitle: Text(
-                copy.requiredPhotos(
-                  photos
-                      .skip(2)
-                      .fold<int>(0, (sum, photo) => sum + photo.minimum),
-                ),
-              ),
-              children: [for (final photo in photos.skip(2)) _row(photo)],
+              title: Text(copy.morePhotos(optional.length)),
+              children: [for (final photo in optional) _row(photo)],
             ),
         ],
       ),
@@ -259,6 +328,7 @@ class _PreviewField extends StatelessWidget {
     required this.t,
     required this.onChanged,
     this.suffix = '',
+    this.draftKey,
     super.key,
   });
   final PreviewQuestion question;
@@ -267,14 +337,24 @@ class _PreviewField extends StatelessWidget {
   final String Function(UiKey) t;
   final ValueChanged<Object?> onChanged;
   final String suffix;
+  final String? draftKey;
 
   @override
   Widget build(BuildContext context) {
+    final binding = WorkspaceAccess.of(context);
+    final key = draftKey;
+    String? raw(String field) => binding?.view.formInputs[field];
+    void checkpoint(String field, String text) {
+      binding?.update(
+        (v) => v.copy(formInputs: {...v.formInputs, field: text}),
+      );
+    }
+
     final label =
         '${question.label.inLanguage(locale)}$suffix${question.required ? ' *' : ''}';
     final decoration = InputDecoration(
       labelText: label,
-      border: const OutlineInputBorder(),
+      border: HelpyDesign.fieldBorder,
       helperText: question.required ? t(UiKey.requiredField) : null,
     );
     return switch (question.kind) {
@@ -297,7 +377,7 @@ class _PreviewField extends StatelessWidget {
                       child: ExcludeSemantics(
                         child: ChoiceChip(
                           key: ValueKey(answer ? 'boolean-yes' : 'boolean-no'),
-                          showCheckmark: false,
+                          showCheckmark: true,
                           label: Center(
                             child: Text(t(answer ? UiKey.yes : UiKey.no)),
                           ),
@@ -330,17 +410,28 @@ class _PreviewField extends StatelessWidget {
       'dimensions' => _Dimensions(
         label: label,
         value: value as List<num>?,
+        raw: key == null
+            ? null
+            : [
+                for (var index = 0; index < 3; index++)
+                  raw('$key:$index') ?? '',
+              ],
+        checkpoint: key == null
+            ? null
+            : (index, text) => checkpoint('$key:$index', text),
         t: t,
         onChanged: onChanged,
       ),
       _ => TextFormField(
-        initialValue: value?.toString(),
+        initialValue: value?.toString() ?? (key == null ? null : raw(key)),
         decoration: decoration,
         keyboardType: question.kind == 'integer'
             ? TextInputType.number
             : TextInputType.text,
-        onChanged: (text) =>
-            onChanged(question.kind == 'integer' ? int.tryParse(text) : text),
+        onChanged: (text) {
+          if (key != null) checkpoint(key, text);
+          onChanged(question.kind == 'integer' ? int.tryParse(text) : text);
+        },
       ),
     };
   }
@@ -352,7 +443,11 @@ class _Dimensions extends StatefulWidget {
     required this.value,
     required this.t,
     required this.onChanged,
+    this.raw,
+    this.checkpoint,
   });
+  final List<String>? raw;
+  final void Function(int, String)? checkpoint;
   final String label;
   final List<num>? value;
   final String Function(UiKey) t;
@@ -362,34 +457,125 @@ class _Dimensions extends StatefulWidget {
 }
 
 class _DimensionsState extends State<_Dimensions> {
-  late final List<num?> values = List.generate(
-    3,
-    (index) => widget.value?[index],
-  );
+  static const _axes = [UiKey.width, UiKey.height, UiKey.depth];
+  static final _inputPattern = RegExp(r'^[0-9]*(?:[.,][0-9]?)?$');
+  late final List<TextEditingController> _controllers;
+  late final List<FocusNode> _focusNodes;
+
+  static num? _parse(String text) {
+    final normalized = text.replaceAll(',', '.');
+    final whole = RegExp(r'^([0-9]+)\.0?$').firstMatch(normalized);
+    return num.tryParse(whole?.group(1) ?? normalized);
+  }
+
+  // Do not round a legacy value that was entered with more precision.
+  static String _display(num value) {
+    if (value is int) return '$value,0';
+    final fixed = value.toStringAsFixed(1);
+    final exact = num.tryParse(fixed) == value ? fixed : value.toString();
+    return exact.replaceAll('.', ',');
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controllers = List.generate(_axes.length, (index) {
+      final value = widget.value?[index];
+      final raw = widget.raw?[index];
+      return TextEditingController(
+        text: value == null ? (raw ?? '') : _display(value),
+      );
+    });
+    _focusNodes = List.generate(_axes.length, (index) {
+      final node = FocusNode();
+      node.addListener(() {
+        if (!node.hasFocus) _normalize(index);
+      });
+      return node;
+    });
+  }
+
+  List<num>? _answer() {
+    final values = _controllers.map((field) => _parse(field.text)).toList();
+    return values.every((value) => value != null && value.isFinite && value > 0)
+        ? values.cast<num>().toList(growable: false)
+        : null;
+  }
+
+  void _normalize(int index) {
+    final controller = _controllers[index];
+    final value = _parse(controller.text);
+    if (value == null || !value.isFinite) return;
+    final text = _display(value);
+    if (text == controller.text) return;
+    controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    widget.checkpoint?.call(index, text);
+  }
+
+  @override
+  void didUpdateWidget(covariant _Dimensions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final incoming = widget.value;
+    // A partial edit is represented by null in the domain. Do not clear the
+    // other fields on that ordinary Cubit update or on a locale change.
+    if (incoming == null) {
+      if (oldWidget.value == null || _answer() == null) return;
+      for (final controller in _controllers) {
+        controller.clear();
+      }
+      return;
+    }
+    for (var index = 0; index < _axes.length; index++) {
+      if (_parse(_controllers[index].text) != incoming[index]) {
+        _controllers[index].text = _display(incoming[index]);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final node in _focusNodes) {
+      node.dispose();
+    }
+    for (final controller in _controllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: MediaQuery.textScalerOf(context).scale(12),
     children: [
       Text(widget.label),
-      for (var index = 0; index < 3; index++)
+      for (var index = 0; index < _axes.length; index++)
         TextFormField(
-          initialValue: values[index]?.toString(),
+          controller: _controllers[index],
+          focusNode: _focusNodes[index],
           decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            labelText: widget.t(
-              [UiKey.width, UiKey.height, UiKey.depth][index],
-            ),
+            border: HelpyDesign.fieldBorder,
+            labelText: widget.t(_axes[index]),
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            hintText: '00,0',
+            suffixText: widget.t(UiKey.centimetre),
           ),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          textInputAction: index == _axes.length - 1
+              ? TextInputAction.done
+              : TextInputAction.next,
+          inputFormatters: [
+            TextInputFormatter.withFunction((oldValue, newValue) {
+              if (_inputPattern.hasMatch(newValue.text)) return newValue;
+              return oldValue;
+            }),
+          ],
           onChanged: (text) {
-            values[index] = num.tryParse(text);
-            widget.onChanged(
-              values.every(
-                    (value) => value != null && value.isFinite && value > 0,
-                  )
-                  ? values.cast<num>().toList()
-                  : null,
-            );
+            widget.checkpoint?.call(index, text);
+            widget.onChanged(_answer());
           },
         ),
     ],

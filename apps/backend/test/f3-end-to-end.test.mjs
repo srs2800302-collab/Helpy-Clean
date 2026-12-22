@@ -13,7 +13,7 @@ for(const runtime of ['node','worker'])test(`F3 full foundation flow ${runtime}:
  const ports={...h.ports,repository,photos:photoMetadataLookup(metadata,objects),textSafety:new LocalTextSafety()};
  const digest=async bytes=>Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex');
  const optimized=new Uint8Array([82,73,70,70,4,0,0,0,87,69,66,80]);
- const photos=new PhotoApplicationService(repository,ports.auth,metadata,objects,{async process(){return ok(optimized.slice());}},digest);
+ const photos=new PhotoApplicationService(repository,ports.auth,metadata,objects,{async process(){return ok(optimized.slice());}},digest,ports.clock);
  const app={ports,core:new DomainCore(ports),photos};let base='https://fixture.invalid';
  if(runtime==='node'){const server=createNodeServer(app);server.listen(0,'127.0.0.1');await once(server,'listening');base=`http://127.0.0.1:${server.address().port}`;t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));}
  const fetchRuntime=(path,init={})=>runtime==='node'?fetch(base+path,init):serveRequest(new Request(base+path,init),app);
@@ -24,7 +24,7 @@ for(const runtime of ['node','worker'])test(`F3 full foundation flow ${runtime}:
  const command=(command,session,id=`flow-${++sequence}`)=>post('/api/v1/commands',{operationId:id,command},session);
  const query=(query,session)=>post('/api/v1/queries',{query},session);
  assert.equal((await fetchRuntime('/health')).status,200);
- const item=scope(h.fixture);await command({type:'new_job',id:'job',draft:{items:[item],cep:1000n,publicAddress:'SYNTHETIC PUBLIC DISTRICT STREET',address:'SYNTHETIC PRIVATE ADDRESS'}});
+ const item=scope(h.fixture);await command({type:'new_job',id:'job',draft:{items:[item],cep:1000n,publicAddress:'SYNTHETIC PUBLIC DISTRICT STREET',address:'SYNTHETIC PRIVATE ADDRESS', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' }}});
  const ids=Object.values(item.photos).flat();
  for(const id of ids){const response=await fetchRuntime(`/api/v1/photos/${encodeURIComponent(id)}`,{method:'PUT',headers:{authorization:'Bearer client:client','content-type':'image/jpeg','idempotency-key':`upload:${id}`,'x-business-ref-kind':'job','x-business-ref-id':'job'},body:new Uint8Array([1,2,3])});assert.equal(response.status,200,JSON.stringify(await response.json()));}
  assert.equal(b.puts,ids.length);await command({type:'publish_job',jobId:'job'});

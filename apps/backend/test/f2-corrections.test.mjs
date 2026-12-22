@@ -240,7 +240,7 @@ test('CORRECTION D18 recorded financial year cannot be replaced by an unrelated 
 
 for (const variant of ['wrong-id', 'extra', 'duplicate']) test(`CORRECTION D19 ${variant} metadata rejected without photo/content effects`, async () => {
   const h = harness(); await h.assigned();
-  const photo = { id: 'master-photo', ownerId: 'master', present: true, format: 'image/jpeg' };
+  const photo = { id: 'master-photo', ownerId: 'master', present: true, format: 'image/jpeg',businessRef:{kind:'chat',id:'chat:job:master'} };
   h.ports.photos.lookup = async () => success(variant === 'wrong-id' ? [{ ...photo, id: 'other' }] : variant === 'extra' ? [photo, { ...photo, id: 'extra' }] : [photo, photo]);
   await h.reject('master:master', { type: 'message', id: 'bad-photo', chatId: 'chat:job:master', original: 'Photo', photoIds: ['master-photo'], sender: 'user' }, 'InvalidPhoto');
 });
@@ -253,8 +253,12 @@ test('CORRECTION D19 metadata batches are unique without inventing a cross-reque
   await h.published('shared-photo', 'washer', 'install_connect', [item]);
   assert.equal(new Set(requested).size, requested.length);
   assert.deepEqual(h.repository.state.jobs['shared-photo'].snapshot.items[0].photos, item.photos);
-  const duplicateWithinRequest = structuredClone(item); duplicateWithinRequest.photos['photo:technical'] = ['same', 'same'];
-  await h.ok('client:client', { type: 'new_job', id: 'duplicate-request', draft: { items: [duplicateWithinRequest], cep: 1000n, publicAddress: 'public district street', address: 'private' } });
+  // Reuse across photo requests of the same job is valid; borrowing a registered
+  // photo from another job is not. Keep the duplicate test on its own resource.
+  await h.reject('client:client', { type: 'new_job', id: 'foreign-photo', draft: { items: [item], cep: 1000n, publicAddress: 'public district street', address: 'private', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } }, 'InvalidPhoto');
+  const duplicateWithinRequest = scope(h.fixture, 'washer', 'install_connect', 'duplicate-request');
+  duplicateWithinRequest.photos['photo:technical'] = ['same', 'same'];
+  await h.ok('client:client', { type: 'new_job', id: 'duplicate-request', draft: { items: [duplicateWithinRequest], cep: 1000n, publicAddress: 'public district street', address: 'private', point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'SYNTHETIC BUILDING' } } });
   await h.reject('client:client', { type: 'publish_job', jobId: 'duplicate-request' }, 'InvalidReference');
 });
 

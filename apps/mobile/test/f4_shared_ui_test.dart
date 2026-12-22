@@ -1,6 +1,3 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:helpy_contracts/helpy_contracts.dart' as wire;
@@ -14,6 +11,7 @@ import 'package:helpy_mobile/features/catalog/presentation/catalog_cubit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'catalog_navigation.dart';
+import 'f4_catalog_fixture.dart';
 
 Map<String, Object?> projection(int version, int sequence) {
   Map<String, Object?> question(
@@ -136,14 +134,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late wire.FoundationCatalog resources;
   setUpAll(() async {
-    const supplied = String.fromEnvironment('HELPY_TEST_CATALOG');
-    resources = wire.FoundationCatalog.fromJson(
-      jsonDecode(
-        supplied.isEmpty
-            ? await rootBundle.loadString(catalogAsset)
-            : utf8.decode(base64Decode(supplied)),
-      ),
-    );
+    resources = await loadF4Catalog(catalogAsset);
   });
   test('R11 one typed mapping; stale messages and bad references cannot replace a display snapshot', () async {
     final source = projection(2, 3),

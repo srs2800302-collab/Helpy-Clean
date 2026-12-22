@@ -7,10 +7,12 @@ import type { ResolutionCase } from './work.js';
 import type { Review } from './reputation.js';
 import type { Policy } from './policy.js';
 import type { User, VerifiedClaim } from './accounts.js';
+import type { SupportRequest, SupportAttachmentSet } from './support-requests.js';
 
 export type EventContext =
   | { readonly kind: 'job'; readonly jobId: string; readonly clientId: string; readonly masterId: string | null }
-  | { readonly kind: 'support'; readonly chatId: string; readonly userId: string; readonly userRole: 'client' | 'master'; readonly basis: 'repayment' | 'resolution'; readonly basisId: string }
+  | { readonly kind: 'support'; readonly chatId: string; readonly userId: string; readonly userRole: 'client' | 'master'; readonly basis: 'repayment' | 'resolution' | 'contact'; readonly basisId: string }
+  | { readonly kind: 'contact'; readonly requestId: string; readonly userId: string; readonly userRole: 'client' | 'master' }
   | { readonly kind: 'repayment'; readonly requestId: string; readonly masterId: string }
   | { readonly kind: 'account'; readonly userId: string }
   | { readonly kind: 'configuration' };
@@ -24,6 +26,8 @@ export interface TimerFact {
 export interface RefusalProof { readonly record: RefusalRecord; readonly streak: number }
 // Original operands/results belong to the atomic audit, not to mutable status fields.
 export type OperationProof =
+  | { readonly kind:'repayment_method';readonly configuration:import('./finance.js').RepaymentMethod;readonly previousRevision?:string|null }
+  | { readonly kind: 'read_receipt'; readonly chatId: string | null; readonly eventIds: readonly string[] }
   | { readonly kind: 'account'; readonly user: User; readonly claimId: string | null; readonly claimPurpose: VerifiedClaim['purpose'] | null }
   | { readonly kind: 'preferences'; readonly preference: NotificationPreference }
   | { readonly kind: 'policy'; readonly policy: Policy; readonly initial: readonly Policy[] | null }
@@ -40,10 +44,12 @@ export type OperationProof =
   | { readonly kind: 'inbox'; readonly message: InboxMessage }
   | { readonly kind: 'cancellation'; readonly request: Readonly<CancellationRequest> }
   | { readonly kind: 'resolution'; readonly resolution: Readonly<ResolutionCase>; readonly refusal: RefusalProof | null }
-  | { readonly kind: 'repayment'; readonly request: Readonly<DebtRepaymentRequest>; readonly receipt: DebtRepaymentReceipt | null }
+  | { readonly kind: 'repayment'; readonly request: Readonly<DebtRepaymentRequest>; readonly receipt: DebtRepaymentReceipt | null;readonly instruction?:import('./finance.js').RepaymentInstruction;readonly initialMethods?:readonly import('./finance.js').RepaymentMethod[] }
   | { readonly kind: 'review'; readonly review: Readonly<Review> }
   | { readonly kind: 'work'; readonly evidence: Job['evidence'][number] }
-  | { readonly kind: 'acceptance'; readonly accepted: boolean };
+  | { readonly kind: 'acceptance'; readonly accepted: boolean }
+  | ContactOperationProof;
+export type ContactOperationProof = { readonly kind: 'support_request'; readonly request: SupportRequest } | { readonly kind: 'support_attachments'; readonly set: SupportAttachmentSet };
 
 export function compoundId(...parts: readonly string[]): string {
   return parts.map(part => `${part.length}:${part}`).join('');

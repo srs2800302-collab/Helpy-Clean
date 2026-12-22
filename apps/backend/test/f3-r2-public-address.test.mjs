@@ -4,7 +4,7 @@ import { newJob, editDraft, publishJob, feed } from '../dist/domain/marketplace.
 
 const client = { userId: 'client', role: 'client' };
 const mkDraft = (publicAddress, address = 'Bangkok Main Road house 22 condo Name floor 5 room 9') =>
-  ({ items: [], cep: 1000n, publicAddress, address });
+  ({ items: [], cep: 1000n, publicAddress, address, point: { latitude: 13.7, longitude: 100.5 }, details: { building: 'Synthetic building' } });
 const mkState = () => ({ jobs: Object.create(null), refusalStreak: Object.create(null), refusals: Object.create(null) });
 
 const denied = [

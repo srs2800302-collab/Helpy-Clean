@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "groups": {
+    "f3": {
+      "ref": "5eb1e095f77d63e9dbb0f08077ba4681e37d5f0c",
+      "files": {
+        "apps/backend/src/domain/README.md": {
+          "sha256": "d42ab37802352e42f2e0187d4bc3b52df265bb817c97732d4a7b5378fa6589ec",
+          "executable": false
+        },
+        "apps/backend/src/domain/accounts.ts": {
+          "sha256": "b22bb31f10351b4c5d45e23e78f59a59f8afdeb55beda194541ff2413b87f035",
+          "executable": false
+        },
+        "apps/backend/src/domain/reputation.ts": {
+          "sha256": "9b0ef916f4f7bf18f1859d1382205796cf04090e8c1c1be41746c1ea9a57881c",
+          "executable": false
+        },
+        "apps/backend/src/domain/text-safety.ts": {
+          "sha256": "198ce85d6beacb40744c9fb81b2dc15abdb6a220cc29370a630d89d3adfb6923",
+          "executable": false
+        },
+        "apps/backend/test/http.test.mjs": {
+          "sha256": "7ce9433102680862a5b351cf6deed59856e733780e7b13ba0a2ad205e0550ae2",
+          "executable": false
+        }
+      }
+    },
+    "f4": {
+      "ref": "87fa42ce2642c0b0b505030f30f4db1c0a0d5b97",
+      "files": {
+        "apps/backend/migrations/0001_f3_base.sql": {
+          "sha256": "82e39000a915fa5ff2b6154ddfdb4cf0a9dd1e9a05d82bd4584d64ed99df9212",
+          "executable": false
+        },
+        "apps/backend/src/domain/README.md": {
+          "sha256": "d42ab37802352e42f2e0187d4bc3b52df265bb817c97732d4a7b5378fa6589ec",
+          "executable": false
+        },
+        "apps/backend/src/domain/accounts.ts": {
+          "sha256": "b22bb31f10351b4c5d45e23e78f59a59f8afdeb55beda194541ff2413b87f035",
+          "executable": false
+        },
+        "apps/backend/src/domain/reputation.ts": {
+          "sha256": "9b0ef916f4f7bf18f1859d1382205796cf04090e8c1c1be41746c1ea9a57881c",
+          "executable": false
+        },
+        "apps/backend/src/domain/text-safety.ts": {
+          "sha256": "198ce85d6beacb40744c9fb81b2dc15abdb6a220cc29370a630d89d3adfb6923",
+          "executable": false
+        }
+      }
+    },
+    "f5": {
+      "ref": "5b1a426f3c3fac240f147e29517b81be27dbf375",
+      "files": {
+        "apps/backend/migrations/0001_f3_base.sql": {
+          "sha256": "82e39000a915fa5ff2b6154ddfdb4cf0a9dd1e9a05d82bd4584d64ed99df9212",
+          "executable": false
+        }
+      }
+    }
+  },
+  "operations": {
+    "commands": [
+      "publish_policy",
+      "threshold",
+      "save_catalog",
+      "approve_text",
+      "approve_content_set",
+      "publish_catalog",
+      "translation_correction",
+      "profile",
+      "activate",
+      "switch_role",
+      "locale",
+      "bind_contact",
+      "new_job",
+      "edit_draft",
+      "publish_job",
+      "link_jobs",
+      "initial_offer",
+      "message",
+      "revise_price",
+      "approve_price",
+      "final_application",
+      "select_master",
+      "terminate_negotiation",
+      "publication_deadline",
+      "cash",
+      "initiate_payment",
+      "payment_outcome",
+      "reservation_deadline",
+      "decline_reservation",
+      "accept_work",
+      "submit_result",
+      "complete",
+      "cancel",
+      "cancellation_response",
+      "open_resolution",
+      "decide_resolution",
+      "inspect_resolution",
+      "reminders",
+      "start_payout",
+      "payout_outcome",
+      "start_settlement",
+      "settlement_outcome",
+      "request_repayment",
+      "agree_repayment",
+      "receive_repayment",
+      "close_repayment",
+      "support",
+      "close_support",
+      "review",
+      "hide_review",
+      "hide_history",
+      "preferences",
+      "inbox",
+      "feedback",
+      "evaluate_retention"
+    ],
+    "queries": [
+      "public_catalog",
+      "public_jobs",
+      "admin_catalog",
+      "feed",
+      "job",
+      "payment",
+      "debt",
+      "cash_availability",
+      "information",
+      "published_text",
+      "chat_history",
+      "history",
+      "reputation",
+      "contacts",
+      "role_counts",
+      "repayment",
+      "payout",
+      "inbox"
+    ],
+    "methods": [
+      "login",
+      "recover",
+      "translateMessage",
+      "draftTranslation",
+      "dispatchNotification"
+    ]
+  }
+}

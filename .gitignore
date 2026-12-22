@@ -34,6 +34,7 @@ build/
 
 # Сгенерированные Android / iOS данные
 **/android/.gradle/
+**/android/.kotlin/
 **/android/app/build/
 **/ios/Pods/
 **/ios/.symlinks/
@@ -43,6 +44,8 @@ build/
 tmp/
 temp/
 .f4-checkout-*/
+.f5-checkout-*/
+.f5-evidence/
 
 # Local toolchain state
 **/android/local.properties

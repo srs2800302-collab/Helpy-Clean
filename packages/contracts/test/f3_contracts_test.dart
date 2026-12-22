@@ -15,10 +15,32 @@ void main() {
       expect(fixture['queryFields'], queryFields);
       expect(fixture['modelFields'], modelFields);
       expect(fixture['methodRoutes'], methodRoutes);
+      final baseline = jsonDecode(
+        File('fixtures/f3-baseline-operations.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
       expect(
-        commandFields.length + queryFields.length + methodRoutes.length,
+        (baseline['commands'] as List<dynamic>).length +
+            (baseline['queries'] as List<dynamic>).length +
+            (baseline['methods'] as List<dynamic>).length,
         78,
       );
+      for (final entry in <String, Map<String, Object?>>{
+        'commands': commandFields,
+        'queries': queryFields,
+        'methods': methodRoutes,
+      }.entries) {
+        expect(
+          (baseline[entry.key] as List<dynamic>).every(
+            (dynamic name) => entry.value.containsKey(name),
+          ),
+          isTrue,
+        );
+      }
+      expect(
+        commandFields.length,
+        (fixture['commands'] as List<dynamic>).length,
+      );
+      expect(queryFields.length, (fixture['queries'] as List<dynamic>).length);
       for (final input in fixture['commands'] as List<dynamic>) {
         expect(ApiCommand.fromJson(input).toJson(), input);
       }
@@ -58,4 +80,30 @@ void main() {
       expect(job.address, isNull);
     },
   );
+  test('Addressed job chat resource is distinct from notification views', () {
+    final input = <String, Object?>{
+      'type': 'addressed_updates',
+      'after': '2',
+      'events': <Object?>[
+        <String, Object?>{
+          'id': 'event',
+          'type': 'chat_message',
+          'at': 100,
+          'resource': <String, Object?>{'kind': 'chat', 'id': 'chat-one'},
+        },
+      ],
+    };
+    final value = ApiQueryValue.fromJson(input);
+    expect(value, isA<AddressedUpdatesQueryView>());
+    expect(
+      (value as AddressedUpdatesQueryView).events.single.resource?.kind,
+      'chat',
+    );
+    expect(value.toJson(), input);
+    expect(
+      () =>
+          NotificationResourceView.fromJson({'kind': 'chat', 'id': 'chat-one'}),
+      throwsFormatException,
+    );
+  });
 }

@@ -29,7 +29,7 @@ test('F4 shared published fixtures validate every nested catalogue model; malfor
 });
 test('F4 common static catalogue has complete, semantically documented UI resources', async () => {
   const catalog = JSON.parse(await readFile(new URL('../lib/src/catalog.json', import.meta.url), 'utf8'));
-  const audit = await readFile(new URL('../../../docs/f4/F4_LOCALIZATION_AUDIT.md', import.meta.url), 'utf8');
+  const audit = (await Promise.all(['../../../docs/f4/F4_LOCALIZATION_AUDIT.md', '../../../docs/f5/F5_LOCALIZATION_AUDIT.md'].map(file => readFile(new URL(file, import.meta.url), 'utf8')))).join('\n');
   for (const key of Object.keys(catalog.ui.en)) assert.match(audit, new RegExp(`\\b${key}\\b`), `Missing semantic audit for ${key}`);
   for (const language of languages) {
     assert.deepEqual(Object.keys(catalog.ui[language]).sort(), Object.keys(catalog.ui.en).sort());

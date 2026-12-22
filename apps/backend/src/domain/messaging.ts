@@ -7,7 +7,7 @@ import { requireApprovedText } from './text-safety.js';
 import type { TextSafetyDecision } from './text-safety.js';
 
 export type ConversationContext = { readonly type: 'job'; readonly jobId: string; readonly clientId: string; readonly masterId: string } |
-  { readonly type: 'support'; readonly userId: string; readonly userRole: 'client' | 'master'; readonly basis: 'repayment' | 'resolution'; readonly basisId: string };
+  { readonly type: 'support'; readonly userId: string; readonly userRole: 'client' | 'master'; readonly basis: 'repayment' | 'resolution' | 'contact'; readonly basisId: string };
 export interface ChatThread {
   readonly id: string; readonly context: ConversationContext; mode: 'temporary' | 'working' | 'support' | 'closed';
   readonly createdAt: number; messageIds: string[]; clientSpoke: boolean; masterSpoke: boolean;
@@ -16,10 +16,19 @@ export interface ChatThread {
 }
 export interface ChatMessage {
   readonly id: string; readonly chatId: string; readonly authorId: string; readonly sender: 'user' | 'helpy';
-  readonly original: string; readonly originalLanguage: string | null; readonly photoIds: readonly string[]; readonly at: number;
+  readonly original: string | null; readonly originalLanguage: string | null; readonly photoIds: readonly string[]; readonly at: number;
 }
 export interface InboxMessage { readonly id: string; readonly recipientId: string; readonly original: string; readonly at: number }
 export interface ChatState { threads: Record<string, ChatThread>; messages: Record<string, ChatMessage> }
+export interface ChatContentPurge {
+  readonly chatId: string; readonly jobId: string; readonly selectedChatId: string; readonly assignmentEventId: string;
+  readonly at: number; readonly messageIds: readonly string[]; readonly archiveReference: string | null;
+  readonly restrictions: { readonly hold: boolean; readonly notBefore: number | null };
+}
+export function discardedChat(thread: ChatThread, events: readonly DomainEvent[]): boolean {
+  return thread.context.type === 'job' && events.some(event => event.type === 'master_assigned' && event.context.kind === 'job' &&
+    thread.context.type === 'job' && event.context.jobId === thread.context.jobId && event.context.masterId !== thread.context.masterId);
+}
 export function participant(thread: ChatThread, actor: Principal, write = false): void {
   if (thread.context.type === 'support') {
     if (actor.role === 'admin') authorize(actor, 'support');
@@ -115,15 +124,19 @@ export function messageById(state: ChatState, thread: ChatThread, id: string, ev
 export function requireSupportContext(thread: ChatThread, events?: readonly DomainEvent[]): void {
   const context = thread.context;
   requireThat(context.type === 'support' && ['client', 'master'].includes(context.userRole) &&
-    ['repayment', 'resolution'].includes(context.basis), 'InvalidReference');
+    ['repayment', 'resolution', 'contact'].includes(context.basis), 'InvalidReference');
   identifier(context.userId); identifier(context.basisId);
   if (events) {
     const opened = events.filter(record => record.type === 'support_opened' && record.subjectId === thread.id);
     requireThat(opened.length === 1 && opened[0]!.at === thread.createdAt && opened[0]!.facts.userId === context.userId &&
       opened[0]!.facts.userRole === context.userRole && opened[0]!.facts.basis === context.basis && opened[0]!.facts.basisId === context.basisId, 'InvalidReference');
     const closed = events.filter(record => record.type === 'operation:close_support' && record.context.kind === 'support' && record.context.chatId === thread.id);
-    requireThat(closed.every(record => record.actorRole === 'admin' && events.indexOf(record) > events.indexOf(opened[0]!)) &&
+    requireThat(closed.every(record => (record.actorRole === 'admin' || record.actorRole === context.userRole && record.actorId === context.userId) && events.indexOf(record) > events.indexOf(opened[0]!)) &&
       thread.mode === (closed.length ? 'closed' : 'support'), 'InvalidReference');
+    const notices=events.filter(record=>record.type==='support_closed'&&record.subjectId===thread.id),notice=notices[0],first=closed[0];
+    requireThat(notices.length<=1&&(!notice||first&&notice.operationId===first.operationId&&notice.actorId===context.userId&&notice.actorRole===context.userRole&&
+      notice.at===first.at&&notice.context.kind==='support'&&notice.context.chatId===thread.id&&
+      notice.recipients.every(id=>id!==context.userId&&notice.recipientRoles[id]==='admin')),'InvalidReference');
     messageRecords(thread, events);
   }
 }
@@ -140,15 +153,21 @@ export function resolutionThreads(state: ChatState, job: Job, resolutionId: stri
   }
   return threads;
 }
-export function history(state: ChatState, thread: ChatThread, actor: Principal, events?: readonly DomainEvent[]): readonly ChatMessage[] {
+export function history(state: ChatState, thread: ChatThread, actor: Principal, events?: readonly DomainEvent[]): readonly (ChatMessage & { readonly original: string })[] {
   participant(thread, actor);
+  requireThat(!events || !discardedChat(thread, events), 'NotFound');
   if (events) messageRecords(thread, events);
   // Internal employee identity is audit data, not a public support sender.
   return thread.messageIds.map(id => {
     const message = messageById(state, thread, id, events);
-    return message.sender === 'helpy' && actor.role !== 'admin' ? { ...message, authorId: 'helpy' } : message;
+    requireThat(typeof message.original === 'string', 'NotFound');
+    return { ...message, original: message.original, ...(message.sender === 'helpy' && actor.role !== 'admin' ? { authorId: 'helpy' } : {}) };
   });
 }
-export function closeSupport(thread: ChatThread, actor: Principal): void {
-  authorize(actor, 'support'); requireThat(thread.context.type === 'support', 'InvalidTransition'); thread.mode = 'closed';
+export function closeSupport(thread: ChatThread, actor: Principal): boolean {
+  requireThat(thread.context.type === 'support', 'InvalidTransition'); participant(thread, actor);
+  if (thread.mode === 'closed') return false;
+  requireThat(thread.mode === 'support', 'InvalidTransition');
+  thread.mode = 'closed';
+  return true;
 }

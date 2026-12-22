@@ -447,7 +447,12 @@ void main() {
       );
       final photosLabel = resources.ui(wire.Language.en, wire.UiKey.photos);
       expect(find.text('$photosLabel · $requiredLabel: 5'), findsOneWidget);
-      expect(find.text('$requiredLabel: 2'), findsOneWidget);
+      expect(find.text('Second photo'), findsOneWidget);
+      expect(find.text('Additional photo'), findsOneWidget);
+      expect(
+        find.byKey(const PageStorageKey('additional-photo-requirements')),
+        findsNothing,
+      );
       final requirement = cubit.state.scenario!.photos.first;
       expect(requirement.minimum, 1);
       expect(requirement.maximum, 2);

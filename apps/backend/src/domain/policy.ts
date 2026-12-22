@@ -19,6 +19,7 @@ export interface Policy {
   readonly providerConfirmation?: number;
   readonly clientPaymentRoutes: readonly PaymentRoute[];
   readonly masterPayoutRoutes: readonly PayoutRoute[];
+  readonly repaymentRoutes?: readonly PaymentRoute[];
   readonly commission: Rate;
   readonly globalDebtThreshold: bigint;
   readonly mutualCancellationFee: Rate;
@@ -36,6 +37,7 @@ export interface Policy {
   readonly auditRetention: Period;
   readonly accountRetention: Period;
   readonly locales: readonly string[];
+  readonly supportRequestPhotoLimit?: number;
 }
 const durationKeys = ['initialDuration', 'repeatFloor', 'negotiationFirstReminder', 'negotiationRepeatReminder',
   'paymentSelectionTimeout', 'cancellationResponse', 'cancellationReminder', 'inactivityFirstReminder',
@@ -43,7 +45,8 @@ const durationKeys = ['initialDuration', 'repeatFloor', 'negotiationFirstReminde
 const retentionKeys = ['communicationRetention', 'evidenceRetention', 'financialRetention', 'auditRetention', 'accountRetention'] as const;
 const keys = new Set<string>(['version', 'effectiveAt', ...durationKeys, ...retentionKeys, 'initialAutoClose',
   'repeatDurations', 'providerConfirmation', 'clientPaymentRoutes', 'masterPayoutRoutes', 'commission',
-  'globalDebtThreshold', 'mutualCancellationFee', 'falseCallFee', 'falseCallMasterShare', 'locales']);
+  'globalDebtThreshold', 'mutualCancellationFee', 'falseCallFee', 'falseCallMasterShare', 'locales', 'supportRequestPhotoLimit', 'repaymentRoutes']);
+export function repaymentRoutes(policy: Policy): readonly PaymentRoute[] { return policy.repaymentRoutes ?? ['cash', 'bank_transfer']; }
 export function validatePolicy(policy: Policy): Result<Policy> {
   return checked(() => {
     requireThat(policy && typeof policy === 'object' && !Array.isArray(policy), 'InvalidConfiguration');
@@ -58,7 +61,8 @@ export function validatePolicy(policy: Policy): Result<Policy> {
     requireThat(policy.inactivityFirstReminder < policy.inactivityThreshold &&
       policy.cancellationReminder < policy.cancellationResponse, 'InvalidConfiguration');
     if (policy.providerConfirmation !== undefined) requireThat(positiveInteger(policy.providerConfirmation), 'InvalidConfiguration');
-    for (const routes of [policy.clientPaymentRoutes, policy.masterPayoutRoutes]) {
+    if (policy.supportRequestPhotoLimit !== undefined) requireThat(positiveInteger(policy.supportRequestPhotoLimit), 'InvalidConfiguration');
+    for (const routes of [policy.clientPaymentRoutes, policy.masterPayoutRoutes, repaymentRoutes(policy)]) {
       requireThat(Array.isArray(routes) && new Set(routes).size === routes.length &&
         routes.every(route => paymentRoutes.includes(route)), 'InvalidConfiguration');
     }

@@ -151,7 +151,7 @@ scenario('D04 valid owned photo and optional Client photo; activation rechecks c
   await h.ok(client, { type: 'activate', role: 'client' });
   await h.ok(master, { type: 'profile', displayName: 'Master', photoId: 'master-portrait', specialization: { categoryIds: ['appliance'], entityIds: [] } });
   h.repository.state.users.master.masterActive = false;
-  h.photoMetadata.set('master-portrait', { id: 'master-portrait', ownerId: 'master', present: false, format: 'image/jpeg' });
+  h.photoMetadata.set('master-portrait', { id: 'master-portrait', ownerId: 'master', present: false, format: 'image/jpeg',businessRef:{kind:'profile',id:'master'} });
   await deny(h, master, { type: 'activate', role: 'master' });
   h.photoMetadata.get('master-portrait').present = true; await h.ok(master, { type: 'activate', role: 'master' });
   assert.equal(h.repository.state.users.master.masterActive, true);
@@ -160,7 +160,7 @@ scenario('D04 valid owned photo and optional Client photo; activation rechecks c
 for (const metadata of [null, {}, { present: 'true' }, { format: 'application/pdf' }, { ownerId: 'client' }]) {
   scenario(`D04 malformed metadata ${JSON.stringify(metadata)}`, ['R3-D04', 'R3-D07'], ['ACC.8', 'APP.1'], async () => {
     const h = harness(); h.ports.photos.lookup = async () => success([metadata === null ? null : Object.keys(metadata).length === 0 ? {} :
-      { id: 'master-photo', ownerId: 'master', present: true, format: 'image/jpeg', ...metadata }]);
+      { id: 'master-photo', ownerId: 'master', present: true, format: 'image/jpeg',businessRef:{kind:'profile',id:'master'}, ...metadata }]);
     return deny(h, master, { type: 'profile', displayName: 'Master', photoId: 'master-photo', specialization: { categoryIds: ['appliance'], entityIds: [] } });
   });
 }
@@ -239,8 +239,8 @@ const malformedCommands = [
   { type: 'profile', displayName: 'Name', photoId: {}, specialization: { categoryIds: [], entityIds: [] } },
   { type: 'profile', displayName: 'Name', photoId: null, specialization: { categoryIds: null, entityIds: [] } },
   { type: 'new_job', id: 'x', draft: null }, { type: 'edit_draft', jobId: 'x', draft: {} },
-  { type: 'new_job', id: 'x', draft: { items: [null], publicAddress: 'Public district street', address: 'Private', cep: 10n } },
-  { type: 'new_job', id: 'x', draft: { items: [], publicAddress: 'Public district street', address: null, cep: 10n } },
+  { type: 'new_job', id: 'x', draft: { items: [null], publicAddress: 'Public district street', address: 'Private', details: { building: 'SYNTHETIC BUILDING' }, cep: 10n } },
+  { type: 'new_job', id: 'x', draft: { items: [], publicAddress: 'Public district street', address: null, details: { building: 'SYNTHETIC BUILDING' }, cep: 10n } },
   { type: 'save_catalog', draft: null, expectedSequence: null },
   { type: 'save_catalog', draft: { texts: [null], categories: [], entities: [], scenarios: [], blocks: [], bindings: [] }, expectedSequence: null },
   { type: 'approve_content_set', key: 'x', sequence: 1, revisions: [null], confirmed: true },

@@ -1,8 +1,6 @@
-import 'dart:convert';
-
 import 'catalog_navigation.dart';
+import 'f4_catalog_fixture.dart';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:helpy_contracts/helpy_contracts.dart' as wire;
@@ -155,15 +153,8 @@ class Repository implements CatalogRepository {
 void main() {
   late wire.FoundationCatalog resources;
   setUpAll(() async {
-    const supplied = String.fromEnvironment('HELPY_TEST_CATALOG');
-    resources = wire.FoundationCatalog.fromJson(
-      jsonDecode(
-        supplied.isEmpty
-            ? await rootBundle.loadString(
-                'packages/helpy_contracts/src/catalog.json',
-              )
-            : utf8.decode(base64Decode(supplied)),
-      ),
+    resources = await loadF4Catalog(
+      'packages/helpy_contracts/src/catalog.json',
     );
   });
   String ui(wire.UiKey key) => resources.ui(wire.Language.en, key);
@@ -200,6 +191,20 @@ void main() {
   Future<void> tap(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
     await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  // RE-03: a pull must be held at the armed threshold before release.
+  Future<void> refreshPublicJob(WidgetTester tester) async {
+    final list = find.byType(ListView).last;
+    final gesture = await tester.startGesture(
+      tester.getTopLeft(list) + const Offset(40, 40),
+    );
+    await gesture.moveBy(const Offset(0, 180));
+    await tester.pump();
+    await gesture.moveBy(const Offset(0, 180));
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
     await tester.pumpAndSettle();
   }
 
@@ -243,8 +248,7 @@ void main() {
           await tap(tester, find.text('Independent public job'));
           expect(find.text('independent-job'), findsOneWidget);
           repository.publicJobs = [];
-          await tester.drag(find.byType(ListView).last, const Offset(0, 350));
-          await tester.pumpAndSettle();
+          await refreshPublicJob(tester);
           expect(find.text(ui(wire.UiKey.respond)), findsNothing);
           expect(find.text(ui(wire.UiKey.noJobs)), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -277,6 +281,8 @@ void main() {
         expect(app.cubit.state.answers['answer-first'], 'still retained');
         await returnHome(tester);
         await selectMaster(tester);
+        expect(find.byKey(const ValueKey('general-information')), findsNothing);
+        await tap(tester, find.byKey(const ValueKey('settings')));
         await tap(tester, find.byKey(const ValueKey('general-information')));
         expect(find.text('General master'), findsOneWidget);
         expect(find.text('General client'), findsNothing);
@@ -361,15 +367,13 @@ void main() {
             [label('Changed service')],
           ),
         ];
-        await tester.drag(find.byType(ListView).last, const Offset(0, 350));
-        await tester.pumpAndSettle();
+        await refreshPublicJob(tester);
         expect(find.text('2000 THB'), findsOneWidget);
         expect(find.text('New district'), findsOneWidget);
         expect(find.text('Changed service'), findsOneWidget);
         source.jobsFailure = CatalogFailure.network;
         source.publicJobs = [];
-        await tester.drag(find.byType(ListView).last, const Offset(0, 350));
-        await tester.pumpAndSettle();
+        await refreshPublicJob(tester);
         expect(find.byKey(const ValueKey('transport-error')), findsOneWidget);
         expect(find.text('2000 THB'), findsOneWidget);
         source.jobsFailure = null;
