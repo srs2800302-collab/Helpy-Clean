@@ -1,108 +1,66 @@
-name: Verify HELPY
-
+name: Diagnose F5 Firefox audio (not acceptance)
 on:
   push:
-  pull_request:
-  workflow_dispatch:
-
+    branches: [diagnostic/f5-firefox-audio]
 permissions:
   contents: read
-
 jobs:
-  typescript:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+  firefox-audio:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
           cache: npm
-      - name: Verify Node toolchain
+      - name: Install exact dependencies and build backend
         run: |
           test "$(node --version)" = "v26.13.1"
           test "$(npm --version)" = "11.20.0"
-      - run: npm ci
-      - name: Prepare accepted F2 runtime evidence directory
-        run: mkdir -p docs/f2/evidence
-      - run: npm run verify
-      - name: Verify Admin in local headless Chrome
-        run: node tests/f4-browser.mjs
-      - name: Verify all 19 F5 Admin browser phases on the persistent API
-        run: node --test apps/admin/test/f5-command-journal.browser.mjs
-      - name: Verify F5 Admin browser states, layout, notifications and access
+          npm ci
+          npm run build --workspace @helpy/contracts
+          npm run build --workspace @helpy/backend
+      - name: Browser and audio environment
         run: |
-          test -x /usr/bin/google-chrome
-          test -x /usr/bin/firefox
-          node --test --test-concurrency=1 apps/admin/test/f5-r50-state.browser.mjs apps/admin/test/f5-r54-corrective.browser.mjs apps/admin/test/f5-d03-notifications.browser.mjs apps/admin/test/f5-r54-access-navigation.browser.mjs
-      - run: npm run worker:types:check --workspace @helpy/backend
-      - run: npm run worker:typecheck --workspace @helpy/backend
-      - run: npm run worker:build --workspace @helpy/backend
-      - run: npm run worker:test --workspace @helpy/backend
-
-  flutter:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-          cache: npm
-      - run: npm ci
-      - name: Build the Node fixture for Mobile HTTP integration tests
-        run: npm run build --workspace @helpy/contracts && npm run build --workspace @helpy/backend
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.0'
-          channel: stable
-          cache: true
-      - name: Verify Flutter and Dart toolchain
+          /usr/bin/firefox --version
+          /usr/bin/google-chrome --version
+          ls -ld /dev/snd || true
+          if command -v pactl; then pactl info || true; pactl list short sinks || true; fi
+      - name: Reproduce exact Firefox assertions (diagnostic observation only)
+        id: baseline
+        continue-on-error: true
+        run: node --test --test-name-pattern='D03 firefox:' apps/admin/test/f5-d03-notifications.browser.mjs
+      - name: Distinguish delayed audio activation
+        id: waited
+        if: steps.baseline.outcome == 'failure'
+        continue-on-error: true
+        env:
+          HELPY_AUDIO_WAIT: '1'
+        run: node --test --test-name-pattern='D03 firefox:' apps/admin/test/f5-d03-notifications.browser.mjs
+      - name: Test real Web Audio using a virtual output device (if needed)
+        id: virtual
+        if: steps.baseline.outcome == 'failure' && steps.waited.outcome == 'failure'
+        continue-on-error: true
+        env:
+          HELPY_AUDIO_WAIT: '1'
         run: |
-          flutter --version --machine | python3 -c 'import json,sys; v=json.load(sys.stdin); assert v["flutterVersion"] == "3.50.0" and v["dartSdkVersion"] == "3.14.0"'
-      - name: Restore shared Dart contracts
-        working-directory: packages/contracts
-        run: dart pub get --enforce-lockfile
-      - name: Check shared Dart contracts
-        working-directory: packages/contracts
+          if ! command -v pulseaudio || ! command -v pactl; then
+            sudo apt-get update
+            sudo apt-get install -y pulseaudio pulseaudio-utils
+          fi
+          if ! pactl info; then pulseaudio --start --exit-idle-time=-1; fi
+          pactl info
+          module=$(pactl load-module module-null-sink sink_name=helpy_ci)
+          trap 'pactl unload-module "$module" || true' EXIT
+          pactl set-default-sink helpy_ci
+          pactl list short sinks
+          node --test --test-name-pattern='D03 firefox:' apps/admin/test/f5-d03-notifications.browser.mjs
+      - name: Diagnostic summary (no qualification)
+        if: always()
         run: |
-          node ../../tests/f4-generated.mjs
-          dart format --output=none --set-exit-if-changed lib test
-          dart analyze --fatal-infos
-          dart test
-      - name: Restore Mobile dependencies
-        working-directory: apps/mobile
-        run: flutter pub get --enforce-lockfile
-      - name: Check Mobile
-        working-directory: apps/mobile
-        run: |
-          dart format --output=none --set-exit-if-changed lib test
-          flutter analyze --fatal-infos
-          flutter test --concurrency=1
-      - name: Check shared Flutter behavior in Chrome
-        run: node tests/f4-shared-ui.mjs
-      - name: Build the isolated Flutter Web preview and Admin
-        run: |
-          node apps/admin/scripts/build-preview.mjs
-          npm run build --workspace @helpy/admin
-      - name: Check real Admin, Flutter preview and Mobile publication
-        run: node tests/f4-browser.mjs --preview --mobile
-      - name: Build Android from clean checkout
-        working-directory: apps/mobile
-        run: |
-          flutter build apk --debug --flavor production
-          flutter build apk --release --flavor production
-          flutter build apk --release --flavor localTest --dart-define=HELPY_LOCAL_TEST=true --dart-define=HELPY_API_URL=http://127.0.0.1:3000 --target lib/local_test_main.dart
-      - uses: actions/upload-artifact@v4
-        with:
-          name: helpy-f5-builds
-          path: |
-            apps/mobile/build/app/outputs/flutter-apk/*.apk
-            apps/admin/dist/
-          if-no-files-found: error
+          echo "Original timing: ${{ steps.baseline.outcome }}"
+          echo "Wait for running audio: ${{ steps.waited.outcome }}"
+          echo "Virtual audio output: ${{ steps.virtual.outcome }}"
+          echo 'Only diagnostic; not F5 acceptance.'
+          test '${{ steps.baseline.outcome }}' = success

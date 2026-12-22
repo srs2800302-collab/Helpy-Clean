@@ -60,10 +60,33 @@ window.prepareSound=async()=>{
   const api=new BrowserApi(),client=new BrowserApi(),stranger=new BrowserApi();
   api.open('admin');client.open('client:client');stranger.open('stranger:client');
   let openChat='sound-chat',last,replay=false;
+  const audioTrace=[],contexts=[],NativeAudioContext=window.AudioContext;
+  const mark=(event,extra={})=>audioTrace.push({event,at:performance.now(),...extra});
+  const snapshot=()=>({focus:document.hasFocus(),hidden:document.hidden,
+    contexts:contexts.map(ctx=>({state:ctx.state,currentTime:ctx.currentTime})),
+    trace:audioTrace, events:last?.events?.map(e=>({id:e.id,chatId:e.chatId,priority:e.priority})),tones});
+  window.soundDiagnostic=snapshot;
+  window.AudioContext=new Proxy(NativeAudioContext,{construct(target,args){
+    const ctx=Reflect.construct(target,args);contexts.push(ctx);
+    mark('constructed',{state:ctx.state});ctx.addEventListener('statechange',()=>mark('statechange',{state:ctx.state}));
+    return ctx;
+  }});
+  const resume=NativeAudioContext.prototype.resume;
+  NativeAudioContext.prototype.resume=function(){
+    mark('resume-called',{state:this.state});
+    const promise=resume.call(this);
+    promise.then(()=>mark('resume-resolved',{state:this.state}),error=>mark('resume-rejected',{name:error.name,message:error.message,state:this.state}));
+    return promise;
+  };
+  document.addEventListener('keydown',event=>mark('key',{trusted:event.isTrusted,activation:navigator.userActivation?.isActive}),{capture:true});
+  window.waitForAudio=async()=>{
+    for(let i=0;i<100;i++){if(contexts.some(ctx=>ctx.state==='running'))return snapshot();await new Promise(r=>setTimeout(r,50));}
+    return snapshot();
+  };
   const sound=new NotificationSound(document,{query:async input=>replay?last:(last=await api.query(input))},()=>openChat);
   const start=OscillatorNode.prototype.start,tones=[];
   OscillatorNode.prototype.start=function(at){start.call(this,at);tones.push({at,hz:this.frequency.value});};
-  const check=(condition,message)=>{if(!condition)throw Error(message);};
+  const check=(condition,message)=>{if(!condition)throw Error(message+' AUDIO_DIAGNOSTIC '+JSON.stringify(snapshot()));};
   const send=(sender,id,who)=>sender.command({operationId:id,command:{type:'message',id,chatId:'sound-chat',original:'Synthetic browser sound qualification',photoIds:[],sender:who}});
   sound.setActive(true);
   await wait(()=>last);
@@ -89,7 +112,7 @@ window.prepareSound=async()=>{
       await send(client,'muted-message','user');await sound.poll();
       check(last.events.length===1&&last.events[0].priority==='silent'&&tones.length===9,'Sound off did not preserve silent event');
       return true;
-    }finally{OscillatorNode.prototype.start=start;sound.dispose();}
+    }finally{window.finalAudioDiagnostic=snapshot();OscillatorNode.prototype.start=start;sound.dispose();NativeAudioContext.prototype.resume=resume;window.AudioContext=NativeAudioContext;}
   };
   return true;
 };
@@ -178,7 +201,9 @@ for(const browser of ['chrome','firefox'])test(`D03 ${browser}: real Admin perso
   }
   assert.equal(await evaluate('window.prepareSound()'),true);
   await gesture();
-  assert.equal(await evaluate('window.soundScenario()'),true);
+  if(process.env.HELPY_AUDIO_WAIT==='1')console.log('AUDIO_WAIT_RESULT',JSON.stringify(await evaluate('window.waitForAudio()')));
+  try{assert.equal(await evaluate('window.soundScenario()'),true);}
+  finally{console.log('AUDIO_FINAL',JSON.stringify(await evaluate('window.finalAudioDiagnostic??window.soundDiagnostic()')));}
   assert.equal(await evaluate('window.readScenario()'),true);
   assert.equal((await h.repository.read()).preferences['employee:admin'].soundRequested,false);
   assert.equal((await h.repository.read()).preferences['super:admin'].soundRequested,false);
