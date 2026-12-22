@@ -10,13 +10,13 @@ permissions:
 
 jobs:
   typescript:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
           cache: npm
@@ -36,6 +36,17 @@ jobs:
         run: |
           test -x /usr/bin/google-chrome
           test -x /usr/bin/firefox
+          # Headless GitHub VMs have no physical audio device. Supply a real
+          # PulseAudio output for the unchanged Web Audio assertions.
+          if ! command -v pulseaudio || ! command -v pactl; then
+            sudo apt-get update
+            sudo apt-get install -y pulseaudio pulseaudio-utils
+          fi
+          if ! pactl info; then pulseaudio --start --exit-idle-time=-1; fi
+          module=$(pactl load-module module-null-sink sink_name=helpy_ci)
+          trap 'pactl unload-module "$module" || true' EXIT
+          pactl set-default-sink helpy_ci
+          pactl list short sinks
           node --test --test-concurrency=1 apps/admin/test/f5-r50-state.browser.mjs apps/admin/test/f5-r54-corrective.browser.mjs apps/admin/test/f5-d03-notifications.browser.mjs apps/admin/test/f5-r54-access-navigation.browser.mjs
       - run: npm run worker:types:check --workspace @helpy/backend
       - run: npm run worker:typecheck --workspace @helpy/backend
@@ -43,18 +54,18 @@ jobs:
       - run: npm run worker:test --workspace @helpy/backend
 
   flutter:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
       - name: Build the Node fixture for Mobile HTTP integration tests
         run: npm run build --workspace @helpy/contracts && npm run build --workspace @helpy/backend
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -99,7 +110,7 @@ jobs:
           flutter build apk --debug --flavor production
           flutter build apk --release --flavor production
           flutter build apk --release --flavor localTest --dart-define=HELPY_LOCAL_TEST=true --dart-define=HELPY_API_URL=http://127.0.0.1:3000 --target lib/local_test_main.dart
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: helpy-f5-builds
           path: |

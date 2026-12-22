@@ -59,7 +59,20 @@ window.readScenario=async()=>{await readBrowserScenario(host,'en','administrator
 window.prepareSound=async()=>{
   const api=new BrowserApi(),client=new BrowserApi(),stranger=new BrowserApi();
   api.open('admin');client.open('client:client');stranger.open('stranger:client');
-  let openChat='sound-chat',last,replay=false;
+  let openChat='sound-chat',last,replay=false,activeAudio;
+  // Only observe the real browser context. A trusted gesture initiates
+  // asynchronous audio activation; qualify sound after it actually runs.
+  const NativeAudioContext=window.AudioContext;
+  window.AudioContext=new Proxy(NativeAudioContext,{construct(target,args){
+    activeAudio=Reflect.construct(target,args);return activeAudio;
+  }});
+  window.waitSoundReady=async()=>{
+    for(let i=0;i<200;i++){
+      if(activeAudio?.state==='running'&&activeAudio.currentTime>0)return true;
+      await new Promise(resolve=>setTimeout(resolve,25));
+    }
+    throw Error('Real Web Audio did not become ready: '+(activeAudio?.state??'not constructed'));
+  };
   const sound=new NotificationSound(document,{query:async input=>replay?last:(last=await api.query(input))},()=>openChat);
   const start=OscillatorNode.prototype.start,tones=[];
   OscillatorNode.prototype.start=function(at){start.call(this,at);tones.push({at,hz:this.frequency.value});};
@@ -89,7 +102,7 @@ window.prepareSound=async()=>{
       await send(client,'muted-message','user');await sound.poll();
       check(last.events.length===1&&last.events[0].priority==='silent'&&tones.length===9,'Sound off did not preserve silent event');
       return true;
-    }finally{OscillatorNode.prototype.start=start;sound.dispose();}
+    }finally{OscillatorNode.prototype.start=start;sound.dispose();window.AudioContext=NativeAudioContext;}
   };
   return true;
 };
@@ -178,6 +191,7 @@ for(const browser of ['chrome','firefox'])test(`D03 ${browser}: real Admin perso
   }
   assert.equal(await evaluate('window.prepareSound()'),true);
   await gesture();
+  assert.equal(await evaluate('window.waitSoundReady()'),true);
   assert.equal(await evaluate('window.soundScenario()'),true);
   assert.equal(await evaluate('window.readScenario()'),true);
   assert.equal((await h.repository.read()).preferences['employee:admin'].soundRequested,false);
